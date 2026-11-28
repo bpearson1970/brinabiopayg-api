@@ -142,7 +142,7 @@ def send_test_email():
         "saveToSentItems": "true"
     }
 
-     print(f"Sending test email to {RECIPIENT_EMAIL}...")
+    print(f"Sending test email to {RECIPIENT_EMAIL}...")
     res = requests.post(
         GRAPH_ENDPOINT,
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
