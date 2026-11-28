@@ -6,25 +6,38 @@ import os
 # ==========================================
 # CONFIGURATION
 # ==========================================
-TENANT_ID = '8240a393-7a9f-4a79-8023-0c3b09a1bf2a'
-CLIENT_ID = 'c257f12b-331b-4b6c-8889-4c154994890c'
-TOKEN_CACHE_FILE = 'm365_token.json'
-
-SCOPES = ["Mail.Send"]
-AUTHORITY = f"https://login.microsoftonline.com/{TENANT_ID}"
+TENANT_ID = os.getenv("M365_TENANT_ID")
+CLIENT_ID = os.getenv("M365_CLIENT_ID")
 
 # Put the email address where you want to receive this test:
 RECIPIENT_EMAIL = 'bp_1970@hotmail.com'  # <-- Change this to your test recipient
+
+# Detect Render secret file vs local token
+RENDER_SECRET_PATH = "/etc/secrets/m365_token.json"
+LOCAL_TOKEN_PATH = "m365_token.json"
+
+if os.path.exists(RENDER_SECRET_PATH):
+    TOKEN_CACHE_FILE = RENDER_SECRET_PATH
+    print(f"Using Render Secret File: {TOKEN_CACHE_FILE}")
+else:
+    TOKEN_CACHE_FILE = os.getenv("M365_TOKEN_CACHE", LOCAL_TOKEN_PATH)
+    print(f"Using Local Token File: {TOKEN_CACHE_FILE}")
+
+SCOPES = ["Mail.Send"]
+AUTHORITY = f"https://login.microsoftonline.com/{TENANT_ID}"
+GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0/me/sendMail"
 
 
 # ==========================================
 # AUTHENTICATION (Interactive 1st time, silent after)
 # ==========================================
 def get_token():
+    if not os.path.exists(TOKEN_CACHE_FILE):
+        raise FileNotFoundError(f"Missing token cache file: {TOKEN_CACHE_FILE}")
+
     cache = msal.SerializableTokenCache()
-    if os.path.exists(TOKEN_CACHE_FILE):
-        with open(TOKEN_CACHE_FILE, 'r') as f:
-            cache.deserialize(f.read())
+    with open(TOKEN_CACHE_FILE, "r") as f:
+        cache.deserialize(f.read())
 
     app = msal.PublicClientApplication(
         CLIENT_ID,
@@ -32,28 +45,15 @@ def get_token():
         token_cache=cache
     )
 
-    # Try silent login with cached token
     accounts = app.get_accounts()
-    if accounts:
-        result = app.acquire_token_silent(SCOPES, account=accounts[0])
-        if result and "access_token" in result:
-            return result["access_token"]
+    if not accounts:
+        raise Exception("No accounts found in cache. Re-authentication required.")
 
-    # First-time setup: Device Code Flow
-    flow = app.initiate_device_flow(scopes=SCOPES)
-    print("\n" + "="*60)
-    print("ONE-TIME SETUP REQUIRED:")
-    print(flow["message"])
-    print("="*60 + "\n")
-
-    result = app.acquire_token_by_device_flow(flow)
-    if "access_token" in result:
-        with open(TOKEN_CACHE_FILE, 'w') as f:
-            f.write(cache.serialize())
+    result = app.acquire_token_silent(SCOPES, account=accounts[0])
+    if result and "access_token" in result:
         return result["access_token"]
     else:
-        raise Exception(f"Login failed: {result}")
-
+        raise Exception(f"Failed to acquire token silently: {result}")
 
 # ==========================================
 # SEND EMAIL TEST
@@ -113,7 +113,7 @@ def send_test_email():
                 </p>
             </div>
             <div class="footer">
-                Payroll Operations Team &bull; Powered by Odoo
+                PAYG Operations Team &bull; Powered by Brina Medical
             </div>
         </div>
     </body>
@@ -142,17 +142,18 @@ def send_test_email():
         "saveToSentItems": "true"
     }
 
-    print(f"Sending test email to {RECIPIENT_EMAIL}...")
+     print(f"Sending test email to {RECIPIENT_EMAIL}...")
     res = requests.post(
-        endpoint,
+        GRAPH_ENDPOINT,
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         json=payload
     )
 
     if res.status_code == 202:
-        print("✓ SUCCESS! Email sent. Check your inbox and your Outlook Sent folder!")
+        print("✓ SUCCESS! Email sent and confirmed via Graph API.")
     else:
         print(f"✗ Failed (Status {res.status_code}): {res.text}")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     send_test_email()
