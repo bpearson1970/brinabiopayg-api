@@ -6,3 +6,4 @@ jinja2
 weasyprint
 cairocffi
 python-dotenv
+msal
