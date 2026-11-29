@@ -502,10 +502,10 @@ async def send_submission_review(request: Request):
         print(f"Report PDF:          {report_filename} ({len(report_pdf_bytes):,} bytes)")
 
     # 6. Write confirmation back to Odoo Chatter
-    chatter_body = (
-        f"<b>FastAPI Worker:</b> Data retrieved successfully.<br/>"
-        f"Recipient: {primary_email}<br/>"
-        f"Attached Receipt: <i>{receipt_filename}</i> ({len(receipt_pdf_bytes):,} bytes)"
+        "FastAPI Worker: Data retrieved successfully.\n"
+        f"• Recipient: {primary_email}\n"
+        f"• Attached Receipt: {receipt_filename} ({len(receipt_pdf_bytes):,} bytes)\n"
+        f"• Attached Report: {report_filename} ({len(report_pdf_bytes):,} bytes)"
     )
     if report_pdf_bytes:
         chatter_body += f"<br/>Attached Report: <i>{report_filename}</i> ({len(report_pdf_bytes):,} bytes)"
