@@ -523,7 +523,13 @@ async def send_submission_review(request: Request):
     except Exception as chat_err:
         print(f"Note: Could not post to chatter: {chat_err}")
 
-    # 7. Render HTML Email using the Jinja2 template
+    # 7. Define Attachments List for Mailer
+    attachments = [
+        {"filename": receipt_filename, "content_bytes_b64": receipt_pdf_base64},
+        {"filename": report_filename, "content_bytes_b64": report_pdf_base64}
+    ]
+    
+    # 8. Render HTML Email using the Jinja2 template
     template = jinja_env.get_template("email_payg_client_submission.html")
     base_url = os.getenv("BASE_URL", "https://brinabiopayg-api.onrender.com").rstrip("/")
 
@@ -545,7 +551,7 @@ async def send_submission_review(request: Request):
     email_html = template.render(**email_context)
     email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_ref})"
 
-  # 8. Dispatch via services/mailer.py
+  # 9. Dispatch via services/mailer.py
     print(f"\n[DISPATCHING EMAIL VIA MAILER]")
     print(f"To: {primary_email}")
     print(f"Cc: {secondary_email or 'None'}")
@@ -566,14 +572,13 @@ async def send_submission_review(request: Request):
 
     print("[EMAIL DISPATCHED SUCCESSFULLY]")
 
-    # 9. Post success note to Odoo Chatter
+    # 10. Post success note to Odoo Chatter
     chatter_body = (
         f"<b>FastAPI Worker:</b> Confirmation email dispatched via M365.<br/>"
         f"<b>To:</b> {primary_email}<br/>"
     )
     if secondary_email:
         chatter_body += f"<b>Cc:</b> {secondary_email}<br/>"
-    chatter_body += f"<b>Attached:</b> {receipt_filename}, {report_filename}"
 
     try:
         odoo.execute_kw(
