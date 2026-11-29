@@ -384,3 +384,21 @@ async def receive_log(request: Request):
             status_code=400,
             content={"status": "error", "message": str(e)}
         )
+
+@app.get("/test/email-preview", response_class=HTMLResponse)
+async def preview_onboarding_email(request: Request):
+    # Detect the current server's base URL automatically (e.g. http://localhost:8000 or https://brinabiopayg-api-dev.onrender.com)
+    base_url = str(request.base_url).rstrip("/")
+    
+    mock_context = {
+        "request": request,
+        "base_url": base_url,
+        "submission_reference": "20261129055803_477738",
+        "company_name": "CHEEKY DAISY HEALTHCARE LLC",
+        "submitted_by": "Brent Pearson (Primary Contact)",
+        "submitted_timestamp": "29 November 2026 at 05:58:05 GMT+07:00",
+        "confirm_url": f"{base_url}/client/confirm?ref=20261129055803_477738",
+        "amend_url": f"{base_url}/client/amend?ref=20261129055803_477738",
+    }
+    
+    return templates.TemplateResponse("email_payg_client_submission.html", mock_context)
