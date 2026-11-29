@@ -9,6 +9,7 @@ import json
 import random
 import requests
 import base64
+import weasyprint
 import xml.etree.ElementTree as ET
 from datetime import datetime
 import logging
@@ -393,6 +394,17 @@ async def receive_log(request: Request):
 ##########################
 #  PAYG CONFIRMATION EMAIL
 ##########################
+
+def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
+    """Replaces CID tags with Base64 URIs and returns a base64 encoded PDF."""
+    pdf_html = email_html.replace(
+        'src="cid:brinabio_logo"', f'src="data:image/png;base64,{logo1_b64}"'
+    ).replace(
+        'src="cid:brina_medical_logo"', f'src="data:image/png;base64,{logo2_b64}"'
+    )
+    
+    pdf_bytes = weasyprint.HTML(string=pdf_html).write_pdf()
+    return base64.b64encode(pdf_bytes).decode("utf-8")
 
 @app.post("/api/v1/email/send-submission-review")
 async def send_submission_review(request: Request):
