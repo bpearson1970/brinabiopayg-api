@@ -517,7 +517,12 @@ async def send_submission_review(request: Request):
             "x_payg_onboarding",
             "message_post",
             [odoo_id],
-            {"body": chatter_body}
+            {
+                "body": chatter_body,
+                "message_type": "comment",
+                "subtype_xmlid": "mail.mt_note",
+                "body_is_html": True
+            }
         )
         
     except Exception as chat_err:
@@ -597,7 +602,7 @@ async def send_submission_review(request: Request):
 
     return {
         "status": "success",
-        "reference": submission_ref,
+        "reference": submission_reference,
         "recipient": primary_email,
         "cc": secondary_email,
         "attachments": [receipt_filename, report_filename]
