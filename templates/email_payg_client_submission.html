@@ -3,29 +3,31 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>We have received your submission for the BrinaBio PAYG Program</title>
+    <title>BrinaBio PAYG Program Submission</title>
 </head>
-<body style="margin: 0; padding: 30px 10px; background-color: #F9DBEB; font-family: Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+<body style="margin: 0; padding: 25px 10px; background-color: #F9DBEB; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; color: #222222;">
 
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
         <tr>
             <td align="center">
                 
-                <!-- Main Container (600px) -->
-                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="600" style="max-width: 600px; width: 100%;">
+                <!-- Main Container (650px) -->
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="650" style="max-width: 650px; width: 100%;">
                     
-                    <!-- SECTION 1: HEADER CARD -->
+                    <!-- SECTION 1: HEADER CARD (SIDE-BY-SIDE) -->
                     <tr>
-                        <td style="background-color: #ffffff; border-radius: 8px; padding: 25px 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
+                        <td style="background-color: #ffffff; border-radius: 8px; padding: 24px 28px; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
                             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                                 <tr>
-                                    <td align="left" style="padding-bottom: 15px;">
-                                        <img src="{{ base_url }}/static/images/BrinaBioPAYG.png" alt="BrinaBioPAYG" width="160" style="display: block; border: 0; outline: none; text-decoration: none; max-width: 160px; height: auto;">
+                                    <!-- Logo on the Left -->
+                                    <td align="left" valign="middle" style="width: 170px; padding-right: 20px;">
+                                        <img src="{{ base_url }}/static/images/BrinaBioPAYG.png" alt="BrinaBio PAYG" width="165" style="display: block; border: 0; outline: none; text-decoration: none; max-width: 165px; height: auto;">
                                     </td>
-                                </tr>
-                                <tr>
-                                    <td align="center" style="color: #002E9B; font-size: 24px; font-weight: 800; line-height: 1.35; padding: 10px 0;">
-                                        We have received your submission for the BrinaBio PAYG Program
+                                    <!-- Title on the Right -->
+                                    <td align="left" valign="middle" style="border-left: 2px solid #F0F2F5; padding-left: 20px;">
+                                        <div style="color: #002E9B; font-size: 20px; font-weight: 800; line-height: 1.35;">
+                                            We have received your submission for the BrinaBio PAYG Program
+                                        </div>
                                     </td>
                                 </tr>
                             </table>
@@ -33,94 +35,142 @@
                     </tr>
 
                     <!-- SPACER -->
-                    <tr><td height="15" style="font-size: 15px; line-height: 15px;">&nbsp;</td></tr>
+                    <tr><td height="14" style="font-size: 14px; line-height: 14px;">&nbsp;</td></tr>
 
-                    <!-- SECTION 2: DETAILS & TEXT CARD -->
+                    <!-- SECTION 2: MAIN CONTENT CARD -->
                     <tr>
-                        <td style="background-color: #eef7ff; border: 1px solid #c7dff5; border-radius: 8px; padding: 30px;">
+                        <td style="background-color: #eef7ff; border: 1px solid #c7dff5; border-radius: 8px; padding: 28px 30px;">
                             
-                            <!-- Status Message -->
-                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 25px;">
+                            <!-- Key-Value Summary Table -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="font-size: 15px; margin-bottom: 25px; border-bottom: 1px solid #d3e5f7; padding-bottom: 20px;">
                                 <tr>
-                                    <td align="center" style="color: #196B24; line-height: 1.6; font-size: 16px;">
-                                        <strong style="font-size: 17px;">Your application has been successfully received</strong><br>
-                                        Please review the attached PAYG summary document and confirm your details.
-                                    </td>
-                                </tr>
-                            </table>
-
-                            <!-- Key-Value Rows -->
-                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="font-size: 15px;">
-                                <tr>
-                                    <td width="200" style="padding: 7px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
+                                    <td width="200" style="padding: 6px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
                                         Submission Reference
                                     </td>
-                                    <td style="padding: 7px 0; color: #1e293b; font-weight: bold; vertical-align: top;">
+                                    <td style="padding: 6px 0; color: #000000; font-weight: bold; vertical-align: top;">
                                         {{ submission_reference }}
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td width="200" style="padding: 7px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
+                                    <td width="200" style="padding: 6px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
                                         Company Name
                                     </td>
-                                    <td style="padding: 7px 0; color: #1e293b; font-weight: bold; vertical-align: top;">
-                                        {{ company_name.upper() }}
+                                    <td style="padding: 6px 0; color: #000000; font-weight: bold; vertical-align: top;">
+                                        {{ company_name | upper }}
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td width="200" style="padding: 7px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
+                                    <td width="200" style="padding: 6px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
                                         Submitted By
                                     </td>
-                                    <td style="padding: 7px 0; color: #1e293b; vertical-align: top;">
+                                    <td style="padding: 6px 0; color: #000000; vertical-align: top;">
                                         {{ submitted_by }}
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td width="200" style="padding: 7px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
+                                    <td width="200" style="padding: 6px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
                                         Submission Date
                                     </td>
-                                    <td style="padding: 7px 0; color: #1e293b; vertical-align: top;">
+                                    <td style="padding: 6px 0; color: #000000; vertical-align: top;">
                                         {{ submitted_timestamp }}
                                     </td>
                                 </tr>
                             </table>
 
+                            <!-- Body Letter in Black -->
+                            <div style="color: #000000; font-size: 15px; line-height: 1.65;">
+                                <p style="margin: 0 0 16px 0; font-weight: bold; font-size: 16px;">
+                                    Dear {{ primary_contact }},
+                                </p>
+                                
+                                <p style="margin: 0 0 14px 0;">
+                                    Thank you for your Submission to the BrinaBio PAYG Program. We have attached a copy of your Submission Receipt for your records.
+                                </p>
+                                
+                                <p style="margin: 0 0 14px 0;">
+                                    Prior to our team processing your Submission, we require you to confirm back to us the details provided.
+                                </p>
+                                
+                                <p style="margin: 0 0 16px 0;">
+                                    Accordingly, we also have attached to this email a summary of your Submission for your review.
+                                </p>
+
+                                <div style="background-color: #ffffff; border-left: 4px solid #002E9B; padding: 12px 16px; border-radius: 4px; margin: 18px 0; font-size: 14px;">
+                                    Please then select either <strong>"Confirm Details"</strong>, <strong>"Request Changes"</strong>, or <strong>"I have a Question"</strong> below.
+                                </div>
+
+                                <p style="margin: 0 0 20px 0; font-size: 13.5px; color: #444444; font-style: italic;">
+                                    * Please do not reply back to this email. We can only accept responses via the buttons provided.
+                                </p>
+
+                                <p style="margin: 0; line-height: 1.4;">
+                                    Thank you,<br>
+                                    <strong style="color: #002E9B;">The PAYG Submissions Team</strong>
+                                </p>
+                            </div>
+
                         </td>
                     </tr>
 
                     <!-- SPACER -->
-                    <tr><td height="15" style="font-size: 15px; line-height: 15px;">&nbsp;</td></tr>
+                    <tr><td height="14" style="font-size: 14px; line-height: 14px;">&nbsp;</td></tr>
 
-                    <!-- SECTION 3: FOOTER (TWO BUTTONS & BRINA MEDICAL LOGO) -->
+                    <!-- SECTION 3: ACTIONS & POWERED BY CARD -->
                     <tr>
-                        <td style="background-color: #ffffff; border-radius: 8px; padding: 22px 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
+                        <td style="background-color: #ffffff; border-radius: 8px; padding: 24px 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
                             <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                
+                                <!-- ROW 1: THREE BUTTONS -->
                                 <tr>
-                                    
-                                    <!-- Buttons Column -->
-                                    <td align="left" style="vertical-align: middle;">
+                                    <td align="center" style="padding-bottom: 22px;">
                                         <table role="presentation" border="0" cellpadding="0" cellspacing="0">
                                             <tr>
-                                                <td style="padding-right: 15px;">
-                                                    <a href="{{ confirm_url }}" target="_blank" style="background-color: #0A67C8; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: bold; padding: 12px 22px; border-radius: 6px; display: inline-block;">
-                                                        Confirm Details
+                                                <!-- Button 1: Confirm Details (Green) -->
+                                                <td style="padding: 4px 6px;">
+                                                    <a href="{{ confirm_url }}" target="_blank" style="background-color: #198754; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: bold; padding: 11px 16px; border-radius: 6px; display: inline-block; white-space: nowrap;">
+                                                        <span style="display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background-color: rgba(255,255,255,0.25); margin-right: 6px; font-size: 12px;">&#10003;</span>Confirm Details
                                                     </a>
                                                 </td>
-                                                <td>
-                                                    <a href="{{ amend_url }}" target="_blank" style="background-color: #C62828; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: bold; padding: 12px 22px; border-radius: 6px; display: inline-block;">
-                                                        Request Changes
+
+                                                <!-- Button 2: Request Changes (Orange) -->
+                                                <td style="padding: 4px 6px;">
+                                                    <a href="{{ amend_url }}" target="_blank" style="background-color: #E65100; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: bold; padding: 11px 16px; border-radius: 6px; display: inline-block; white-space: nowrap;">
+                                                        <span style="display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background-color: rgba(255,255,255,0.25); margin-right: 6px; font-size: 13px;">&#9998;</span>Request Changes
+                                                    </a>
+                                                </td>
+
+                                                <!-- Button 3: I have a Question (Yellow/Amber) -->
+                                                <td style="padding: 4px 6px;">
+                                                    <a href="{{ question_url }}" target="_blank" style="background-color: #F59E0B; color: #111827; text-decoration: none; font-size: 14px; font-weight: bold; padding: 11px 16px; border-radius: 6px; display: inline-block; white-space: nowrap;">
+                                                        <span style="display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background-color: rgba(0,0,0,0.12); margin-right: 6px; font-size: 12px; font-weight: 800;">&#63;</span>I have a Question
                                                     </a>
                                                 </td>
                                             </tr>
                                         </table>
                                     </td>
-
-                                    <!-- Brina Medical Logo Column -->
-                                    <td align="right" style="vertical-align: middle; width: 100px;">
-                                        <img src="{{ base_url }}/static/images/BrinaMedical.png" alt="Brina Medical" width="80" style="display: block; border: 0; outline: none; text-decoration: none; max-width: 80px; height: auto;">
-                                    </td>
-
                                 </tr>
+
+                                <!-- DIVIDER -->
+                                <tr>
+                                    <td style="border-top: 1px solid #f0f0f0; padding-bottom: 16px;"></td>
+                                </tr>
+
+                                <!-- ROW 2: POWERED BY BRINA MEDICAL -->
+                                <tr>
+                                    <td align="center">
+                                        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                                            <tr>
+                                                <td style="font-size: 12px; color: #888888; text-transform: lowercase; letter-spacing: 0.5px; padding-right: 8px; vertical-align: middle;">
+                                                    powered by
+                                                </td>
+                                                <td style="vertical-align: middle;">
+                                                    <img src="{{ base_url }}/static/images/BrinaMedical.png" alt="Brina Medical" width="85" style="display: block; border: 0; outline: none; text-decoration: none; max-width: 85px; height: auto;">
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
                             </table>
                         </td>
                     </tr>
