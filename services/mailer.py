@@ -4,7 +4,6 @@ from services.m365_auth import get_access_token
 
 GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0/me/sendMail"
 
-
 def send_email_with_attachments(
     to_email: str,
     subject: str,
@@ -48,12 +47,21 @@ def send_email_with_attachments(
             if isinstance(b64_str, bytes):
                 b64_str = b64_str.decode("utf-8")
 
-            graph_attachments.append({
+            # 1. Allow dynamic contentType (defaulting to application/pdf)
+            attachment_obj = {
                 "@odata.type": "#microsoft.graph.fileAttachment",
                 "name": att["filename"],
-                "contentType": "application/pdf",
+                "contentType": att.get("content_type", "application/pdf"),
                 "contentBytes": b64_str
-            })
+            }
+
+            # 2. NEW: If marked as inline, attach contentId and isInline flag
+            if att.get("is_inline"):
+                attachment_obj["isInline"] = True
+                attachment_obj["contentId"] = att["content_id"]
+
+            graph_attachments.append(attachment_obj)
+
         message["attachments"] = graph_attachments
 
     payload = {
