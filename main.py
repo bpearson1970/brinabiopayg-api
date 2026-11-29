@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from odoo_onboard import create_onboarding_record
 from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
+from mailer import send_email_with_attachments
 
 logger = logging.getLogger(__name__)
 
@@ -508,9 +509,6 @@ async def send_submission_review(request: Request):
         f"• Attached Receipt: {receipt_filename} ({len(receipt_pdf_bytes):,} bytes)\n"
         f"• Attached Report: {report_filename} ({len(report_pdf_bytes):,} bytes)"
     )
-    
-    if report_pdf_bytes:
-        chatter_body += f"<br/>Attached Report: <i>{report_filename}</i> ({len(report_pdf_bytes):,} bytes)"
 
     try:
         odoo.execute_kw(
@@ -519,6 +517,7 @@ async def send_submission_review(request: Request):
             [odoo_id],
             {"body": chatter_body}
         )
+        
     except Exception as chat_err:
         print(f"Note: Could not post to chatter: {chat_err}")
 
