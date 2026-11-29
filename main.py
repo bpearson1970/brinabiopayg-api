@@ -393,10 +393,12 @@ async def preview_onboarding_email(request: Request):
         "base_url": base_url,
         "submission_reference": "20261129055803_477738",
         "company_name": "CHEEKY DAISY HEALTHCARE LLC",
+        "primary_contact": "Brent Pearson",
         "submitted_by": "Brent Pearson (Primary Contact)",
         "submitted_timestamp": "29 November 2026 at 05:58:05 GMT+07:00",
         "confirm_url": f"{base_url}/client/confirm?ref=20261129055803_477738",
         "amend_url": f"{base_url}/client/amend?ref=20261129055803_477738",
+        "question_url": f"{base_url}/client/question?ref=20261129055803_477738",
     }
     
     # Render with Jinja directly — immune to Starlette 1.0 TemplateResponse signature bugs
