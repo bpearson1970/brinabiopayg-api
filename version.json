@@ -73,5 +73,10 @@
     "version": "4.11 Beta",
     "updated": "2026-11-28",
     "update_description": "Integrate client-map.json into Odoo for Group submissions (e.g. Medi)"
+  },
+  {
+    "version": "4.12 Beta",
+    "updated": "2026-11-29",
+    "update_description": "Email sent to confirm Submission details"
   }
 ]
