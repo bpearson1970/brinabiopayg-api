@@ -393,6 +393,13 @@ async def receive_log(request: Request):
 
 @app.post("/api/v1/email/send-submission-review")
 async def handle_odoo_submission_webhook(request: Request):
+    
+    payload = await request.json()
+    print("\n================== ODOO WEBHOOK RECEIVED ==================")
+    print(payload)
+    print("===========================================================\n")
+    return {"status": "ok", "received": payload}
+    
     try:
         body = await request.json()
     except Exception:
