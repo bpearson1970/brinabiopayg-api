@@ -627,29 +627,53 @@ async def send_submission_review(request: Request):
     email_pdf_filename = f"Email_Dispatched_{submission_reference}.pdf"
     email_pdf_b64 = generate_email_pdf(email_html, bbpayg_logo_b64, brina_medical_b64)
     
-    # 10. Post success note to Odoo Chatter
+    # 11. Post to Odoo Chatter with the PDF attached
     chatter_body = (
-        f"<b>FastAPI Worker:</b> Confirmation email dispatched via M365.<br/>"
-        f"<b>To:</b> {primary_email}<br/>"
+        f"<p><b>PAYG Automated Mailer:</b> Confirmation email dispatched via M365.</p>"
+        f"<ul>"
+        f"<li><b>From:</b> PAYG On-boarding Team &lt;noreply@brinamedical.com &gt;</li>"
+        f"<li><b>To:</b> {primary_email}</li>"
     )
     if secondary_email:
-        chatter_body += f"<b>Cc:</b> {secondary_email}<br/>"
+        chatter_body += f"<li><b>Cc:</b> {secondary_email}</li>"
+    chatter_body += (
+        f"<li><b>Client Attachments:</b> <i>{receipt_filename}</i>, <i>{report_filename}</i></li>"
+        f"<li><b>Email Snapshot:</b> Attached below (<i>{email_pdf_filename}</i>)</li>"
+        f"</ul>"
+    )
 
     try:
+        # A. Create the attachment in Odoo
+        attachment_id = odoo.execute_kw(
+            "ir.attachment",
+            "create",
+            [{
+                "name": email_pdf_filename,
+                "type": "binary",
+                "datas": email_pdf_b64,
+                "res_model": "x_payg_onboarding",
+                "res_id": odoo_id,
+                "mimetype": "application/pdf"
+            }]
+        )
+
+        # B. Post the note with the attachment linked
         odoo.execute_kw(
             "x_payg_onboarding",
             "message_post",
             [[odoo_id]],
             {
                 "body": chatter_body,
+                "body_is_html": True,
                 "message_type": "comment",
                 "subtype_xmlid": "mail.mt_note",
-                "body_is_html": True
+                "attachment_ids": [attachment_id]
             }
         )
+        print(f"[ODOO CHATTER] Dispatched note with email PDF attachment #{attachment_id}")
     except Exception as chat_err:
-        print(f"Note: Could not post to chatter: {chat_err}")
-
+        print(f"Note: Could not post to chatter/attachment: {chat_err}")
+        
     return {
         "status": "success",
         "reference": submission_reference,
