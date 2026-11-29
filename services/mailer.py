@@ -4,6 +4,10 @@ from services.m365_auth import get_access_token
 
 GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0/me/sendMail"
 
+# Configure sender details (you can also set NOREPLY_EMAIL in Render environment variables)
+SENDER_DISPLAY_NAME = "PAYG On-boarding Team"
+NOREPLY_EMAIL = "noreply@brinamedical.com"
+
 def send_email_with_attachments(
     to_email: str,
     subject: str,
@@ -24,6 +28,23 @@ def send_email_with_attachments(
 
     message = {
         "subject": subject,
+        # Sender alias and display name
+        "from": {
+            "emailAddress": {
+                "name": SENDER_DISPLAY_NAME,
+                "address": NOREPLY_EMAIL
+            }
+        },
+        # If recipient hits Reply, routes to unmonitored inbox
+        "replyTo": [
+            {
+                "emailAddress": {
+                    "name": SENDER_DISPLAY_NAME,
+                    "address": NOREPLY_EMAIL
+                }
+            }
+        ],
+        
         "body": {
             "contentType": "HTML",
             "content": html_content
