@@ -430,7 +430,7 @@ async def handle_odoo_submission_webhook(request: Request):
     ]
 
     records = odoo.search_read(
-        "x_payg_submission",  # <-- Verify exact technical model name if different
+        "x_payg_onboarding",  # <-- Verify exact technical model name if different
         domain,
         fields_to_read,
         limit=1
@@ -476,7 +476,7 @@ async def handle_odoo_submission_webhook(request: Request):
     # 5. Write confirmation back to Odoo Chatter
     try:
         odoo.execute_kw(
-            "x_payg_submission",
+            "x_payg_onboarding",
             "message_post",
             [odoo_rec_id],
             {
