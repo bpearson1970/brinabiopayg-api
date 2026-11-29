@@ -427,7 +427,7 @@ async def send_submission_review(request: Request):
         "x_submission_report_filename",
     ]
 
-   if rec_id:
+    if rec_id:
         records = odoo.execute_kw(
             "x_payg_onboarding",
             "read",
