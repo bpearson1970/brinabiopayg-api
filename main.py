@@ -623,6 +623,10 @@ async def send_submission_review(request: Request):
 
     print("[EMAIL DISPATCHED SUCCESSFULLY]")
 
+    # 10. Generate PDF snapshot of the sent email
+    email_pdf_filename = f"Email_Dispatched_{submission_reference}.pdf"
+    email_pdf_b64 = generate_email_pdf(email_html, bbpayg_logo_b64, brina_medical_b64)
+    
     # 10. Post success note to Odoo Chatter
     chatter_body = (
         f"<b>FastAPI Worker:</b> Confirmation email dispatched via M365.<br/>"
