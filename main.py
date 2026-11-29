@@ -1,6 +1,6 @@
 # main.py
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, APIRouter
 from fastapi.responses import JSONResponse, Response, FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -14,6 +14,8 @@ from datetime import datetime
 import logging
 from contextlib import asynccontextmanager
 from weasyprint import HTML
+from typing import Optional
+from pydantic import BaseModel
 
 from odoo_onboard import create_onboarding_record
 from services.odoo_client import odoo
@@ -406,3 +408,46 @@ async def preview_onboarding_email(request: Request):
     html_content = template.render(mock_context)
     
     return HTMLResponse(content=html_content)
+
+class SubmissionEmailPayload(BaseModel):
+    submission_reference: str
+    company_name: str
+    primary_contact: str
+    recipient_email: str
+    submitted_by: str                    # Mandatory
+    submitted_timestamp: str             # Mandatory
+    receipt_filename: str                # Mandatory (e.g. 'PAYG_Onboarding_....pdf')
+    receipt_pdf_base64: str              # Mandatory (Base64 string of the binary PDF)
+    secondary_email: Optional[str] = None # Optional
+
+@app.post("/api/v1/email/send-submission-review")
+async def send_submission_review_email(payload: SubmissionEmailPayload):
+    print("\n[ODOO WEBHOOK RECEIVED]")
+    print(f"Reference:           {payload.submission_reference}")
+    print(f"Company:             {payload.company_name}")
+    print(f"Primary Contact:     {payload.primary_contact}")
+    print(f"Primary Recipient:   {payload.recipient_email}")
+    print(f"Secondary Recipient: {payload.secondary_email or 'None'}")
+    print(f"Submitted By:        {payload.submitted_by}")
+    print(f"Timestamp:           {payload.submitted_timestamp}")
+    print(f"Receipt Filename:    {payload.receipt_filename}")
+    
+    # Validate and decode mandatory base64 PDF
+    try:
+        pdf_bytes = base64.b64decode(payload.receipt_pdf_base64)
+        if len(pdf_bytes) == 0:
+            raise ValueError("Receipt PDF binary data is empty")
+        print(f"Receipt Decoded:     {payload.receipt_filename} ({len(pdf_bytes):,} bytes)")
+    except Exception as err:
+        print(f"Error decoding receipt PDF: {err}")
+        raise HTTPException(
+            status_code=400, 
+            detail=f"Invalid base64 data for receipt PDF: {str(err)}"
+        )
+
+    return {
+        "status": "success",
+        "message": f"Review email request validated for {payload.submission_reference}",
+        "attachment_bytes": len(pdf_bytes)
+    }
+    
