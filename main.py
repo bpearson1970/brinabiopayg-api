@@ -397,8 +397,7 @@ async def receive_log(request: Request):
 
 def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
     """
-    Replaces CID tags with Base64 URIs, adjusts page widths and column wrapping
-    for A4 printing, and returns a base64 encoded PDF.
+    Replaces CID tags with Base64 URIs and renders a clean, unclipped PDF snapshot.
     """
     # 1. Swap CID email tags for Base64 Data URIs so the PDF engine renders logos
     pdf_html = email_html.replace(
@@ -407,40 +406,29 @@ def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
         'src="cid:brina_medical_logo"', f'src="data:image/png;base64,{logo2_b64}"'
     )
 
-    # 2. PDF-specific CSS overrides (expands container & prevents text squishing)
+    # 2. Size the PDF canvas to the email's natural width (no awkward margins)
     pdf_style = """
     <style>
         @page {
-            size: A4 portrait;
-            margin: 12mm 15mm;
+            size: 660px 1050px;
+            margin: 0;
         }
         body {
             margin: 0 !important;
             padding: 0 !important;
             -webkit-print-color-adjust: exact;
         }
-        /* Allow container tables and cards to take full page width */
-        table[width="600"], table[width="650"], .email-container {
-            width: 100% !important;
-            max-width: 100% !important;
-        }
-        /* Ensure table label column has ample room and won't wrap awkwardly */
-        td:first-child {
-            white-space: nowrap !important;
-            padding-right: 20px !important;
-        }
     </style>
     """
 
-    # Inject the print styles into the <head> (or prepend if no head tag exists)
     if "</head>" in pdf_html:
         pdf_html = pdf_html.replace("</head>", f"{pdf_style}</head>")
     else:
         pdf_html = f"{pdf_style}{pdf_html}"
 
-    # 3. Compile to PDF with WeasyPrint
     pdf_bytes = weasyprint.HTML(string=pdf_html).write_pdf()
     return base64.b64encode(pdf_bytes).decode("utf-8")
+
 
 
 @app.post("/api/v1/email/send-submission-review")
