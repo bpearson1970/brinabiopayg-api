@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from weasyprint import HTML
 from typing import Optional
 from pydantic import BaseModel
+from jinja2 import Environment, FileSystemLoader
 
 from odoo_onboard import create_onboarding_record
 from services.odoo_client import odoo
@@ -61,6 +62,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 templates = Jinja2Templates(directory="templates")
+jinja_env = templates.env
 
 # Read the HTML template once at startup - UNDER MAINTENANCE
 with open("templates/maintenance.html", "r") as f:
@@ -521,6 +523,8 @@ async def send_submission_review(request: Request):
     except Exception as chat_err:
         print(f"Note: Could not post to chatter: {chat_err}")
 
+    # 7. Write values to the Server
+    
     return {
         "status": "success",
         "reference": submission_ref,
@@ -532,4 +536,79 @@ async def send_submission_review(request: Request):
         "receipt_bytes": len(receipt_pdf_bytes),
         "report_filename": report_filename if report_pdf_bytes else None,
         "report_bytes": len(report_pdf_bytes) if report_pdf_bytes else 0
+    }
+
+    # 8. Render HTML Email using the Jinja2 template
+    template = jinja_env.get_template("email_payg_client_submission.html")
+    base_url = os.getenv("BASE_URL", "https://brinabiopayg-api.onrender.com").rstrip("/")
+
+    email_context = {
+        "base_url": base_url,
+        "company_name": company_name,
+        "primary_contact_name": primary_contact_name,
+        "primary_email": primary_email,
+        "secondary_email": secondary_email,
+        "submitted_by": submitted_by,
+        "submitted_by_name": submitted_by_name,
+        "submitter_type": submitter_type,
+        "submitted_timestamp": submitted_timestamp,
+        "submission_ref": submission_ref,
+        "receipt_filename": receipt_filename,
+        "report_filename": report_filename,
+    }
+
+    email_html = template.render(**email_context)
+    email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_ref})"
+
+  # 9. Dispatch via services/mailer.py
+    print(f"\n[DISPATCHING EMAIL VIA MAILER]")
+    print(f"To: {primary_email}")
+    print(f"Cc: {secondary_email or 'None'}")
+    print(f"Attachments: {receipt_filename}, {report_filename}")
+
+    send_result = send_email_with_attachments(
+        to_email=primary_email,
+        subject=email_subject,
+        html_content=email_html,
+        attachments=attachments,
+        cc_email=secondary_email
+    )
+
+    if not send_result.get("success"):
+        error_msg = send_result.get("error", "Unknown email dispatch error")
+        print(f"[EMAIL SEND ERROR] {error_msg}")
+        raise HTTPException(status_code=500, detail=f"Failed to dispatch email: {error_msg}")
+
+    print("[EMAIL DISPATCHED SUCCESSFULLY]")
+
+    # 10. Post success note to Odoo Chatter
+    chatter_body = (
+        f"<b>FastAPI Worker:</b> Confirmation email dispatched via M365.<br/>"
+        f"<b>To:</b> {primary_email}<br/>"
+    )
+    if secondary_email:
+        chatter_body += f"<b>Cc:</b> {secondary_email}<br/>"
+    chatter_body += f"<b>Attached:</b> {receipt_filename}, {report_filename}"
+
+    try:
+        odoo.execute_kw(
+            "x_payg_onboarding",
+            "message_post",
+            [[odoo_id]],
+            {
+                "body": chatter_body,
+                "message_type": "comment",
+                "subtype_xmlid": "mail.mt_note",
+                "body_is_html": True
+            }
+        )
+    except Exception as chat_err:
+        print(f"Note: Could not post to chatter: {chat_err}")
+
+    return {
+        "status": "success",
+        "reference": submission_ref,
+        "recipient": primary_email,
+        "cc": secondary_email,
+        "attachments": [receipt_filename, report_filename]
     }
