@@ -450,7 +450,7 @@ async def send_submission_review(request: Request):
 
     rec = records[0]
     odoo_id = rec["id"]
-    submission_ref = rec.get("x_name") or str(odoo_id)
+    submission_reference = rec.get("x_name") or str(odoo_id)
     company_name = rec.get("x_company_name") or "N/A"
     
     # Submitter & Contact details
@@ -493,7 +493,7 @@ async def send_submission_review(request: Request):
 
     print(f"\n[FETCHED RECORD DETAILS]")
     print(f"ID:                  {odoo_id}")
-    print(f"Reference:           {submission_ref}")
+    print(f"Reference:           {submission_reference}")
     print(f"Company:             {company_name}")
     print(f"Primary Contact:     {primary_contact_name}")
     print(f"Primary Recipient:   {primary_email}")
@@ -543,13 +543,13 @@ async def send_submission_review(request: Request):
         "submitted_by_name": submitted_by_name,
         "submitter_type": submitter_type,
         "submitted_timestamp": submitted_timestamp,
-        "submission_ref": submission_ref,
+        "submission_reference": submission_reference,
         "receipt_filename": receipt_filename,
         "report_filename": report_filename,
     }
 
     email_html = template.render(**email_context)
-    email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_ref})"
+    email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_reference})"
 
   # 9. Dispatch via services/mailer.py
     print(f"\n[DISPATCHING EMAIL VIA MAILER]")
