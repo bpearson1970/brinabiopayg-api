@@ -472,8 +472,8 @@ async def send_submission_review(request: Request):
         raise HTTPException(status_code=400, detail="Missing mandatory receipt PDF (x_submission_receipt_pdf).")
 
     report_pdf_base64 = rec.get("x_submission_report_pdf")
-    if not receipt_pdf_base64:
-        raise HTTPException(status_code=400, detail="Missing mandatory receipt PDF (x_submission_receipt_pdf).")
+    if not report_pdf_base64:
+        raise HTTPException(status_code=400, detail="Missing mandatory report PDF (x_submission_report_pdf).")
     
     # 4. Decode Receipt PDF
     if isinstance(receipt_pdf_base64, bytes):
