@@ -386,68 +386,113 @@ async def receive_log(request: Request):
             status_code=400,
             content={"status": "error", "message": str(e)}
         )
-
-@app.get("/test/email-preview", response_class=HTMLResponse)
-async def preview_onboarding_email(request: Request):
-    base_url = str(request.base_url).rstrip("/")
-    
-    mock_context = {
-        "base_url": base_url,
-        "submission_reference": "20261129055803_477738",
-        "company_name": "CHEEKY DAISY HEALTHCARE LLC",
-        "primary_contact": "Brent Pearson",
-        "submitted_by": "Brent Pearson (Primary Contact)",
-        "submitted_timestamp": "29 November 2026 at 05:58:05 GMT+07:00",
-        "confirm_url": f"{base_url}/client/confirm?ref=20261129055803_477738",
-        "amend_url": f"{base_url}/client/amend?ref=20261129055803_477738",
-        "question_url": f"{base_url}/client/question?ref=20261129055803_477738",
-    }
-    
-    # Render with Jinja directly — immune to Starlette 1.0 TemplateResponse signature bugs
-    template = templates.env.get_template("email_payg_client_submission.html")
-    html_content = template.render(mock_context)
-    
-    return HTMLResponse(content=html_content)
-
-class SubmissionEmailPayload(BaseModel):
-    submission_reference: str
-    company_name: str
-    primary_contact: str
-    recipient_email: str
-    submitted_by: str                    # Mandatory
-    submitted_timestamp: str             # Mandatory
-    receipt_filename: str                # Mandatory (e.g. 'PAYG_Onboarding_....pdf')
-    receipt_pdf_base64: str              # Mandatory (Base64 string of the binary PDF)
-    secondary_email: Optional[str] = None # Optional
+        
+##########################
+#  PAYG CONFIRMATION EMAIL
+##########################
 
 @app.post("/api/v1/email/send-submission-review")
-async def send_submission_review_email(payload: SubmissionEmailPayload):
-    print("\n[ODOO WEBHOOK RECEIVED]")
-    print(f"Reference:           {payload.submission_reference}")
-    print(f"Company:             {payload.company_name}")
-    print(f"Primary Contact:     {payload.primary_contact}")
-    print(f"Primary Recipient:   {payload.recipient_email}")
-    print(f"Secondary Recipient: {payload.secondary_email or 'None'}")
-    print(f"Submitted By:        {payload.submitted_by}")
-    print(f"Timestamp:           {payload.submitted_timestamp}")
-    print(f"Receipt Filename:    {payload.receipt_filename}")
-    
-    # Validate and decode mandatory base64 PDF
+async def handle_odoo_submission_webhook(request: Request):
     try:
-        pdf_bytes = base64.b64decode(payload.receipt_pdf_base64)
-        if len(pdf_bytes) == 0:
-            raise ValueError("Receipt PDF binary data is empty")
-        print(f"Receipt Decoded:     {payload.receipt_filename} ({len(pdf_bytes):,} bytes)")
-    except Exception as err:
-        print(f"Error decoding receipt PDF: {err}")
+        body = await request.json()
+    except Exception:
+        body = {}
+        
+    print(f"\n[ODOO WEBHOOK RECEIVED] Raw payload: {body}")
+
+    # 1. Extract submission reference (handles direct key or Odoo's payload structure)
+    ref = body.get("x_name") or body.get("submission_reference")
+    rec_id = body.get("_id") or body.get("id")
+
+    # Build search domain based on what Odoo sent
+    if ref:
+        domain = [("x_name", "=", str(ref).strip())]
+    elif rec_id:
+        domain = [("id", "=", int(rec_id))]
+    else:
         raise HTTPException(
-            status_code=400, 
-            detail=f"Invalid base64 data for receipt PDF: {str(err)}"
+            status_code=400,
+            detail=f"Webhook payload must include 'x_name' or '_id'. Received: {body}"
         )
+
+    # 2. Query Odoo for all details & the PDF receipt
+    fields_to_read = [
+        "id",
+        "x_name",
+        "x_company_name",
+        "x_submitted_by",
+        "x_submitter_type",
+        "x_submitted_timestamp",
+        "x_email",
+        "x_secondary_email",
+        "x_submission_receipt_pdf",
+        "x_submission_report_filename",
+    ]
+
+    records = odoo.search_read(
+        "x_payg_submission",  # <-- Verify exact technical model name if different
+        domain,
+        fields_to_read,
+        limit=1
+    )
+
+    if not records:
+        raise HTTPException(status_code=404, detail=f"No record found in Odoo for {domain}")
+
+    rec = records[0]
+    odoo_rec_id = rec["id"]
+    submission_ref = rec.get("x_name") or str(odoo_rec_id)
+    company_name = rec.get("x_company_name") or "N/A"
+    primary_email = (rec.get("x_email") or "").strip()
+    secondary_email = (rec.get("x_secondary_email") or "").strip() or None
+    submitted_by = f"{rec.get('x_submitted_by') or 'Client'} ({rec.get('x_submitter_type') or 'Primary Contact'})"
+    submitted_timestamp = rec.get("x_submitted_timestamp") or ""
+    pdf_base64 = rec.get("x_submission_receipt_pdf")
+    pdf_filename = rec.get("x_submission_report_filename") or f"Receipt_{submission_ref}.pdf"
+
+    # 3. Validate mandatory fields
+    if not primary_email:
+        raise HTTPException(status_code=400, detail="Missing required recipient email (x_email).")
+
+    if not pdf_base64:
+        raise HTTPException(status_code=400, detail="Missing mandatory PDF receipt (x_submission_receipt_pdf).")
+
+    # 4. Decode the PDF
+    if isinstance(pdf_base64, bytes):
+        pdf_bytes = base64.b64decode(pdf_base64)
+    else:
+        pdf_bytes = base64.b64decode(pdf_base64.encode("utf-8"))
+
+    print(f"\n[PROCESSED RECORD FROM ODOO]")
+    print(f"ID:                  {odoo_rec_id}")
+    print(f"Reference:           {submission_ref}")
+    print(f"Company:             {company_name}")
+    print(f"Primary Recipient:   {primary_email}")
+    print(f"Secondary Recipient: {secondary_email or 'None'}")
+    print(f"Submitted By:        {submitted_by}")
+    print(f"Timestamp:           {submitted_timestamp}")
+    print(f"Attached PDF:        {pdf_filename} ({len(pdf_bytes):,} bytes)")
+
+    # 5. Write confirmation back to Odoo Chatter
+    try:
+        odoo.execute_kw(
+            "x_payg_submission",
+            "message_post",
+            [odoo_rec_id],
+            {
+                "body": f"<b>Webhook Handled:</b> FastAPI received request to send review email. Attached PDF: <i>{pdf_filename}</i> ({len(pdf_bytes):,} bytes)."
+            }
+        )
+    except Exception as chat_err:
+        print(f"Note: Could not post to chatter: {chat_err}")
+
+    # (Next step: SMTP / email dispatch using email_payg_client_submission.html)
 
     return {
         "status": "success",
-        "message": f"Review email request validated for {payload.submission_reference}",
+        "message": f"Webhook processed successfully for {submission_ref}",
+        "odoo_id": odoo_rec_id,
+        "recipient": primary_email,
+        "secondary_recipient": secondary_email,
         "attachment_bytes": len(pdf_bytes)
     }
-    
