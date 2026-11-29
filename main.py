@@ -427,14 +427,19 @@ async def send_submission_review(request: Request):
         "x_submission_report_filename",
     ]
 
-    if rec_id:
-        records = odoo.read("x_payg_onboarding", [int(rec_id)], fields_to_read)
-    else:
-        records = odoo.search_read(
+   if rec_id:
+        records = odoo.execute_kw(
             "x_payg_onboarding",
-            [("x_name", "=", str(ref).strip())],
-            fields_to_read,
-            limit=1
+            "read",
+            [[int(rec_id)]],
+            {"fields": fields_to_read}
+        )
+    else:
+        records = odoo.execute_kw(
+            "x_payg_onboarding",
+            "search_read",
+            [[["x_name", "=", str(ref).strip()]]],
+            {"fields": fields_to_read, "limit": 1}
         )
 
     if not records:
