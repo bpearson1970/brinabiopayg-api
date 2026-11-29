@@ -528,11 +528,45 @@ async def send_submission_review(request: Request):
     except Exception as chat_err:
         print(f"Note: Could not post to chatter: {chat_err}")
 
-    # 7. Define Attachments List for Mailer
+    # 7. Read Logos and Define Attachments
+    with open("static/images/BrinaBioPAYG.png", "rb") as f:
+        bbpayg_logo_b64 = base64.b64encode(f.read()).decode("utf-8")
+
+    with open("static/images/BrinaMedical.png", "rb") as f:
+        brina_medical_b64 = base64.b64encode(f.read()).decode("utf-8")
+
     attachments = [
-        {"filename": receipt_filename, "content_bytes_b64": receipt_pdf_base64},
-        {"filename": report_filename, "content_bytes_b64": report_pdf_base64}
+        # --- Downloadable PDF Attachments ---
+        {
+            "filename": receipt_filename,
+            "content_bytes_b64": receipt_pdf_base64,
+            "content_type": "application/pdf",
+            "is_inline": False
+        },
+        {
+            "filename": report_filename,
+            "content_bytes_b64": report_pdf_base64,
+            "content_type": "application/pdf",
+            "is_inline": False
+        },
+        # --- Header Logo (Inline) ---
+        {
+            "filename": "BrinaBioPAYG.png",
+            "content_bytes_b64": bbpayg_logo_b64,
+            "content_type": "image/png",
+            "is_inline": True,
+            "content_id": "brinabio_logo"
+        },
+        # --- Footer Logo (Inline) ---
+        {
+            "filename": "BrinaMedical.png",
+            "content_bytes_b64": brina_medical_b64,
+            "content_type": "image/png",
+            "is_inline": True,
+            "content_id": "brina_medical_logo"
+        }
     ]
+
     
     # 8. Render HTML Email using the Jinja2 template
     template = jinja_env.get_template("email_payg_client_submission.html")
