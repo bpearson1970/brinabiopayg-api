@@ -523,22 +523,7 @@ async def send_submission_review(request: Request):
     except Exception as chat_err:
         print(f"Note: Could not post to chatter: {chat_err}")
 
-    # 7. Write values to the Server
-    
-    return {
-        "status": "success",
-        "reference": submission_ref,
-        "company": company_name,
-        "primary_contact": primary_contact_name,
-        "recipient": primary_email,
-        "secondary_recipient": secondary_email,
-        "receipt_filename": receipt_filename,
-        "receipt_bytes": len(receipt_pdf_bytes),
-        "report_filename": report_filename if report_pdf_bytes else None,
-        "report_bytes": len(report_pdf_bytes) if report_pdf_bytes else 0
-    }
-
-    # 8. Render HTML Email using the Jinja2 template
+    # 7. Render HTML Email using the Jinja2 template
     template = jinja_env.get_template("email_payg_client_submission.html")
     base_url = os.getenv("BASE_URL", "https://brinabiopayg-api.onrender.com").rstrip("/")
 
@@ -560,7 +545,7 @@ async def send_submission_review(request: Request):
     email_html = template.render(**email_context)
     email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_ref})"
 
-  # 9. Dispatch via services/mailer.py
+  # 8. Dispatch via services/mailer.py
     print(f"\n[DISPATCHING EMAIL VIA MAILER]")
     print(f"To: {primary_email}")
     print(f"Cc: {secondary_email or 'None'}")
@@ -581,7 +566,7 @@ async def send_submission_review(request: Request):
 
     print("[EMAIL DISPATCHED SUCCESSFULLY]")
 
-    # 10. Post success note to Odoo Chatter
+    # 9. Post success note to Odoo Chatter
     chatter_body = (
         f"<b>FastAPI Worker:</b> Confirmation email dispatched via M365.<br/>"
         f"<b>To:</b> {primary_email}<br/>"
