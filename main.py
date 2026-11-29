@@ -392,114 +392,138 @@ async def receive_log(request: Request):
 ##########################
 
 @app.post("/api/v1/email/send-submission-review")
-async def handle_odoo_submission_webhook(request: Request):
-    
-    payload = await request.json()
-    print("\n================== ODOO WEBHOOK RECEIVED ==================")
-    print(payload)
-    print("===========================================================\n")
-    return {"status": "ok", "received": payload}
-    
+async def send_submission_review(request: Request):
     try:
         body = await request.json()
     except Exception:
         body = {}
-        
-    print(f"\n[ODOO WEBHOOK RECEIVED] Raw payload: {body}")
 
-    # 1. Extract submission reference (handles direct key or Odoo's payload structure)
-    ref = body.get("x_name") or body.get("submission_reference")
-    rec_id = body.get("_id") or body.get("id")
+    print(f"\n[ODOO WEBHOOK RECEIVED] Processing payload: {body}")
 
-    # Build search domain based on what Odoo sent
-    if ref:
-        domain = [("x_name", "=", str(ref).strip())]
-    elif rec_id:
-        domain = [("id", "=", int(rec_id))]
-    else:
+    # 1. Get record identifier from webhook payload
+    rec_id = body.get("id") or body.get("_id")
+    ref = body.get("x_name")
+
+    if not rec_id and not ref:
         raise HTTPException(
             status_code=400,
-            detail=f"Webhook payload must include 'x_name' or '_id'. Received: {body}"
+            detail="Payload must include 'id' or 'x_name'."
         )
 
-    # 2. Query Odoo for all details & the PDF receipt
+    # 2. Query Odoo for details and binary PDF
     fields_to_read = [
         "id",
         "x_name",
         "x_company_name",
-        "x_submitted_by",
-        "x_submitter_type",
+        "x_submitted_by_name",
+        "x_submitter_type_value",
         "x_submitted_timestamp",
-        "x_email",
-        "x_secondary_email",
+        "x_primary_contact_name",
+        "x_primary_contact_email",
+        "x_secondary_contact_email",
         "x_submission_receipt_pdf",
+        "x_submission_receipt_filename",
+        "x_submission_report_pdf",
         "x_submission_report_filename",
     ]
 
-    records = odoo.search_read(
-        "x_payg_onboarding",  # <-- Verify exact technical model name if different
-        domain,
-        fields_to_read,
-        limit=1
-    )
+    if rec_id:
+        records = odoo.read("x_payg_onboarding", [int(rec_id)], fields_to_read)
+    else:
+        records = odoo.search_read(
+            "x_payg_onboarding",
+            [("x_name", "=", str(ref).strip())],
+            fields_to_read,
+            limit=1
+        )
 
     if not records:
-        raise HTTPException(status_code=404, detail=f"No record found in Odoo for {domain}")
+        raise HTTPException(status_code=404, detail="Record not found in Odoo.")
 
     rec = records[0]
-    odoo_rec_id = rec["id"]
-    submission_ref = rec.get("x_name") or str(odoo_rec_id)
+    odoo_id = rec["id"]
+    submission_ref = rec.get("x_name") or str(odoo_id)
     company_name = rec.get("x_company_name") or "N/A"
-    primary_email = (rec.get("x_email") or "").strip()
-    secondary_email = (rec.get("x_secondary_email") or "").strip() or None
-    submitted_by = f"{rec.get('x_submitted_by') or 'Client'} ({rec.get('x_submitter_type') or 'Primary Contact'})"
+    
+    # Submitter & Contact details
+    submitted_by_name = rec.get("x_submitted_by_name") or "Client"
+    submitter_type = rec.get("x_submitter_type_value") or "Primary Contact"
+    submitted_by = f"{submitted_by_name} ({submitter_type})"
     submitted_timestamp = rec.get("x_submitted_timestamp") or ""
-    pdf_base64 = rec.get("x_submission_receipt_pdf")
-    pdf_filename = rec.get("x_submission_report_filename") or f"Receipt_{submission_ref}.pdf"
-
-    # 3. Validate mandatory fields
+    
+    primary_contact_name = rec.get("x_primary_contact_name") or submitted_by_name
+    primary_email = (rec.get("x_primary_contact_email") or "").strip()
+    secondary_email = (rec.get("x_secondary_contact_email") or "").strip() or None
+    
+    # 3. Mandatory Validations
     if not primary_email:
-        raise HTTPException(status_code=400, detail="Missing required recipient email (x_email).")
+        raise HTTPException(status_code=400, detail="Missing required recipient email (x_priary_contact_email).")
 
-    if not pdf_base64:
-        raise HTTPException(status_code=400, detail="Missing mandatory PDF receipt (x_submission_receipt_pdf).")
+    receipt_pdf_base64 = rec.get("x_submission_receipt_pdf")
+    if not receipt_pdf_base64:
+        raise HTTPException(status_code=400, detail="Missing mandatory receipt PDF (x_submission_receipt_pdf).")
 
-    # 4. Decode the PDF
-    if isinstance(pdf_base64, bytes):
-        pdf_bytes = base64.b64decode(pdf_base64)
+    report_pdf_base64 = rec.get("x_submission_report_pdf")
+    if not receipt_pdf_base64:
+        raise HTTPException(status_code=400, detail="Missing mandatory receipt PDF (x_submission_receipt_pdf).")
+    
+    # 4. Decode Receipt PDF
+    if isinstance(receipt_pdf_base64, bytes):
+        receipt_pdf_bytes = base64.b64decode(receipt_pdf_base64)
     else:
-        pdf_bytes = base64.b64decode(pdf_base64.encode("utf-8"))
+        receipt_pdf_bytes = base64.b64decode(receipt_pdf_base64.encode("utf-8"))
 
-    print(f"\n[PROCESSED RECORD FROM ODOO]")
-    print(f"ID:                  {odoo_rec_id}")
+    receipt_filename = rec.get("x_submission_receipt_filename") or f"Submission_Receipt_{submission_ref}.pdf"
+    
+    # 5. Decode Report PDF
+    if isinstance(report_pdf_base64, bytes):
+        report_pdf_bytes = base64.b64decode(report_pdf_base64)
+    else:
+        report_pdf_bytes = base64.b64decode(report_pdf_base64.encode("utf-8"))
+    
+    report_filename = rec.get("x_submission_report_filename") or f"Submission_Report_{submission_ref}.pdf"
+
+    print(f"\n[FETCHED RECORD DETAILS]")
+    print(f"ID:                  {odoo_id}")
     print(f"Reference:           {submission_ref}")
     print(f"Company:             {company_name}")
+    print(f"Primary Contact:     {primary_contact_name}")
     print(f"Primary Recipient:   {primary_email}")
     print(f"Secondary Recipient: {secondary_email or 'None'}")
     print(f"Submitted By:        {submitted_by}")
     print(f"Timestamp:           {submitted_timestamp}")
-    print(f"Attached PDF:        {pdf_filename} ({len(pdf_bytes):,} bytes)")
+    print(f"Receipt PDF:         {receipt_filename} ({len(receipt_pdf_bytes):,} bytes)")
+    if report_pdf_bytes:
+        print(f"Report PDF:          {report_filename} ({len(report_pdf_bytes):,} bytes)")
 
-    # 5. Write confirmation back to Odoo Chatter
+    # 6. Write confirmation back to Odoo Chatter
+    chatter_body = (
+        f"<b>FastAPI Worker:</b> Data retrieved successfully.<br/>"
+        f"Recipient: {primary_email}<br/>"
+        f"Attached Receipt: <i>{receipt_filename}</i> ({len(receipt_pdf_bytes):,} bytes)"
+    )
+    if report_pdf_bytes:
+        chatter_body += f"<br/>Attached Report: <i>{report_filename}</i> ({len(report_pdf_bytes):,} bytes)"
+
     try:
         odoo.execute_kw(
             "x_payg_onboarding",
             "message_post",
-            [odoo_rec_id],
-            {
-                "body": f"<b>Webhook Handled:</b> FastAPI received request to send review email. Attached PDF: <i>{pdf_filename}</i> ({len(pdf_bytes):,} bytes)."
-            }
+            [odoo_id],
+            {"body": chatter_body}
         )
     except Exception as chat_err:
         print(f"Note: Could not post to chatter: {chat_err}")
 
-    # (Next step: SMTP / email dispatch using email_payg_client_submission.html)
-
     return {
         "status": "success",
-        "message": f"Webhook processed successfully for {submission_ref}",
-        "odoo_id": odoo_rec_id,
+        "reference": submission_ref,
+        "company": company_name,
+        "primary_contact": primary_contact_name,
         "recipient": primary_email,
         "secondary_recipient": secondary_email,
-        "attachment_bytes": len(pdf_bytes)
+        "receipt_filename": receipt_filename,
+        "receipt_bytes": len(receipt_pdf_bytes),
+        "report_filename": report_filename if report_pdf_bytes else None,
+        "report_bytes": len(report_pdf_bytes) if report_pdf_bytes else 0
     }
