@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from odoo_onboard import create_onboarding_record
 from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
-from mailer import send_email_with_attachments
+from services.mailer import send_email_with_attachments
 
 logger = logging.getLogger(__name__)
 
