@@ -387,11 +387,9 @@ async def receive_log(request: Request):
 
 @app.get("/test/email-preview", response_class=HTMLResponse)
 async def preview_onboarding_email(request: Request):
-    # Detect the current server's base URL automatically (e.g. http://localhost:8000 or https://brinabiopayg-api-dev.onrender.com)
     base_url = str(request.base_url).rstrip("/")
     
     mock_context = {
-        "request": request,
         "base_url": base_url,
         "submission_reference": "20261129055803_477738",
         "company_name": "CHEEKY DAISY HEALTHCARE LLC",
@@ -401,4 +399,8 @@ async def preview_onboarding_email(request: Request):
         "amend_url": f"{base_url}/client/amend?ref=20261129055803_477738",
     }
     
-    return templates.TemplateResponse("email_payg_client_submission.html", mock_context)
+    # Render with Jinja directly — immune to Starlette 1.0 TemplateResponse signature bugs
+    template = templates.env.get_template("email_payg_client_submission.html")
+    html_content = template.render(mock_context)
+    
+    return HTMLResponse(content=html_content)
