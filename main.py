@@ -643,21 +643,19 @@ async def send_submission_review(request: Request):
     )
 
     try:
-        # A. Create the attachment in Odoo
+        # A. Create the attachment in Odoo using 'raw' (required for SaaS-19.3+)
         attachment_id = odoo.execute_kw(
             "ir.attachment",
             "create",
             [{
                 "name": email_pdf_filename,
-                "type": "binary",
-                "datas": email_pdf_b64,
+                "raw": email_pdf_b64,
                 "res_model": "x_payg_onboarding",
-                "res_id": odoo_id,
-                "mimetype": "application/pdf"
+                "res_id": odoo_id
             }]
         )
 
-        # B. Post the note with the attachment linked
+        # B. Post the note with the attachment linked to Chatter
         odoo.execute_kw(
             "x_payg_onboarding",
             "message_post",
