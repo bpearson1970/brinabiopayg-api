@@ -123,6 +123,22 @@ class OdooClient:
             {"fields": fields or [], "limit": limit},
         )
 
+def get_payg_version_id(version_str: str) -> int | None:
+    """Looks up the integer ID of a version in x_payg_version by its x_name."""
+    if not version_str:
+        return None
+    try:
+        record_ids = odoo_client.execute_kw(
+            ODOO_DB, ODOO_UID, ODOO_PASSWORD,
+            'x_payg_version',
+            'search',
+            [[('x_name', '=', version_str.strip())]],
+            {'limit': 1}
+        )
+        return record_ids[0] if record_ids else None
+    except Exception as e:
+        logger.warning(f"Failed to lookup x_payg_version for '{version_str}': {e}")
+        return None
 
 # Global singleton instance
 odoo = OdooClient()
