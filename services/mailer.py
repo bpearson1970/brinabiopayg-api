@@ -1,40 +1,64 @@
+from typing import Optional, List
 import requests
 from services.m365_auth import get_access_token
 
 GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0/me/sendMail"
 
-def send_email_with_pdf(
+
+def send_email_with_attachments(
     to_email: str,
     subject: str,
     html_content: str,
-    pdf_base64: str,
-    pdf_filename: str = "PAYG_Onboarding_Summary.pdf"
+    attachments: Optional[List[dict]] = None,
+    cc_email: Optional[str] = None
 ) -> dict:
     """
-    Sends an email with an attached PDF using Microsoft Graph API.
+    Sends an email with optional attachments and CC recipient using Microsoft Graph API.
+    
+    attachments argument format:
+    [
+        {"filename": "doc1.pdf", "content_bytes_b64": "<base64_string>"},
+        {"filename": "doc2.pdf", "content_bytes_b64": "<base64_string>"}
+    ]
     """
     token = get_access_token(["Mail.Send"])
 
-    payload = {
-        "message": {
-            "subject": subject,
-            "body": {
-                "contentType": "HTML",
-                "content": html_content
-            },
-            "toRecipients": [
-                {"emailAddress": {"address": to_email}}
-            ],
-            "attachments": [
-                {
-                    "@odata.type": "#microsoft.graph.fileAttachment",
-                    "name": pdf_filename,
-                    "contentType": "application/pdf",
-                    "contentBytes": pdf_base64
-                }
-            ]
+    message = {
+        "subject": subject,
+        "body": {
+            "contentType": "HTML",
+            "content": html_content
         },
-        "saveToSentItems": "true"
+        "toRecipients": [
+            {"emailAddress": {"address": to_email.strip()}}
+        ]
+    }
+
+    # Add CC if supplied
+    if cc_email and cc_email.strip():
+        message["ccRecipients"] = [
+            {"emailAddress": {"address": cc_email.strip()}}
+        ]
+
+    # Format attachments for Microsoft Graph API
+    if attachments:
+        graph_attachments = []
+        for att in attachments:
+            b64_str = att["content_bytes_b64"]
+            if isinstance(b64_str, bytes):
+                b64_str = b64_str.decode("utf-8")
+
+            graph_attachments.append({
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                "name": att["filename"],
+                "contentType": "application/pdf",
+                "contentBytes": b64_str
+            })
+        message["attachments"] = graph_attachments
+
+    payload = {
+        "message": message,
+        "saveToSentItems": True
     }
 
     headers = {
