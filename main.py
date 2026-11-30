@@ -395,34 +395,19 @@ async def receive_log(request: Request):
 #  PAYG CONFIRMATION EMAIL
 ##########################
 
-def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str, logo3_b64: str) -> str:
-    """
-    Replaces CID tags with Base64 URIs and renders a clean, unclipped PDF snapshot.
-    """
-    # 1. Swap CID email tags for Base64 Data URIs so the PDF engine renders logos
+def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
+    """Replaces CID tags with Base64 URIs and renders the email cleanly to PDF."""
     pdf_html = email_html.replace(
         'src="cid:brinabio_logo"', f'src="data:image/png;base64,{logo1_b64}"'
     ).replace(
         'src="cid:brina_medical_logo"', f'src="data:image/png;base64,{logo2_b64}"'
-    ).replace(
-        'src="cid:payg_sign"', f'src="data:image/png;base64,{logo3_b64}"'
     )
 
-    # 2. Page rules: single A4 page, zero margins, prevent any page break
     pdf_style = """
     <style>
         @page {
             size: A4 portrait;
-            margin: 8mm 6mm;
-        }
-        html, body {
-            margin: 0 !important;
-            padding: 0 !important;
-            -webkit-print-color-adjust: exact;
-        }
-        /* Keep everything on one single page */
-        * {
-            page-break-inside: avoid !important;
+            margin: 12mm 15mm;
         }
     </style>
     """
@@ -432,10 +417,7 @@ def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str, logo3_b6
     else:
         pdf_html = f"{pdf_style}{pdf_html}"
 
-    # 3. Render using WeasyPrint's built-in zoom (~1.18 expands 600px to fill A4)
-    html_doc = weasyprint.HTML(string=pdf_html)
-    pdf_bytes = html_doc.write_pdf(zoom=1.18)
-
+    pdf_bytes = weasyprint.HTML(string=pdf_html).write_pdf()
     return base64.b64encode(pdf_bytes).decode("utf-8")
 
 @app.post("/api/v1/email/send-submission-review")
