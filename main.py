@@ -724,7 +724,7 @@ async def send_submission_review(request: Request):
             "x_token": comm_token,
             "x_comm_type": "Submission Review",
             "x_recipient": recipient_display,
-            "x_sent_date": now_utc_str,
+            "x_sent": now_utc_str,
             "x_open": True,
         }]
     )
