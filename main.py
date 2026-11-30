@@ -26,23 +26,67 @@ from services.mailer import send_email_with_attachments
 
 logger = logging.getLogger(__name__)
 
-# Lifespan event handler to sync versions on startup
+# Base URL for API callbacks and webhooks (defaults to Dev if not specified)
+API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com")
+
+def sync_odoo_webhook_url():
+    """Finds the Server Action via its External ID and updates its webhook URL."""
+    try:
+        print("[WEBHOOK SYNC] Starting webhook URL synchronization...", flush=True)
+        # 1. Resolve External ID to database ID
+        data_records = odoo.execute_kw(
+            "ir.model.data",
+            "search_read",
+            [[
+                ["module", "=", "studio_customization"],
+                ["name", "=", "payg_send_submission_email"]
+            ]],
+            {"fields": ["res_id"], "limit": 1}
+        )
+
+        if not data_records:
+            print(
+                "[WEBHOOK SYNC WARNING] Could not find Server Action with External ID "
+                "'studio_customization.payg_send_submission_email'",
+                flush=True
+            )
+            return
+
+        action_id = data_records[0]["res_id"]
+        target_webhook_url = f"{API_BASE_URL.rstrip('/')}/api/v1/email/send-submission-review"
+
+        # 2. Update the webhook_url field on ir.actions.server
+        odoo.execute_kw(
+            "ir.actions.server",
+            "write",
+            [[action_id], {
+                "webhook_url": target_webhook_url
+            }]
+        )
+        print(f"[WEBHOOK SYNC SUCCESS] Updated Action #{action_id} URL to: {target_webhook_url}", flush=True)
+
+    except Exception as e:
+        print(f"[WEBHOOK SYNC ERROR] Failed to update Odoo webhook URL: {e}", flush=True)
+
+
+# Single, unified Lifespan handler
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 1. Run webhook URL synchronization
+    sync_odoo_webhook_url()
+
+    # 2. Sync version to Odoo
     app.state.current_version_id = False
     try:
-        print("[STARTUP] Running Odoo version sync...")
-        # Save the version string into FastAPI app memory (e.g. "2.06")
+        print("[STARTUP] Running Odoo version sync...", flush=True)
         app.state.current_version = sync_versions_to_odoo()
     except Exception as e:
-        print(f"[STARTUP] Version sync failed: {e}")
-        # Fallback: Read directly from version.json if Odoo connection fails
+        print(f"[STARTUP] Version sync failed: {e}", flush=True)
         app.state.current_version = get_current_version()
 
-    # Look up the integer ID for the Many2one field
+    # 3. Resolve version record ID in Odoo
     try:
         if app.state.current_version:
-            # Using your odoo client's search_read
             records = odoo.search_read(
                 "x_payg_version",
                 [("x_name", "=", app.state.current_version)],
@@ -51,15 +95,16 @@ async def lifespan(app: FastAPI):
             )
             if records:
                 app.state.current_version_id = records[0]["id"]
-                print(f"[STARTUP] Active version ID resolved to: {app.state.current_version_id}")
+                print(f"[STARTUP] Active version ID resolved to: {app.state.current_version_id}", flush=True)
             else:
-                print(f"[STARTUP] Warning: No record found in x_payg_version for {app.state.current_version}")
+                print(f"[STARTUP] Warning: No record found in x_payg_version for {app.state.current_version}", flush=True)
     except Exception as e:
-        print(f"[STARTUP] Could not resolve version record ID: {e}")
+        print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
 
     yield
 
-# Initialize FastAPI with the lifespan handler
+
+# Initialize FastAPI with the unified lifespan handler
 app = FastAPI(lifespan=lifespan)
 
 templates = Jinja2Templates(directory="templates")
@@ -69,10 +114,10 @@ jinja_env = templates.env
 with open("templates/maintenance.html", "r") as f:
     MAINTENANCE_HTML = f.read()
 
+
 @app.middleware("http")
 async def maintenance_middleware(request: Request, call_next):
     if os.getenv("UNDER_MAINTENANCE") == "1":
-        
         # Whitelist health checks so container monitors don't panic
         if request.url.path in ["/health", "/ping"] or request.url.path.startswith("/static/"):
             return await call_next(request)
@@ -88,64 +133,18 @@ async def maintenance_middleware(request: Request, call_next):
 
     return await call_next(request)
 
-# Read your base API URL from Render environment variables
-# e.g., 'https://brinabiopayg-api-dev.onrender.com' or 'https://brinabiopayg-api.onrender.com'
-API_BASE_URL = os.getenv("BASE_URL")
-
-def sync_odoo_webhook_url():
-    """Finds the Server Action via its External ID and updates its webhook URL."""
-    try:
-        # 1. Resolve External ID to database ID
-        data_records = odoo.execute_kw(
-            "ir.model.data",
-            "search_read",
-            [[
-                ["module", "=", "studio_customization"],
-                ["name", "=", "payg_send_submission_email"]
-            ]],
-            {"fields": ["res_id"], "limit": 1}
-        )
-
-        if not data_records:
-            print("[WEBHOOK SYNC] Could not find Server Action with External ID 'studio_customization.payg_send_submission_email'")
-            return
-
-        action_id = data_records[0]["res_id"]
-        target_webhook_url = f"{API_BASE_URL.rstrip('/')}/api/v1/email/send-submission-review"
-
-        # 2. Update the webhook_url field on ir.actions.server
-        odoo.execute_kw(
-            "ir.actions.server",
-            "write",
-            [[action_id], {
-                "webhook_url": target_webhook_url
-            }]
-        )
-        print(f"[WEBHOOK SYNC SUCCESS] Updated Action #{action_id} URL to: {target_webhook_url}")
-
-    except Exception as e:
-        print(f"[WEBHOOK SYNC ERROR] Failed to update Odoo webhook URL: {e}")
-
-
-# FastAPI Lifespan context manager runs code at startup
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Runs once when the web server starts up
-    sync_odoo_webhook_url()
-    yield
-    # Code after yield runs on shutdown (if needed)
-
-
 
 # Ensure absolute path to version.json in project root
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 VERSION_FILE_PATH = os.path.join(BASE_DIR, "version.json")
+
 
 @app.get("/version.json")
 async def get_version_json():
     if os.path.exists(VERSION_FILE_PATH):
         return FileResponse(VERSION_FILE_PATH, media_type="application/json")
     return JSONResponse(content=[], status_code=200)
+
 
 # Load API Key and Client Mapping File from environment 
 API_KEY = os.getenv("BRINABIOPAYG_API_KEY")
@@ -157,6 +156,7 @@ app.mount(
     StaticFiles(directory="static"),
     name="static"
 )
+
 
 # Load clients for on-boarding from client_map.json
 @app.get("/onboard/{client_code}")
@@ -196,13 +196,13 @@ async def onboard_form(
                 })
     # --- DYNAMIC SECTION RESOLUTION END ---
 
-    print("Client Code:", client_code)
-    print("Client ID:", client_info["client_id"])
-    print("Company Name:", client_info["company_name"])
-    print("Logo:", client_info["logo"])
-    print("Template:", client_info["template"])
-    print("Active:", client_info["active"])
-    print("Form Sections:", form_sections)
+    print("Client Code:", client_code, flush=True)
+    print("Client ID:", client_info["client_id"], flush=True)
+    print("Company Name:", client_info["company_name"], flush=True)
+    print("Logo:", client_info["logo"], flush=True)
+    print("Template:", client_info["template"], flush=True)
+    print("Active:", client_info["active"], flush=True)
+    print("Form Sections:", form_sections, flush=True)
     
     return templates.TemplateResponse(
         request=request,
@@ -214,9 +214,10 @@ async def onboard_form(
             "logo": client_info["logo"],
             "active": client_info["active"],
             "form_sections": form_sections,
-            "version": request.app.state.current_version  # <--- Available in your form
+            "version": request.app.state.current_version
         }
     )
+
 
 # On-boarding Receipt
 @app.get("/receipt")
@@ -256,6 +257,7 @@ async def receipt(
         }
     )
 
+
 # Create receipt PDF
 @app.post("/generate-receipt-pdf")
 async def receipt_pdf(request: Request):
@@ -286,7 +288,7 @@ async def receipt_pdf(request: Request):
     )
 
     pdf = HTML(string=html_content).write_pdf(zoom=0.8)
-    print("Receipt HTML rendered successfully")
+    print("Receipt HTML rendered successfully", flush=True)
 
     pdf_base64 = base64.b64encode(pdf).decode("utf-8")
     
@@ -301,6 +303,7 @@ async def receipt_pdf(request: Request):
         "filename": filename,
         "pdf_base64": pdf_base64
     }
+
 
 def parse_user_agent(user_agent: str) -> str:
     browser = "Unknown Browser"
@@ -328,6 +331,7 @@ def parse_user_agent(user_agent: str) -> str:
 
     return f"{browser} on {operating_system}"
 
+
 # Define deposit and onboarding directories
 EVENT_DIR = "/var/data/event_deposit"
 os.makedirs(EVENT_DIR, exist_ok=True)
@@ -344,10 +348,12 @@ os.makedirs(ONBOARDSub_DIR, exist_ok=True)
 ODOOReceipt_DIR = "/var/data/onboard/odoo_receipts"
 os.makedirs(ODOOReceipt_DIR, exist_ok=True)
 
+
 # Testing endpoints
 @app.get("/")
 def root():
     return {"status": "ok", "message": "BrinaBio PAYG API running"}
+
 
 @app.get("/onboard")
 async def onboard_status():
@@ -355,6 +361,7 @@ async def onboard_status():
         "status": "ok",
         "message": "Onboarding endpoint ready"
     }
+
 
 # App definitions
 @app.post("/onboard")
@@ -375,20 +382,21 @@ async def onboard_submit(request: Request):
         }
 
     file_name = os.path.join(ONBOARDSub_DIR, f"{submission_reference}.json")
-    print(f"Writing file: {file_name}")
+    print(f"Writing file: {file_name}", flush=True)
     
     with open(file_name, "w", encoding="utf-8") as file:
         json.dump(payload, file, indent=4)
         
     odoo_record_id = create_onboarding_record(payload)
 
-    print(f"Odoo Record Created: {odoo_record_id}")
+    print(f"Odoo Record Created: {odoo_record_id}", flush=True)
     
     return {
         "success": True,
         "submission_reference": payload["x_submit_reference"],
         "odoo_record_id": odoo_record_id
     }
+
 
 @app.post("/event")
 async def receive_event(request: Request):
@@ -415,6 +423,7 @@ async def receive_event(request: Request):
             content={"status": "error", "message": str(e)}
         )
 
+
 @app.post("/log")
 async def receive_log(request: Request):
     auth_header = request.headers.get("Authorization")
@@ -439,7 +448,8 @@ async def receive_log(request: Request):
             status_code=400,
             content={"status": "error", "message": str(e)}
         )
-        
+
+
 ##########################
 #  PAYG CONFIRMATION EMAIL
 ##########################
@@ -471,6 +481,7 @@ def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str, logo3_b6
     pdf_bytes = weasyprint.HTML(string=pdf_html).write_pdf()
     return base64.b64encode(pdf_bytes).decode("utf-8")
 
+
 @app.post("/api/v1/email/send-submission-review")
 async def send_submission_review(request: Request):
     try:
@@ -478,7 +489,7 @@ async def send_submission_review(request: Request):
     except Exception:
         body = {}
 
-    print(f"\n[ODOO WEBHOOK RECEIVED] Processing payload: {body}")
+    print(f"\n[ODOO WEBHOOK RECEIVED] Processing payload: {body}", flush=True)
 
     # 1. Get record identifier from webhook payload
     rec_id = body.get("id") or body.get("_id")
@@ -542,7 +553,7 @@ async def send_submission_review(request: Request):
     
     # 3. Mandatory Validations
     if not primary_email:
-        raise HTTPException(status_code=400, detail="Missing required recipient email (x_priary_contact_email).")
+        raise HTTPException(status_code=400, detail="Missing required recipient email (x_primary_contact_email).")
 
     receipt_pdf_base64 = rec.get("x_submission_receipt_pdf")
     if not receipt_pdf_base64:
@@ -558,7 +569,7 @@ async def send_submission_review(request: Request):
     else:
         receipt_pdf_bytes = base64.b64decode(receipt_pdf_base64.encode("utf-8"))
 
-    receipt_filename = rec.get("x_submission_receipt_filename") or f"Submission_Receipt_{submission_ref}.pdf"
+    receipt_filename = rec.get("x_submission_receipt_filename") or f"Submission_Receipt_{submission_reference}.pdf"
     
     # 5. Decode Report PDF
     if isinstance(report_pdf_base64, bytes):
@@ -566,20 +577,20 @@ async def send_submission_review(request: Request):
     else:
         report_pdf_bytes = base64.b64decode(report_pdf_base64.encode("utf-8"))
     
-    report_filename = rec.get("x_submission_report_filename") or f"Submission_Report_{submission_ref}.pdf"
+    report_filename = rec.get("x_submission_report_filename") or f"Submission_Report_{submission_reference}.pdf"
 
-    print(f"\n[FETCHED RECORD DETAILS]")
-    print(f"ID:                  {odoo_id}")
-    print(f"Reference:           {submission_reference}")
-    print(f"Company:             {company_name}")
-    print(f"Primary Contact:     {primary_contact_name}")
-    print(f"Primary Recipient:   {primary_email}")
-    print(f"Secondary Recipient: {secondary_email or 'None'}")
-    print(f"Submitted By:        {submitted_by}")
-    print(f"Timestamp:           {submitted_timestamp}")
-    print(f"Receipt PDF:         {receipt_filename} ({len(receipt_pdf_bytes):,} bytes)")
+    print(f"\n[FETCHED RECORD DETAILS]", flush=True)
+    print(f"ID:                  {odoo_id}", flush=True)
+    print(f"Reference:           {submission_reference}", flush=True)
+    print(f"Company:             {company_name}", flush=True)
+    print(f"Primary Contact:     {primary_contact_name}", flush=True)
+    print(f"Primary Recipient:   {primary_email}", flush=True)
+    print(f"Secondary Recipient: {secondary_email or 'None'}", flush=True)
+    print(f"Submitted By:        {submitted_by}", flush=True)
+    print(f"Timestamp:           {submitted_timestamp}", flush=True)
+    print(f"Receipt PDF:         {receipt_filename} ({len(receipt_pdf_bytes):,} bytes)", flush=True)
     if report_pdf_bytes:
-        print(f"Report PDF:          {report_filename} ({len(report_pdf_bytes):,} bytes)")
+        print(f"Report PDF:          {report_filename} ({len(report_pdf_bytes):,} bytes)", flush=True)
 
     # 6. Write confirmation back to Odoo Chatter
     chatter_body = (
@@ -593,7 +604,7 @@ async def send_submission_review(request: Request):
         odoo.execute_kw(
             "x_payg_onboarding",
             "message_post",
-            [odoo_id],
+            [[odoo_id]],
             {
                 "body": chatter_body,
                 "message_type": "comment",
@@ -601,9 +612,8 @@ async def send_submission_review(request: Request):
                 "body_is_html": True
             }
         )
-        
     except Exception as chat_err:
-        print(f"Note: Could not post to chatter: {chat_err}")
+        print(f"Note: Could not post to chatter: {chat_err}", flush=True)
 
     # 7. Read Logos and Define Attachments
     with open("static/images/BrinaBioPAYG.png", "rb") as f:
@@ -655,10 +665,9 @@ async def send_submission_review(request: Request):
         }
     ]
 
-    
     # 8. Render HTML Email using the Jinja2 template
     template = jinja_env.get_template("email_payg_client_submission.html")
-    base_url = os.getenv("BASE_URL", "https://brinabiopayg-api.onrender.com").rstrip("/")
+    base_url = API_BASE_URL.rstrip("/")
 
     email_context = {
         "base_url": base_url,
@@ -678,11 +687,11 @@ async def send_submission_review(request: Request):
     email_html = template.render(**email_context)
     email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_reference})"
 
-  # 9. Dispatch via services/mailer.py
-    print(f"\n[DISPATCHING EMAIL VIA MAILER]")
-    print(f"To: {primary_email}")
-    print(f"Cc: {secondary_email or 'None'}")
-    print(f"Attachments: {receipt_filename}, {report_filename}")
+    # 9. Dispatch via services/mailer.py
+    print(f"\n[DISPATCHING EMAIL VIA MAILER]", flush=True)
+    print(f"To: {primary_email}", flush=True)
+    print(f"Cc: {secondary_email or 'None'}", flush=True)
+    print(f"Attachments: {receipt_filename}, {report_filename}", flush=True)
 
     send_result = send_email_with_attachments(
         to_email=primary_email,
@@ -694,10 +703,10 @@ async def send_submission_review(request: Request):
 
     if not send_result.get("success"):
         error_msg = send_result.get("error", "Unknown email dispatch error")
-        print(f"[EMAIL SEND ERROR] {error_msg}")
+        print(f"[EMAIL SEND ERROR] {error_msg}", flush=True)
         raise HTTPException(status_code=500, detail=f"Failed to dispatch email: {error_msg}")
 
-    print("[EMAIL DISPATCHED SUCCESSFULLY]")
+    print("[EMAIL DISPATCHED SUCCESSFULLY]", flush=True)
 
     # 10. Generate PDF snapshot of the sent email
     email_pdf_filename = f"Email_Dispatched_{submission_reference}.pdf"
@@ -707,7 +716,7 @@ async def send_submission_review(request: Request):
     chatter_body = (
         f"<p><b>PAYG Automated Mailer:</b> Confirmation email dispatched via M365.</p>"
         f"<ul>"
-        f"<li><b>From:</b> PAYG On-boarding Team &lt;noreply@brinamedical.com &gt;</li>"
+        f"<li><b>From:</b> PAYG On-boarding Team &lt;noreply@brinamedical.com&gt;</li>"
         f"<li><b>To:</b> {primary_email}</li>"
     )
     if secondary_email:
@@ -744,9 +753,9 @@ async def send_submission_review(request: Request):
                 "attachment_ids": [attachment_id]
             }
         )
-        print(f"[ODOO CHATTER] Dispatched note with email PDF attachment #{attachment_id}")
+        print(f"[ODOO CHATTER] Dispatched note with email PDF attachment #{attachment_id}", flush=True)
     except Exception as chat_err:
-        print(f"Note: Could not post to chatter/attachment: {chat_err}")
+        print(f"Note: Could not post to chatter/attachment: {chat_err}", flush=True)
 
     # ------------------------------------------------------------------------------------
     # STEP 12: Update Stage on x_payg_onboarding & Write to Audit Log (Lookup x_order = 30)
@@ -762,6 +771,7 @@ async def send_submission_review(request: Request):
         if stage_records:
             target_stage_id = stage_records[0]["id"]
             target_stage_name = stage_records[0]["x_name"]
+
             # 1A. Update the parent record with this Many2one ID
             odoo.execute_kw(
                 "x_payg_onboarding",
@@ -771,14 +781,14 @@ async def send_submission_review(request: Request):
                 }]
             )
 
-            print(f"[ODOO STAGE] Successfully advanced record #{odoo_id} to Stage ID {target_stage_id} (order 30)")
+            print(f"[ODOO STAGE] Successfully advanced record #{odoo_id} to Stage ID {target_stage_id} (order 30)", flush=True)
         
             # 2. Record the audit entry in x_payg_onboarding_log
             odoo.execute_kw(
                 "x_payg_onboarding_log",
                 "create",
                 [{
-                    "x_onboarding_id": odoo_id,   # <--- Many2one link to the parent record
+                    "x_onboarding_id": odoo_id,
                     "x_stage_id": target_stage_id,
                     "x_name": f"Stage: '{target_stage_name}' - {submission_reference}",
                     "x_action": f"Submission Email Dispatched to {primary_email}",
@@ -786,12 +796,12 @@ async def send_submission_review(request: Request):
                 }]
             )
 
-            print(f"[ODOO LOG] Stage updated and dispatch logged for Onboarding #{odoo_id}")
+            print(f"[ODOO LOG] Stage updated and dispatch logged for Onboarding #{odoo_id}", flush=True)
         else:
-            print("[ODOO STAGE WARNING] No stage found in x_payg_onboarding_stages with x_order = 30")
+            print("[ODOO STAGE WARNING] No stage found in x_payg_onboarding_stages with x_order = 30", flush=True)
 
     except Exception as stage_log_err:
-        print(f"[ODOO ERROR] Failed to update stage or write to audit log: {stage_log_err}")
+        print(f"[ODOO ERROR] Failed to update stage or write to audit log: {stage_log_err}", flush=True)
 
     # -----------------------------------------------------------------
     # Return endpoint response
@@ -803,4 +813,3 @@ async def send_submission_review(request: Request):
         "cc": secondary_email,
         "attachments": [receipt_filename, report_filename]
     }
-
