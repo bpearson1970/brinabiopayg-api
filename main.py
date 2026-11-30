@@ -395,7 +395,7 @@ async def receive_log(request: Request):
 #  PAYG CONFIRMATION EMAIL
 ##########################
 
-def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
+def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str, logo3_b64: str) -> str:
     """
     Replaces CID tags with Base64 URIs and renders a clean, unclipped PDF snapshot.
     """
