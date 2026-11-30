@@ -698,7 +698,55 @@ async def send_submission_review(request: Request):
         print(f"[ODOO CHATTER] Dispatched note with email PDF attachment #{attachment_id}")
     except Exception as chat_err:
         print(f"Note: Could not post to chatter/attachment: {chat_err}")
+
+    # ------------------------------------------------------------------------------------
+    # STEP 12: Update Stage on x_payg_onboarding & Write to Audit Log (Lookup x_order = 30)
+    # ------------------------------------------------------------------------------------
+    try:
+        # 1. Search for the stage where x_order = 30
+        stage_records = odoo.execute_kw(
+            "x_payg_onboarding_stages",
+            "search_read",
+            [[["x_order", "=", 30]]],
+            {"limit": 1}
+        )
+        if stage_records:
+            target_stage_id = stage_records[0]["id"]
+            target_stage_name = stage_records[0]["x_name"]
+            # 1A. Update the parent record with this Many2one ID
+            odoo.execute_kw(
+                "x_payg_onboarding",
+                "write",
+                [[odoo_id], {
+                    "x_stage_id": target_stage_id
+                }]
+            )
+
+            print(f"[ODOO STAGE] Successfully advanced record #{odoo_id} to Stage ID {target_stage_id} (order 30)")
         
+            # 2. Record the audit entry in x_payg_onboarding_log
+            odoo.execute_kw(
+                "x_payg_onboarding_log",
+                "create",
+                [{
+                    "x_onboarding_id": odoo_id,   # <--- Many2one link to the parent record
+                    "x_stage_id": target_stage_id
+                    "x_name": f"Stage: '{target_stage_name}' - {submission_reference}",
+                    "x_action": f"Submission Email Dispatched to {primary_email}",
+                    "x_notes": f"Dispatched to {primary_email} with {receipt_filename} and {report_filename} attached."
+                }]
+            )
+
+            print(f"[ODOO LOG] Stage updated and dispatch logged for Onboarding #{odoo_id}")
+        else:
+            print("[ODOO STAGE WARNING] No stage found in x_payg_onboarding_stages with x_order = 30")
+
+    except Exception as stage_log_err:
+        print(f"[ODOO ERROR] Failed to update stage or write to audit log: {stage_log_err}")
+
+    # -----------------------------------------------------------------
+    # Return endpoint response
+    # -----------------------------------------------------------------
     return {
         "status": "success",
         "reference": submission_reference,
@@ -706,3 +754,4 @@ async def send_submission_review(request: Request):
         "cc": secondary_email,
         "attachments": [receipt_filename, report_filename]
     }
+
