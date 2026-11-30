@@ -404,7 +404,8 @@ def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
         'src="cid:brinabio_logo"', f'src="data:image/png;base64,{logo1_b64}"'
     ).replace(
         'src="cid:brina_medical_logo"', f'src="data:image/png;base64,{logo2_b64}"'
-    )
+    ).replace(
+        'src="cid:payg_sign"', f'src="data:image/png;base64,{logo3_b64}"'
 
     # 2. Size the PDF canvas to the email's natural width (no awkward margins)
     pdf_style = """
@@ -572,6 +573,9 @@ async def send_submission_review(request: Request):
     with open("static/images/BrinaMedical.png", "rb") as f:
         brina_medical_b64 = base64.b64encode(f.read()).decode("utf-8")
 
+    with open("static/images/PAYG_On-boarding_Team_Signature.png", "rb") as f:
+        payg_sign_b64 = base64.b64encode(f.read()).decode("utf-8")
+
     attachments = [
         # --- Downloadable PDF Attachments ---
         {
@@ -601,7 +605,7 @@ async def send_submission_review(request: Request):
             "content_type": "image/png",
             "is_inline": True,
             "content_id": "brina_medical_logo"
-        }
+        },
         # --- Signature Logo (Inline) ---
         {
             "filename": "PAYG_On-boarding_Team_Signature.png",
