@@ -407,17 +407,21 @@ def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
     ).replace(
         'src="cid:payg_sign"', f'src="data:image/png;base64,{logo3_b64}"'
 
-    # 2. Size the PDF canvas to the email's natural width (no awkward margins)
+    # 2. Page rules: single A4 page, zero margins, prevent any page break
     pdf_style = """
     <style>
         @page {
-            size: 660px 1050px;
-            margin: 0;
+            size: A4 portrait;
+            margin: 8mm 6mm;
         }
-        body {
+        html, body {
             margin: 0 !important;
             padding: 0 !important;
             -webkit-print-color-adjust: exact;
+        }
+        /* Keep everything on one single page */
+        * {
+            page-break-inside: avoid !important;
         }
     </style>
     """
@@ -427,10 +431,11 @@ def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
     else:
         pdf_html = f"{pdf_style}{pdf_html}"
 
-    pdf_bytes = weasyprint.HTML(string=pdf_html).write_pdf()
+    # 3. Render using WeasyPrint's built-in zoom (~1.18 expands 600px to fill A4)
+    html_doc = weasyprint.HTML(string=pdf_html)
+    pdf_bytes = html_doc.write_pdf(zoom=1.18)
+
     return base64.b64encode(pdf_bytes).decode("utf-8")
-
-
 
 @app.post("/api/v1/email/send-submission-review")
 async def send_submission_review(request: Request):
