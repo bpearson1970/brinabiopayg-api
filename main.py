@@ -18,6 +18,8 @@ from weasyprint import HTML
 from typing import Optional
 from pydantic import BaseModel
 from jinja2 import Environment, FileSystemLoader
+import secrets
+from datetime import datetime, timezone
 
 from odoo_onboard import create_onboarding_record
 from services.odoo_client import odoo
@@ -665,6 +667,77 @@ async def send_submission_review(request: Request):
         }
     ]
 
+
+    # -------------------------------------------------------------
+    # 1. Close any older open comms records for this onboarding record
+    #    (Optional safety: ensures only the latest email has an active link)
+    # -------------------------------------------------------------
+    try:
+        old_comms = odoo.execute_kw(
+            "x_payg_onboarding_comm",
+            "search",
+            [[
+                ("x_onboarding_id", "=", onboarding_id),
+                ("x_comm_type", "=", "submission_review"),
+                ("x_open", "=", True)
+            ]]
+        )
+        if old_comms:
+            odoo.execute_kw(
+                "x_payg_onboarding_comm",
+                "write",
+                [old_comms, {
+                    "x_open": False,
+                    "x_close_reason": "superseded_by_new_email"
+                }]
+            )
+    except Exception as e:
+        print(f"[COMMS WARN] Could not supersede older comms: {e}", flush=True)
+    
+    # -------------------------------------------------------------
+    # 2. Generate secure token & build action URLs
+    # -------------------------------------------------------------
+    comm_token = secrets.token_urlsafe(32)
+    
+    # Ensure BASE_URL has no trailing slash
+    base_url = os.getenv("BASE_URL", "https://your-app.onrender.com").rstrip("/")
+    
+    url_confirm = f"{base_url}/api/v1/comm/feedback?token={comm_token}&action=confirm"
+    url_changes = f"{base_url}/api/v1/comm/feedback?token={comm_token}&action=changes"
+    url_question = f"{base_url}/api/v1/comm/feedback?token={comm_token}&action=question"
+    
+    # -------------------------------------------------------------
+    # 3. Create the row in x_payg_onboarding_comm
+    # -------------------------------------------------------------
+    now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    
+    comm_record_id = odoo.execute_kw(
+        "x_payg_onboarding_comm",
+        "create",
+        [{
+            "x_name": f"Submission Review - {client_name}",
+            "x_onboarding_id": onboarding_id,
+            "x_token": comm_token,
+            "x_comm_type": "submission_review",
+            "x_recipient": recipient_email,
+            "x_sent_date": now_utc_str,
+            "x_open": True,
+        }]
+    )
+    print(f"[COMMS] Created comms record #{comm_record_id} (token={comm_token[:8]}...)", flush=True)
+    
+    # -------------------------------------------------------------
+    # 4. Pass the action URLs into your template render context
+    # -------------------------------------------------------------
+    template_data = {
+        # ... your existing template variables (client_name, summary, etc.) ...
+        "url_confirm": url_confirm,
+        "url_changes": url_changes,
+        "url_question": url_question,
+    }
+    
+    # Now render template and send email via mailer...
+    
     # 8. Render HTML Email using the Jinja2 template
     template = jinja_env.get_template("email_payg_client_submission.html")
     base_url = API_BASE_URL.rstrip("/")
