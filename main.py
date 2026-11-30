@@ -668,7 +668,7 @@ async def send_submission_review(request: Request):
 
     # 10. Generate PDF snapshot of the sent email
     email_pdf_filename = f"Email_Dispatched_{submission_reference}.pdf"
-    email_pdf_b64 = generate_email_pdf(email_html, bbpayg_logo_b64, brina_medical_b64)
+    email_pdf_b64 = generate_email_pdf(email_html, bbpayg_logo_b64, brina_medical_b64, payg_sign_b64)
     
     # 11. Post to Odoo Chatter with the PDF attached
     chatter_body = (
