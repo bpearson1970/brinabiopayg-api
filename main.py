@@ -677,7 +677,7 @@ async def send_submission_review(request: Request):
             "x_payg_onboarding_comm",
             "search",
             [[
-                ("x_onboarding_id", "=", onboarding_id),
+                ("x_onboarding_id", "=", odoo_id),
                 ("x_comm_type", "=", "submission_review"),
                 ("x_open", "=", True)
             ]]
