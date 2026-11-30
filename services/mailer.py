@@ -1,0 +1,107 @@
+from typing import Optional, List
+import requests
+from services.m365_auth import get_access_token
+
+GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0/me/sendMail"
+
+# Configure sender details (you can also set NOREPLY_EMAIL in Render environment variables)
+SENDER_DISPLAY_NAME = "PAYG On-boarding Team"
+NOREPLY_EMAIL = "noreply@brinamedical.com"
+
+def send_email_with_attachments(
+    to_email: str,
+    subject: str,
+    html_content: str,
+    attachments: Optional[List[dict]] = None,
+    cc_email: Optional[str] = None
+) -> dict:
+    """
+    Sends an email with optional attachments and CC recipient using Microsoft Graph API.
+    
+    attachments argument format:
+    [
+        {"filename": "doc1.pdf", "content_bytes_b64": "<base64_string>"},
+        {"filename": "doc2.pdf", "content_bytes_b64": "<base64_string>"}
+    ]
+    """
+    token = get_access_token(["Mail.Send"])
+
+    message = {
+        "subject": subject,
+        # Sender alias and display name
+        "from": {
+            "emailAddress": {
+                "name": SENDER_DISPLAY_NAME,
+                "address": NOREPLY_EMAIL
+            }
+        },
+        # If recipient hits Reply, routes to unmonitored inbox
+        "replyTo": [
+            {
+                "emailAddress": {
+                    "name": SENDER_DISPLAY_NAME,
+                    "address": NOREPLY_EMAIL
+                }
+            }
+        ],
+        
+        "body": {
+            "contentType": "HTML",
+            "content": html_content
+        },
+        "toRecipients": [
+            {"emailAddress": {"address": to_email.strip()}}
+        ]
+    }
+
+    # Add CC if supplied
+    if cc_email and cc_email.strip():
+        message["ccRecipients"] = [
+            {"emailAddress": {"address": cc_email.strip()}}
+        ]
+
+    # Format attachments for Microsoft Graph API
+    if attachments:
+        graph_attachments = []
+        for att in attachments:
+            b64_str = att["content_bytes_b64"]
+            if isinstance(b64_str, bytes):
+                b64_str = b64_str.decode("utf-8")
+
+            # 1. Allow dynamic contentType (defaulting to application/pdf)
+            attachment_obj = {
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                "name": att["filename"],
+                "contentType": att.get("content_type", "application/pdf"),
+                "contentBytes": b64_str
+            }
+
+            # 2. NEW: If marked as inline, attach contentId and isInline flag
+            if att.get("is_inline"):
+                attachment_obj["isInline"] = True
+                attachment_obj["contentId"] = att["content_id"]
+
+            graph_attachments.append(attachment_obj)
+
+        message["attachments"] = graph_attachments
+
+    payload = {
+        "message": message,
+        "saveToSentItems": True
+    }
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json"
+    }
+
+    response = requests.post(GRAPH_ENDPOINT, headers=headers, json=payload)
+
+    if response.status_code == 202:
+        return {"success": True, "message": f"Email successfully dispatched to {to_email}"}
+    else:
+        return {
+            "success": False,
+            "status_code": response.status_code,
+            "error": response.text
+        }

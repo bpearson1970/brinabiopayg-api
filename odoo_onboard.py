@@ -45,19 +45,26 @@ def build_odoo_values(data, field_map_categories=None):
         # If it's already an integer (e.g. passed as ID), keep it
         if not isinstance(version_val, int):
             try:
-                # Query x_payg_version to find the matching ID by string name
-                matched = odoo.search_read(
+                # Note: Use self if inside OdooClient class, or odoo if odoo instance is passed in
+                client_ref = self if "self" in locals() else odoo
+                
+                matched = client_ref.search_read(
                     "x_payg_version",
-                    [],
+                    [("x_name", "=", str(version_val).strip())],  # Filter by exact name!
                     ["id", "x_name"],
-                    limit=1,
-                    order="id desc"  # <--- Forces newest created record
+                    limit=1
                 )
-                vals["x_version"] = matched[0]["id"] if matched else False
+                
+                if matched and len(matched) > 0:
+                    vals["x_version"] = matched[0]["id"]
+                else:
+                    print(f"[ODOO ONBOARD] No matching x_payg_version found for '{version_val}'")
+                    vals["x_version"] = False
+                    
             except Exception as e:
-                # Log or fallback to False so Odoo doesn't throw InvalidTextRepresentation
                 print(f"[ODOO ONBOARD] Failed to resolve version ID for '{version_val}': {e}")
                 vals["x_version"] = False
+
 
     # 3. Find any fields in the incoming payload that are NOT in field_map.json
     incoming_keys = set(data.keys())
