@@ -395,12 +395,14 @@ async def receive_log(request: Request):
 #  PAYG CONFIRMATION EMAIL
 ##########################
 
-def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
+def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str, logo3_b64: str) -> str:
     """Replaces CID tags with Base64 URIs and renders the email cleanly to PDF."""
     pdf_html = email_html.replace(
         'src="cid:brinabio_logo"', f'src="data:image/png;base64,{logo1_b64}"'
     ).replace(
         'src="cid:brina_medical_logo"', f'src="data:image/png;base64,{logo2_b64}"'
+    ).replace(
+        'src="cid:payg_sign"', f'src="data:image/png;base64,{logo3_b64}"'
     )
 
     pdf_style = """
