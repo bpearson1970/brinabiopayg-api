@@ -406,6 +406,7 @@ def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str) -> str:
         'src="cid:brina_medical_logo"', f'src="data:image/png;base64,{logo2_b64}"'
     ).replace(
         'src="cid:payg_sign"', f'src="data:image/png;base64,{logo3_b64}"'
+    )
 
     # 2. Page rules: single A4 page, zero margins, prevent any page break
     pdf_style = """
