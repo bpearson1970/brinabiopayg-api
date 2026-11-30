@@ -710,16 +710,20 @@ async def send_submission_review(request: Request):
     # 3. Create the row in x_payg_onboarding_comm
     # -------------------------------------------------------------
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+    # Format recipient string: "primary@abc.com" or "primary@abc.com | secondary@abc.com"
+    recipient_display = f"{primary_email} | {secondary_email}" if secondary_email else primary_email
+
     
     comm_record_id = odoo.execute_kw(
         "x_payg_onboarding_comm",
         "create",
         [{
             "x_name": f"Submission Review - {company_name}",
-            "x_onboarding_id": onboarding_id,
+            "x_onboarding_id": odoo_id,
             "x_token": comm_token,
-            "x_comm_type": "submission_review",
-            "x_recipient": recipient_email,
+            "x_comm_type": "Submission Review",
+            "x_recipient": recipient_display,
             "x_sent_date": now_utc_str,
             "x_open": True,
         }]
