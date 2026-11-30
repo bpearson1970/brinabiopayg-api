@@ -20,7 +20,7 @@
 
   "Standard": {
     "client_id": "00042",
-    "company_name": null,
+    "company_name": "No Group Association - Individual",
     "logo": null,
     "template": "brinapayg_onboard_form_00042.html",
     "active": "1",
@@ -39,7 +39,7 @@
 
   "ProductionTest": {
     "client_id": "99099",
-    "company_name": null,
+    "company_name": "Production Test",
     "logo": null,
     "template": "brinapayg_onboard_form_99099.html",
     "active": "99",
