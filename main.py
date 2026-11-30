@@ -88,6 +88,55 @@ async def maintenance_middleware(request: Request, call_next):
 
     return await call_next(request)
 
+# Read your base API URL from Render environment variables
+# e.g., 'https://brinabiopayg-api-dev.onrender.com' or 'https://brinabiopayg-api.onrender.com'
+API_BASE_URL = os.getenv("BASE_URL")
+
+def sync_odoo_webhook_url():
+    """Finds the Server Action via its External ID and updates its webhook URL."""
+    try:
+        # 1. Resolve External ID to database ID
+        data_records = odoo.execute_kw(
+            "ir.model.data",
+            "search_read",
+            [[
+                ["module", "=", "studio_customization"],
+                ["name", "=", "payg_send_submission_email"]
+            ]],
+            {"fields": ["res_id"], "limit": 1}
+        )
+
+        if not data_records:
+            print("[WEBHOOK SYNC] Could not find Server Action with External ID 'studio_customization.payg_send_submission_email'")
+            return
+
+        action_id = data_records[0]["res_id"]
+        target_webhook_url = f"{API_BASE_URL.rstrip('/')}/api/v1/email/send-submission-review"
+
+        # 2. Update the webhook_url field on ir.actions.server
+        odoo.execute_kw(
+            "ir.actions.server",
+            "write",
+            [[action_id], {
+                "webhook_url": target_webhook_url
+            }]
+        )
+        print(f"[WEBHOOK SYNC SUCCESS] Updated Action #{action_id} URL to: {target_webhook_url}")
+
+    except Exception as e:
+        print(f"[WEBHOOK SYNC ERROR] Failed to update Odoo webhook URL: {e}")
+
+
+# FastAPI Lifespan context manager runs code at startup
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Runs once when the web server starts up
+    sync_odoo_webhook_url()
+    yield
+    # Code after yield runs on shutdown (if needed)
+
+
+
 # Ensure absolute path to version.json in project root
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 VERSION_FILE_PATH = os.path.join(BASE_DIR, "version.json")
