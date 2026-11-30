@@ -602,6 +602,14 @@ async def send_submission_review(request: Request):
             "is_inline": True,
             "content_id": "brina_medical_logo"
         }
+        # --- Footer Logo (Inline) ---
+        #{
+        #    "filename": "BrinaMedical.png",
+        #    "content_bytes_b64": brina_medical_b64,
+        #    "content_type": "image/png",
+        #    "is_inline": True,
+        #    "content_id": "brina_medical_logo"
+        #}
     ]
 
     
