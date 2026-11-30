@@ -730,7 +730,7 @@ async def send_submission_review(request: Request):
                 "create",
                 [{
                     "x_onboarding_id": odoo_id,   # <--- Many2one link to the parent record
-                    "x_stage_id": target_stage_id
+                    "x_stage_id": target_stage_id,
                     "x_name": f"Stage: '{target_stage_name}' - {submission_reference}",
                     "x_action": f"Submission Email Dispatched to {primary_email}",
                     "x_notes": f"Dispatched to {primary_email} with {receipt_filename} and {report_filename} attached."
