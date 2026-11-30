@@ -78,5 +78,10 @@
     "version": "4.12 Beta",
     "updated": "2026-11-29",
     "update_description": "Email sent to confirm Submission details"
+  },
+  {
+    "version": "4.2",
+    "updated": "2026-11-30",
+    "update_description": "Upgrade to Production - Email to confirm Submission details"
   }
 ]
