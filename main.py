@@ -733,15 +733,10 @@ async def send_submission_review(request: Request):
     # -------------------------------------------------------------
     # 4. Pass the action URLs into your template render context
     # -------------------------------------------------------------
-    template_data = {
-        # ... your existing template variables (client_name, summary, etc.) ...
-        "url_confirm": url_confirm,
-        "url_changes": url_changes,
-        "url_question": url_question,
-    }
-    
-    # Now render template and send email via mailer...
-    
+    print(f"[DEBUG URLS] Confirm URL: {url_confirm}", flush=True)
+    print(f"[DEBUG URLS] Amend URL:   {url_changes}", flush=True)
+    print(f"[DEBUG URLS] Question URL: {url_question}", flush=True)
+        
     # 8. Render HTML Email using the Jinja2 template
     template = jinja_env.get_template("email_payg_client_submission.html")
     base_url = API_BASE_URL.rstrip("/")
@@ -759,6 +754,9 @@ async def send_submission_review(request: Request):
         "submission_reference": submission_reference,
         "receipt_filename": receipt_filename,
         "report_filename": report_filename,
+        "url_confirm": url_confirm,
+        "url_amend": url_changes,
+        "url_question": url_question,
     }
 
     email_html = template.render(**email_context)
