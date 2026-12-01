@@ -1,6 +1,6 @@
 # main.py
 
-from fastapi import FastAPI, Request, HTTPException, APIRouter
+from fastapi import FastAPI, Request, HTTPException, APIRouter, Form
 from fastapi.responses import JSONResponse, Response, FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -888,3 +888,214 @@ async def send_submission_review(request: Request):
         "cc": secondary_email,
         "attachments": [receipt_filename, report_filename]
     }
+
+# -------------------------------------------------------------------------
+# Helper: Branded HTML response wrapper
+# -------------------------------------------------------------------------
+def render_feedback_html(title: str, heading: str, message: str, badge_color: str = "#16a34a", icon: str = "✓"):
+    return f"""
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>{title}</title>
+      <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f3f4f6; margin: 0; padding: 40px 16px; display: flex; justify-content: center; }}
+        .card {{ background: #ffffff; border-radius: 12px; max-width: 520px; width: 100%; padding: 36px 28px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center; }}
+        .badge {{ width: 56px; height: 56px; line-height: 56px; border-radius: 50%; background-color: {badge_color}; color: #ffffff; font-size: 26px; margin: 0 auto 20px auto; font-weight: bold; }}
+        h1 {{ font-size: 22px; color: #111827; margin: 0 0 12px 0; }}
+        p {{ font-size: 15px; color: #4b5563; line-height: 1.5; margin: 0 0 20px 0; }}
+        .footer {{ font-size: 12px; color: #9ca3af; margin-top: 24px; border-top: 1px solid #f3f4f6; padding-top: 16px; }}
+        textarea {{ width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: inherit; resize: vertical; min-height: 110px; margin-bottom: 16px; }}
+        button {{ background-color: #111827; color: #ffffff; border: none; padding: 12px 24px; font-size: 14px; font-weight: bold; border-radius: 6px; cursor: pointer; width: 100%; }}
+        button:hover {{ background-color: #374151; }}
+      </style>
+    </head>
+    <body>
+      <div class="card">
+        <div class="badge">{icon}</div>
+        <h1>{heading}</h1>
+        {message}
+        <div class="footer">PAYG Onboarding &bull; Secure Feedback System</div>
+      </div>
+    </body>
+    </html>
+    """
+
+
+# -------------------------------------------------------------------------
+# GET: Handle button click from email
+# -------------------------------------------------------------------------
+@app.get("/api/v1/comm/feedback", response_class=HTMLResponse)
+def handle_comm_feedback_get(token: str, action: str):
+    # 1. Fetch comms record by token
+    comms = odoo.execute_kw(
+        "x_payg_onboarding_comm",
+        "search_read",
+        [[("x_token", "=", token)]],
+        {"fields": ["id", "x_open", "x_onboarding_id", "x_response_action", "x_response_timestamp"], "limit": 1}
+    )
+
+    if not comms:
+        return render_feedback_html(
+            title="Link Not Found",
+            heading="Invalid Verification Link",
+            message="<p>This verification link is invalid or has expired.</p>",
+            badge_color="#dc2626",
+            icon="✕"
+        )
+
+    comm = comms[0]
+    comm_id = comm["id"]
+    onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
+
+    # 2. Replay Protection: has it already been answered?
+    if not comm.get("x_open"):
+        prior_action = comm.get("x_response_action") or "response"
+        return render_feedback_html(
+            title="Response Already Recorded",
+            heading="Response Already Submitted",
+            message=f"<p>We already received a <strong>{prior_action.title()}</strong> response for this onboarding record. Thank you!</p>",
+            badge_color="#2563eb",
+            icon="ℹ"
+        )
+
+    now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+    # 3. Handle 'confirm' action immediately
+    if action == "confirm":
+        # Close comm record
+        odoo.execute_kw(
+            "x_payg_onboarding_comm",
+            "write",
+            [[comm_id], {
+                "x_open": False,
+                "x_response_action": "confirm",
+                "x_response_timestamp": now_utc_str,
+                "x_close_reason": "client_confirmed",
+            }]
+        )
+
+        # Post confirmation note to Chatter
+        chatter_body = (
+            f"<strong>[Client Feedback: Confirmed]</strong><br/>"
+            f"The client verified and confirmed their submission details via the email review link at {now_utc_str} UTC."
+        )
+        odoo.execute_kw(
+            "x_payg_onboarding",
+            "message_post",
+            [[onboarding_id]],
+            {"body": chatter_body, "message_type": "comment", "subtype_xmlid": "mail.mt_note"}
+        )
+
+        return render_feedback_html(
+            title="Details Confirmed",
+            heading="Submission Details Confirmed",
+            message="<p>Thank you! Your verification has been recorded and our onboarding team has been notified.</p>",
+            badge_color="#16a34a",
+            icon="✓"
+        )
+
+    # 4. Handle 'changes' or 'question' -> present a note input form
+    is_change = (action == "changes")
+    form_heading = "Request Submission Changes" if is_change else "Have a Question?"
+    form_prompt = (
+        "Please specify what changes you would like to request:"
+        if is_change else
+        "Please enter your question below:"
+    )
+
+    form_html = f"""
+    <p>{form_prompt}</p>
+    <form method="POST" action="/api/v1/comm/feedback">
+      <input type="hidden" name="token" value="{token}">
+      <input type="hidden" name="action" value="{action}">
+      <textarea name="notes" placeholder="Enter your comments here..." required></textarea>
+      <button type="submit">Submit Feedback</button>
+    </form>
+    """
+
+    return render_feedback_html(
+        title=form_heading,
+        heading=form_heading,
+        message=form_html,
+        badge_color="#ea580c" if is_change else "#2563eb",
+        icon="✎" if is_change else "?"
+    )
+
+
+# -------------------------------------------------------------------------
+# POST: Handle submitted notes for changes/questions
+# -------------------------------------------------------------------------
+@app.post("/api/v1/comm/feedback", response_class=HTMLResponse)
+def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), notes: str = Form(...)):
+    comms = odoo.execute_kw(
+        "x_payg_onboarding_comm",
+        "search_read",
+        [[("x_token", "=", token)]],
+        {"fields": ["id", "x_open", "x_onboarding_id"], "limit": 1}
+    )
+
+    if not comms:
+        return render_feedback_html(
+            title="Error",
+            heading="Invalid Token",
+            message="<p>Could not locate the communication record.</p>",
+            badge_color="#dc2626",
+            icon="✕"
+        )
+
+    comm = comms[0]
+    comm_id = comm["id"]
+    onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
+
+    if not comm.get("x_open"):
+        return render_feedback_html(
+            title="Already Submitted",
+            heading="Response Already Submitted",
+            message="<p>Your response for this review was already logged.</p>",
+            badge_color="#2563eb",
+            icon="ℹ"
+        )
+
+    now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+    # Close comms record with notes
+    odoo.execute_kw(
+        "x_payg_onboarding_comm",
+        "write",
+        [[comm_id], {
+            "x_open": False,
+            "x_response_action": action,
+            "x_response_notes": notes.strip(),
+            "x_response_timestamp": now_utc_str,
+            "x_close_reason": "client_response_with_notes",
+        }]
+    )
+
+    # Post message with notes directly into Chatter
+    action_label = "Change Request" if action == "changes" else "Client Question"
+    chatter_body = (
+        f"<strong>[Client Feedback: {action_label}]</strong><br/>"
+        f"<strong>Notes:</strong><br/>"
+        f"<blockquote style='margin: 8px 0; padding: 8px 12px; background: #f9fafb; border-left: 3px solid #ea580c;'>"
+        f"{notes.strip()}"
+        f"</blockquote>"
+        f"<em>Received via secure review link at {now_utc_str} UTC.</em>"
+    )
+    odoo.execute_kw(
+        "x_payg_onboarding",
+        "message_post",
+        [[onboarding_id]],
+        {"body": chatter_body, "message_type": "comment", "subtype_xmlid": "mail.mt_note"}
+    )
+
+    return render_feedback_html(
+        title="Feedback Received",
+        heading="Thank You",
+        message="<p>Your notes have been submitted and attached directly to your onboarding file. Our team will review them promptly.</p>",
+        badge_color="#16a34a",
+        icon="✓"
+    )
+
