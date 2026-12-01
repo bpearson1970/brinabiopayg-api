@@ -971,7 +971,7 @@ def handle_comm_feedback_get(token: str, action: str):
             "write",
             [[comm_id], {
                 "x_open": False,
-                "x_response_action": "confirm",
+                "x_response_action": "Submission Confirm",
                 "x_response_timestamp": now_utc_str,
                 "x_close_reason": "client_confirmed",
             }]
@@ -979,8 +979,8 @@ def handle_comm_feedback_get(token: str, action: str):
 
         # Post confirmation note to Chatter
         chatter_body = (
-            f"<strong>[Client Feedback: Confirmed]</strong><br/>"
-            f"The client verified and confirmed their submission details via the email review link at {now_utc_str} UTC."
+            "<p><strong>[Client Feedback: Confirmed]</strong><br/>"
+            f"The client verified and confirmed their submission details via the email review link at {now_utc_str} UTC.</p>"
         )
         odoo.execute_kw(
             "x_payg_onboarding",
