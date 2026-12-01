@@ -7,3 +7,4 @@ weasyprint
 cairocffi
 python-dotenv
 msal
+python-multipart
