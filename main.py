@@ -29,12 +29,18 @@ from utils.doc_helpers import get_html_branding_context
 # ============================================================================
 API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
 API_KEY = os.getenv("BRINABIOPAYG_API_KEY", "")
-CLIENT_MAP_FILE = os.getenv("CLIENT_MAP_FILE", "client_map.json")
 UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
 
-# Storage Directories
+# Base & Config Directories
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-VERSION_FILE_PATH = os.path.join(BASE_DIR, "version.json")
+CONFIG_DIR = os.path.join(BASE_DIR, "config")
+
+# Config Files
+CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
+CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
+VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
+
+# Storage Directories
 DATA_DIR = "/var/data"
 EVENT_DIR = os.path.join(DATA_DIR, "event_deposit")
 LOG_DIR = os.path.join(DATA_DIR, "log_deposit")
