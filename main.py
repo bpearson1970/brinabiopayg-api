@@ -21,6 +21,8 @@ from services.mailer import send_email_with_attachments
 from services.utils import get_client_ip, parse_user_agent, load_image_b64, generate_email_pdf
 from sync_versions import sync_versions_to_odoo, get_current_version
 from odoo_onboard import create_onboarding_record
+from utils.email_helpers import get_standard_email_branding_attachments
+from utils.branding import get_receipt_branding_context
 
 # ============================================================================
 # CONFIGURATION & ENVIRONMENT VARIABLES
@@ -387,10 +389,9 @@ async def send_submission_review(request: Request):
     attachments = [
         {"filename": receipt_filename, "content_bytes_b64": receipt_pdf_b64, "content_type": "application/pdf", "is_inline": False},
         {"filename": report_filename, "content_bytes_b64": report_pdf_b64, "content_type": "application/pdf", "is_inline": False},
-        {"filename": "BrinaBioPAYG.png", "content_bytes_b64": bbpayg_logo_b64, "content_type": "image/png", "is_inline": True, "content_id": "brinabio_logo"},
-        {"filename": "BrinaMedical.png", "content_bytes_b64": brina_medical_b64, "content_type": "image/png", "is_inline": True, "content_id": "brina_medical_logo"},
-        {"filename": "PAYG_On-boarding_Team_Signature.png", "content_bytes_b64": payg_sign_b64, "content_type": "image/png", "is_inline": True, "content_id": "payg_sign"},
     ]
+    # Merge with standard brand assets - logos and signature image
+    attachments.extend(get_standard_email_branding_attachments())
 
     # 1. Close older comms records
     supersede_older_comms(odoo_id)
