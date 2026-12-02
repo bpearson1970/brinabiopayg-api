@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #fdf2f4; /* Brina soft blush pink */
+      margin: 0;
+      padding: 48px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 14px;
+      max-width: 500px;
+      width: 100%;
+      padding: 40px 32px 32px 32px;
+      box-shadow: 0 4px 20px rgba(217, 70, 125, 0.08);
+      text-align: center;
+    }
+    .badge {
+      width: 56px;
+      height: 56px;
+      line-height: 56px;
+      border-radius: 50%;
+      background-color: {{ badge_color | default('#16a34a') }};
+      color: #ffffff;
+      font-size: 26px;
+      margin: 0 auto 20px auto;
+      font-weight: bold;
+    }
+    h1 {
+      font-size: 22px;
+      color: #111827;
+      margin: 0 0 14px 0;
+    }
+    p {
+      font-size: 15px;
+      color: #4b5563;
+      line-height: 1.6;
+      margin: 0 0 12px 0;
+    }
+    .centered-thanks {
+      text-align: center;
+      font-weight: 500;
+      margin-top: 16px;
+      color: #111827;
+    }
+    .footer {
+      font-size: 13px;
+      color: #6b7280;
+      margin-top: 28px;
+    }
+    .logo-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 24px;
+    }
+    .powered-text {
+      font-size: 13px;
+      color: #6b7280;
+      font-weight: 400;
+    }
+    .logo-stack {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+    }
+    .logo-brina {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #d9467d;
+    }
+    .logo-med {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      font-size: 7.5px;
+      font-weight: 600;
+      letter-spacing: 3.5px;
+      color: #374151;
+      margin-top: 2px;
+    }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 110px;
+      margin-bottom: 16px;
+    }
+    button {
+      background-color: #111827;
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover {
+      background-color: #374151;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">{{ icon }}</div>
+    <h1>{{ heading }}</h1>
+
+    <!-- Action / Message Content -->
+    {% if show_form %}
+      <p>{{ form_prompt }}</p>
+      <form method="POST" action="/api/v1/comm/feedback">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input type="hidden" name="action" value="{{ action }}">
+        <textarea name="notes" placeholder="Enter your comments here..." required></textarea>
+        <button type="submit">Submit Feedback</button>
+      </form>
+    {% else %}
+      <p>{{ message_body }}</p>
+      {% if show_thanks %}
+        <p class="centered-thanks">Thank you!</p>
+      {% endif %}
+    {% endif %}
+
+    <!-- Footer without divider -->
+    <div class="footer">
+      <div>PAYG Program On-boarding &bull; Secure Feedback System</div>
+      <div class="logo-container">
+        <span class="powered-text">powered by</span>
+        <div class="logo-stack">
+          <span class="logo-brina">BRIN&#923;</span>
+          <span class="logo-med">MEDICAL</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
