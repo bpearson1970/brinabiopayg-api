@@ -1,38 +1,52 @@
 # main.py
 
-from fastapi import FastAPI, Request, HTTPException, APIRouter, Form
-from fastapi.responses import JSONResponse, Response, FileResponse, HTMLResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 import os
 import json
-import random
-import requests
 import base64
-import weasyprint
-import xml.etree.ElementTree as ET
-from datetime import datetime
-import logging
-from contextlib import asynccontextmanager
-from weasyprint import HTML
-from typing import Optional
-from pydantic import BaseModel
-from jinja2 import Environment, FileSystemLoader
 import secrets
 from datetime import datetime, timezone
+from contextlib import asynccontextmanager
 
-from odoo_onboard import create_onboarding_record
+from fastapi import FastAPI, Request, HTTPException, Form
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+# Services and Helpers
 from services.odoo_client import odoo
-from sync_versions import sync_versions_to_odoo, get_current_version
+from services.odoo_helpers import post_chatter_note, update_onboarding_stage
 from services.mailer import send_email_with_attachments
+from services.utils import get_client_ip, parse_user_agent
+from sync_versions import sync_versions_to_odoo, get_current_version
+from odoo_onboard import create_onboarding_record
+
+# ============================================================================
+# CONFIGURATION & ENVIRONMENT VARIABLES
+# ============================================================================
+API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
+API_KEY = os.getenv("BRINABIOPAYG_API_KEY", "")
+CLIENT_MAP_FILE = os.getenv("CLIENT_MAP_FILE", "client_map.json")
+UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
+
+# ============================================================================
+# Directory Paths
+# ============================================================================
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+VERSION_FILE_PATH = os.path.join(BASE_DIR, "version.json")
+DATA_DIR = "/var/data"
+EVENT_DIR = os.path.join(DATA_DIR, "event_deposit")
+LOG_DIR = os.path.join(DATA_DIR, "log_deposit")
+ONBOARD_DIR = os.path.join(DATA_DIR, "onboard", "submissions")
+
+for path in [EVENT_DIR, LOG_DIR, ONBOARD_DIR]:
+    os.makedirs(path, exist_ok=True)
+
 
 logger = logging.getLogger(__name__)
 
 ############################################################################
 # Base URL for API callbacks and webhooks (defaults to Dev if not specified)
 ############################################################################
-
-API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com")
 
 def sync_odoo_webhook_url():
     """Finds the Server Action via its External ID and updates its webhook URL."""
@@ -125,7 +139,7 @@ with open("templates/maintenance.html", "r") as f:
 
 @app.middleware("http")
 async def maintenance_middleware(request: Request, call_next):
-    if os.getenv("UNDER_MAINTENANCE") == "1":
+    if UNDER_MAINTENANCE == "1":
         # Whitelist health checks so container monitors don't panic
         if request.url.path in ["/health", "/ping"] or request.url.path.startswith("/static/"):
             return await call_next(request)
@@ -154,9 +168,8 @@ async def get_version_json():
     return JSONResponse(content=[], status_code=200)
 
 
-# Load API Key and Client Mapping File from environment 
-API_KEY = os.getenv("BRINABIOPAYG_API_KEY")
-CLIENT_MAP_FILE = os.getenv("CLIENT_MAP_FILE", "client_map.json")
+
+
 
 # Load "static" directory
 app.mount(
