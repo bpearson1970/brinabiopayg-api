@@ -220,7 +220,8 @@ async def onboard_form(request: Request, client_code: str):
             "logo": client_info["logo"],
             "active": client_info["active"],
             "form_sections": form_sections,
-            "version": request.app.state.current_version
+            "version": request.app.state.current_version,
+            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         }
     )
 
