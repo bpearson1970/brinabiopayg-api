@@ -224,6 +224,7 @@ async def onboard_form(request: Request, client_code: str):
             "client_code": client_code,
             "client_id": client_info["client_id"],
             "company_name": client_info["company_name"],
+            "show_company_name": client_info.get("show_company_name", False),  # <--- Defaults to False if omitted
             "logo": client_info["logo"],
             "active": client_info["active"],
             "form_sections": form_sections,
