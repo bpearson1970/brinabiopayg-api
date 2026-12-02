@@ -88,5 +88,10 @@
     "version": "4.21 Beta",
     "updated": "2026-11-30",
     "update_description": "Communications tracking including tagging tokens to each email sent"
+  },
+  {
+    "version": "4.22 Beta",
+    "updated": "2026-12-02",
+    "update_description": "Streamlining of main.py"
   }  
 ]
