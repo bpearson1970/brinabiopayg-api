@@ -287,8 +287,7 @@ async def receipt_pdf(request: Request):
         active=data["active_value"],
         ip_address=get_client_ip(request),
         user_agent=parse_user_agent(request.headers.get("user-agent", "")),
-        header_logo=load_image_b64("static/images/BrinaBioPAYG.png"),
-        footer_logo=load_image_b64("static/images/BrinaMedical.png")
+        **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
     )
 
     pdf = HTML(string=html_content).write_pdf(zoom=0.8)
@@ -391,7 +390,7 @@ async def send_submission_review(request: Request):
         {"filename": report_filename, "content_bytes_b64": report_pdf_b64, "content_type": "application/pdf", "is_inline": False},
     ]
     # Merge with standard brand assets - logos and signature image
-    attachments.extend(get_standard_email_branding_attachments())
+    attachments.extend(get_email_branding_attachments())
 
     # 1. Close older comms records
     supersede_older_comms(odoo_id)
