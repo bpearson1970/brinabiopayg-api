@@ -28,7 +28,10 @@ from services.mailer import send_email_with_attachments
 
 logger = logging.getLogger(__name__)
 
+############################################################################
 # Base URL for API callbacks and webhooks (defaults to Dev if not specified)
+############################################################################
+
 API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com")
 
 def sync_odoo_webhook_url():
@@ -71,7 +74,10 @@ def sync_odoo_webhook_url():
         print(f"[WEBHOOK SYNC ERROR] Failed to update Odoo webhook URL: {e}", flush=True)
 
 
+##################################
 # Single, unified Lifespan handler
+##################################
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # 1. Run webhook URL synchronization
