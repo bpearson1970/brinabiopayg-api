@@ -12,7 +12,7 @@ from services.odoo_client import odoo
 # --------------------------------------------------
 
 def load_field_map():
-    with open("field_map.json", "r") as f:
+    with open("config/field_map.json", "r") as f:
         return json.load(f)
 
 def build_odoo_values(data, field_map_categories=None):
