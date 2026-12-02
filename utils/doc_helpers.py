@@ -11,6 +11,15 @@ def get_image_b64(filename: str) -> str:
     with open(file_path, "rb") as f:
         return base64.b64encode(f.read()).decode("utf-8")
 
+# 1. For HTML / PDF templates:
+def get_html_branding_context() -> dict:
+    """Returns the variables expected by the receipt HTML template."""
+    return {
+        "header_logo": get_image_b64("BrinaBioPAYG.png"),
+        "footer_logo": get_image_b64("BrinaMedical.png"),
+    }
+
+# 2. For Email attachments:
 def build_inline_image_attachment(filename: str, content_id: str) -> dict:
     """Helper to structure an inline CID image attachment."""
     return {
@@ -21,7 +30,7 @@ def build_inline_image_attachment(filename: str, content_id: str) -> dict:
         "content_id": content_id,
     }
 
-def get_standard_email_branding_attachments() -> list[dict]:
+def get_email_branding_attachments() -> list[dict]:
     """Returns the common inline branding assets (logos, signatures)."""
     return [
         build_inline_image_attachment("BrinaBioPAYG.png", "brinabio_logo"),
