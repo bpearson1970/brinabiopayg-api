@@ -95,7 +95,7 @@ def supersede_older_comms(onboarding_id: int, comm_type: str = "Submission Revie
                 "write",
                 [old_comms, {
                     "x_open": False,
-                    "x_close_reason": "superseded_by_new_email"
+                    "x_close_reason": "Superceded by new email - force close"
                 }]
             )
     except Exception as e:
