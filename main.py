@@ -4,6 +4,7 @@ import os
 import json
 import random
 import secrets
+import base64
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 
@@ -29,7 +30,7 @@ API_KEY = os.getenv("BRINABIOPAYG_API_KEY", "")
 CLIENT_MAP_FILE = os.getenv("CLIENT_MAP_FILE", "client_map.json")
 UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
 
-# Directory Paths
+# Storage Directories
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 VERSION_FILE_PATH = os.path.join(BASE_DIR, "version.json")
 DATA_DIR = "/var/data"
@@ -37,8 +38,8 @@ EVENT_DIR = os.path.join(DATA_DIR, "event_deposit")
 LOG_DIR = os.path.join(DATA_DIR, "log_deposit")
 ONBOARD_SUBMISSIONS_DIR = os.path.join(DATA_DIR, "onboard", "submissions")
 
-for path in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR]:
-    os.makedirs(path, exist_ok=True)
+for directory in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR]:
+    os.makedirs(directory, exist_ok=True)
 
 
 # ============================================================================
@@ -75,9 +76,10 @@ def sync_odoo_webhook_url():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # 1. Sync webhook URL to Odoo
     sync_odoo_webhook_url()
 
-    # Odoo version sync
+    # 2. Sync version to Odoo
     app.state.current_version_id = False
     try:
         app.state.current_version = sync_versions_to_odoo()
@@ -85,6 +87,7 @@ async def lifespan(app: FastAPI):
         print(f"[STARTUP] Version sync fallback: {e}", flush=True)
         app.state.current_version = get_current_version()
 
+    # 3. Resolve version ID
     try:
         if app.state.current_version:
             records = odoo.search_read(
@@ -102,7 +105,7 @@ async def lifespan(app: FastAPI):
 
 
 # ============================================================================
-# FASTAPI APP & MIDDLEWARE
+# FASTAPI APP, TEMPLATES & MIDDLEWARE
 # ============================================================================
 app = FastAPI(lifespan=lifespan)
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -128,7 +131,6 @@ async def maintenance_middleware(request: Request, call_next):
     return await call_next(request)
 
 
-# Helper to render the feedback template
 def render_feedback(
     title: str,
     heading: str,
@@ -141,6 +143,7 @@ def render_feedback(
     token: str = "",
     action: str = ""
 ) -> HTMLResponse:
+    """Helper to render the branded customer feedback template."""
     template = jinja_env.get_template("feedback.html")
     html = template.render(
         title=title,
@@ -158,7 +161,7 @@ def render_feedback(
 
 
 # ============================================================================
-# HEALTH & STATIC ENDPOINTS
+# HEALTH & UTILITY ENDPOINTS
 # ============================================================================
 @app.get("/")
 def root():
@@ -363,22 +366,42 @@ async def send_submission_review(request: Request):
 
     receipt_pdf_b64 = rec.get("x_submission_receipt_pdf")
     report_pdf_b64 = rec.get("x_submission_report_pdf")
-    if not receipt_pdf_b64 or not report_pdf_b64:
-        raise HTTPException(status_code=400, detail="Missing required PDF attachments on record.")
+    if not receipt_pdf_b64:
+        raise HTTPException(status_code=400, detail="Missing mandatory receipt PDF.")
+    if not report_pdf_b64:
+        raise HTTPException(status_code=400, detail="Missing mandatory report PDF.")
 
     receipt_filename = rec.get("x_submission_receipt_filename") or f"Submission_Receipt_{submission_reference}.pdf"
     report_filename = rec.get("x_submission_report_filename") or f"Submission_Report_{submission_reference}.pdf"
 
-    # Close previous active comms
+    submitted_by_name = rec.get("x_submitted_by_name") or "Client"
+    submitter_type = rec.get("x_submitter_type_value") or "Primary Contact"
+    submitted_by = f"{submitted_by_name} ({submitter_type})"
+    submitted_timestamp = rec.get("x_submitted_timestamp") or ""
+    primary_contact_name = rec.get("x_primary_contact_name") or submitted_by_name
+
+    bbpayg_logo_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
+    brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
+    payg_sign_b64 = load_image_b64("static/images/PAYG_On-boarding_Team_Signature.png")
+
+    attachments = [
+        {"filename": receipt_filename, "content_bytes_b64": receipt_pdf_b64, "content_type": "application/pdf", "is_inline": False},
+        {"filename": report_filename, "content_bytes_b64": report_pdf_b64, "content_type": "application/pdf", "is_inline": False},
+        {"filename": "BrinaBioPAYG.png", "content_bytes_b64": bbpayg_logo_b64, "content_type": "image/png", "is_inline": True, "content_id": "brinabio_logo"},
+        {"filename": "BrinaMedical.png", "content_bytes_b64": brina_medical_b64, "content_type": "image/png", "is_inline": True, "content_id": "brina_medical_logo"},
+        {"filename": "PAYG_On-boarding_Team_Signature.png", "content_bytes_b64": payg_sign_b64, "content_type": "image/png", "is_inline": True, "content_id": "payg_sign"},
+    ]
+
+    # 1. Close older comms records
     supersede_older_comms(odoo_id)
 
-    # Generate single-use token & feedback links
+    # 2. Token & Feedback URLs
     comm_token = secrets.token_urlsafe(32)
     url_confirm = f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=confirm"
     url_changes = f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=changes"
     url_question = f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=question"
 
-    # Save to comm tracking table
+    # 3. Create comms record
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     recipient_display = f"{primary_email} | {secondary_email}" if secondary_email else primary_email
 
@@ -396,92 +419,85 @@ async def send_submission_review(request: Request):
         }]
     )
 
-    # Render email template
-    template = jinja_env.get_template("email_payg_client_submission.html")
-    email_html = template.render({
-        "base_url": API_BASE_URL,
-        "company_name": company_name,
-        "primary_contact_name": rec.get("x_primary_contact_name") or rec.get("x_submitted_by_name") or "Client",
-        "primary_email": primary_email,
-        "secondary_email": secondary_email,
-        "submitted_by": f"{rec.get('x_submitted_by_name', 'Client')} ({rec.get('x_submitter_type_value', 'Primary Contact')})",
-        "submitted_timestamp": rec.get("x_submitted_timestamp") or "",
-        "submission_reference": submission_reference,
-        "receipt_filename": receipt_filename,
-        "report_filename": report_filename,
-        "url_confirm": url_confirm,
-        "url_amend": url_changes,
-        "url_question": url_question,
-    })
+    # 4. Render Email Template
+    email_html = jinja_env.get_template("email_payg_client_submission.html").render(
+        base_url=API_BASE_URL,
+        company_name=company_name,
+        primary_contact_name=primary_contact_name,
+        primary_email=primary_email,
+        secondary_email=secondary_email,
+        submitted_by=submitted_by,
+        submitted_by_name=submitted_by_name,
+        submitter_type=submitter_type,
+        submitted_timestamp=submitted_timestamp,
+        submission_reference=submission_reference,
+        receipt_filename=receipt_filename,
+        report_filename=report_filename,
+        url_confirm=url_confirm,
+        url_amend=url_changes,
+        url_question=url_question,
+    )
+    email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_reference})"
 
-    # Prepare inline logos & attachments
-    bbpayg_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
-    brina_med_b64 = load_image_b64("static/images/BrinaMedical.png")
-    sign_b64 = load_image_b64("static/images/PAYG_On-boarding_Team_Signature.png")
-
-    attachments = [
-        {"filename": receipt_filename, "content_bytes_b64": receipt_pdf_b64, "content_type": "application/pdf", "is_inline": False},
-        {"filename": report_filename, "content_bytes_b64": report_pdf_b64, "content_type": "application/pdf", "is_inline": False},
-        {"filename": "BrinaBioPAYG.png", "content_bytes_b64": bbpayg_b64, "content_type": "image/png", "is_inline": True, "content_id": "brinabio_logo"},
-        {"filename": "BrinaMedical.png", "content_bytes_b64": brina_med_b64, "content_type": "image/png", "is_inline": True, "content_id": "brina_medical_logo"},
-        {"filename": "PAYG_On-boarding_Team_Signature.png", "content_bytes_b64": sign_b64, "content_type": "image/png", "is_inline": True, "content_id": "payg_sign"}
-    ]
-
-    # Dispatch Email
+    # 5. Dispatch email
     send_result = send_email_with_attachments(
         to_email=primary_email,
-        subject=f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_reference})",
+        subject=email_subject,
         html_content=email_html,
         attachments=attachments,
         cc_email=secondary_email
     )
-
     if not send_result.get("success"):
-        raise HTTPException(status_code=500, detail=f"Failed to dispatch email: {send_result.get('error')}")
+        raise HTTPException(status_code=500, detail=f"Email dispatch failed: {send_result.get('error')}")
 
-    # Generate snapshot PDF of dispatched email and attach to Chatter
+    # 6. Generate snapshot PDF & attach to Chatter
     email_pdf_filename = f"Email_Dispatched_{submission_reference}.pdf"
-    email_pdf_b64 = generate_email_pdf(email_html, bbpayg_b64, brina_med_b64, sign_b64)
+    email_pdf_b64 = generate_email_pdf(email_html, bbpayg_logo_b64, brina_medical_b64, payg_sign_b64)
 
-    try:
-        att_id = odoo.execute_kw(
-            "ir.attachment",
-            "create",
-            [{"name": email_pdf_filename, "raw": email_pdf_b64, "res_model": "x_payg_onboarding", "res_id": odoo_id}]
-        )
-        post_chatter_note(
-            "x_payg_onboarding",
-            odoo_id,
-            f"<p><b>PAYG Automated Mailer:</b> Confirmation email dispatched via M365 to {primary_email}.</p>",
-            attachment_ids=[att_id]
-        )
-    except Exception as e:
-        print(f"[ATTACH ERROR] Could not save email PDF: {e}", flush=True)
+    attachment_id = odoo.execute_kw(
+        "ir.attachment",
+        "create",
+        [{
+            "name": email_pdf_filename,
+            "raw": email_pdf_b64,
+            "res_model": "x_payg_onboarding",
+            "res_id": odoo_id
+        }]
+    )
 
-    # Advance stage to order 30 (External Funding Review) & audit log
+    chatter_body = (
+        f"<p><b>PAYG Automated Mailer:</b> Confirmation email dispatched via M365.</p>"
+        f"<ul>"
+        f"<li><b>To:</b> {primary_email}</li>"
+        f"{f'<li><b>Cc:</b> {secondary_email}</li>' if secondary_email else ''}"
+        f"<li><b>Client Attachments:</b> <i>{receipt_filename}</i>, <i>{report_filename}</i></li>"
+        f"<li><b>Email Snapshot:</b> Attached below (<i>{email_pdf_filename}</i>)</li>"
+        f"</ul>"
+    )
+    post_chatter_note("x_payg_onboarding", odoo_id, chatter_body, attachment_ids=[attachment_id])
+
+    # 7. Advance stage to order 30 and write to audit log
     update_onboarding_stage(
         onboarding_id=odoo_id,
         stage_order=30,
         action_label=f"Submission Email Dispatched to {primary_email}",
-        notes=f"Dispatched with attachments: {receipt_filename}, {report_filename}"
+        notes=f"Dispatched with {receipt_filename} and {report_filename} attached."
     )
 
     return {
         "status": "success",
         "reference": submission_reference,
         "recipient": primary_email,
-        "cc": secondary_email
+        "cc": secondary_email,
+        "attachments": [receipt_filename, report_filename]
     }
 
 
 # ============================================================================
-# CLIENT FEEDBACK ROUTES (GET / POST)
+# CLIENT FEEDBACK ENDPOINTS (Review Links)
 # ============================================================================
 @app.get("/api/v1/comm/feedback", response_class=HTMLResponse)
-def handle_comm_feedback_get(request: Request, token: str, action: str):
-    client_ip = get_client_ip(request)
-    user_agent = parse_user_agent(request.headers.get("user-agent", ""))
-
+def handle_comm_feedback_get(token: str, action: str):
     comms = odoo.execute_kw(
         "x_payg_onboarding_comm",
         "search_read",
@@ -505,11 +521,11 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
 
     # Replay Protection
     if not comm.get("x_open"):
-        prior_action = comm.get("x_response_action") or "response"
+        prior = comm.get("x_response_action") or "response"
         return render_feedback(
             title="Response Already Recorded",
             heading="Response Already Submitted",
-            message_body=f"We already received a {prior_action.title()} response for this onboarding record.",
+            message_body=f"We already received a {prior.title()} response for this onboarding record.",
             show_thanks=True,
             badge_color="#2563eb",
             icon="ℹ"
@@ -517,7 +533,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
 
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
-    # Confirm action
+    # Confirm Action
     if action == "confirm":
         odoo.execute_kw(
             "x_payg_onboarding_comm",
@@ -531,14 +547,8 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
         )
 
         chatter_body = (
-            f"<div style='font-family: sans-serif; font-size: 13px;'>"
-            f"<p><strong style='color: #16a34a;'>✓ Client Confirmed Submission Details</strong></p>"
-            f"<ul style='margin: 4px 0; padding-left: 18px; color: #4b5563;'>"
-            f"<li><strong>Timestamp:</strong> {now_utc_str} UTC</li>"
-            f"<li><strong>IP Address:</strong> {client_ip}</li>"
-            f"<li><strong>Device:</strong> {user_agent}</li>"
-            f"</ul>"
-            f"</div>"
+            "<p><strong>[Client Feedback: Confirmed]</strong><br/>"
+            f"The client verified and confirmed their submission details via the email review link at {now_utc_str} UTC.</p>"
         )
         post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
 
@@ -551,7 +561,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
             icon="✓"
         )
 
-    # Form prompt for changes or questions
+    # Changes / Questions Form
     is_change = (action == "changes")
     return render_feedback(
         title="Request Submission Changes" if is_change else "Have a Question?",
@@ -566,15 +576,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
 
 
 @app.post("/api/v1/comm/feedback", response_class=HTMLResponse)
-def handle_comm_feedback_post(
-    request: Request,
-    token: str = Form(...),
-    action: str = Form(...),
-    notes: str = Form(...)
-):
-    client_ip = get_client_ip(request)
-    user_agent = parse_user_agent(request.headers.get("user-agent", ""))
-
+def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), notes: str = Form(...)):
     comms = odoo.execute_kw(
         "x_payg_onboarding_comm",
         "search_read",
@@ -608,7 +610,6 @@ def handle_comm_feedback_post(
 
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
-    # Close comm record with client's notes
     odoo.execute_kw(
         "x_payg_onboarding_comm",
         "write",
@@ -623,15 +624,12 @@ def handle_comm_feedback_post(
 
     action_label = "Change Request" if action == "changes" else "Client Question"
     chatter_body = (
-        f"<div style='font-family: sans-serif; font-size: 13px;'>"
-        f"<p><strong style='color: #ea580c;'>[Client Feedback: {action_label}]</strong></p>"
+        f"<strong>[Client Feedback: {action_label}]</strong><br/>"
+        f"<strong>Notes:</strong><br/>"
         f"<blockquote style='margin: 8px 0; padding: 8px 12px; background: #f9fafb; border-left: 3px solid #ea580c;'>"
         f"{notes.strip()}"
         f"</blockquote>"
-        f"<p style='color: #6b7280; font-size: 11px; margin-top: 6px;'>"
-        f"Received at {now_utc_str} UTC &bull; IP: {client_ip} &bull; Device: {user_agent}"
-        f"</p>"
-        f"</div>"
+        f"<em>Received via secure review link at {now_utc_str} UTC.</em>"
     )
     post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
 
