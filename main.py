@@ -357,8 +357,14 @@ async def send_submission_review(request: Request):
         "x_submission_report_pdf", "x_submission_report_filename",
     ]
 
-    domain = [["id", "=", int(rec_id)]] if rec_id else [[["x_name", "=", str(ref).strip()]]]
-    records = odoo.execute_kw("x_payg_onboarding", "search_read", domain, {"fields": fields_to_read, "limit": 1})
+    domain = [("id", "=", int(rec_id))] if rec_id else [("x_name", "=", str(ref).strip())]
+
+    records = odoo.execute_kw(
+        "x_payg_onboarding", 
+        "search_read", 
+        [domain],  # <--- MUST BE WRAPPED IN [ ]
+        {"fields": fields_to_read, "limit": 1}
+    )
     if not records:
         raise HTTPException(status_code=404, detail="Record not found in Odoo.")
 
