@@ -21,8 +21,8 @@ from services.mailer import send_email_with_attachments
 from services.utils import get_client_ip, parse_user_agent, load_image_b64, generate_email_pdf
 from sync_versions import sync_versions_to_odoo, get_current_version
 from odoo_onboard import create_onboarding_record
-from utils.email_helpers import get_standard_email_branding_attachments
-from utils.branding import get_receipt_branding_context
+from utils.doc_helpers import get_email_branding_attachments
+from utils.doc_helpers import get_HTML_branding_context
 
 # ============================================================================
 # CONFIGURATION & ENVIRONMENT VARIABLES
