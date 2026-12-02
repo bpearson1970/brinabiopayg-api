@@ -269,8 +269,7 @@ async def receipt(
             "ip_address": get_client_ip(request),
             "user_agent": parse_user_agent(request.headers.get("user-agent", "")),
             "active": active,
-            "header_logo": load_image_b64("static/images/BrinaBioPAYG.png"),
-            "footer_logo": load_image_b64("static/images/BrinaMedical.png")
+            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         }
     )
 
