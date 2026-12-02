@@ -39,6 +39,7 @@ CONFIG_DIR = os.path.join(BASE_DIR, "config")
 CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
 CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
+SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
 
 # Storage Directories
 DATA_DIR = "/var/data"
@@ -200,7 +201,7 @@ async def onboard_form(request: Request, client_code: str):
     if not client_info:
         raise HTTPException(status_code=404, detail="Unknown onboarding code")
 
-    with open("section_catalog.json") as f:
+    with open(SECTION_CATALOG) as f:
         catalog = json.load(f).get("sections", {})
 
     client_sections = client_info.get("sections", {})
