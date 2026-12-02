@@ -22,7 +22,7 @@ from services.utils import get_client_ip, parse_user_agent, load_image_b64, gene
 from sync_versions import sync_versions_to_odoo, get_current_version
 from odoo_onboard import create_onboarding_record
 from utils.doc_helpers import get_email_branding_attachments
-from utils.doc_helpers import get_HTML_branding_context
+from utils.doc_helpers import get_html_branding_context
 
 # ============================================================================
 # CONFIGURATION & ENVIRONMENT VARIABLES
