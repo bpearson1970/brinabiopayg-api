@@ -630,6 +630,7 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
         stage_order = 40,
         action_label = "Confirmation of Submission Received",
         notes = f"Request received from IP address {ip_address} using {user_agent}"
+    )
     
     return render_feedback(
         title="Feedback Received",
