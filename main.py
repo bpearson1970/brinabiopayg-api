@@ -498,7 +498,6 @@ def handle_comm_feedback_get(token: str, action: str):
             show_thanks=False,
             badge_color="#dc2626",
             icon="✕",
-            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     comm = comms[0]
@@ -515,7 +514,6 @@ def handle_comm_feedback_get(token: str, action: str):
             show_thanks=True,
             badge_color="#2563eb",
             icon="ℹ",
-            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -546,7 +544,6 @@ def handle_comm_feedback_get(token: str, action: str):
             show_thanks=True,
             badge_color="#16a34a",
             icon="✓",
-            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     # Changes / Questions Form
@@ -560,7 +557,6 @@ def handle_comm_feedback_get(token: str, action: str):
         action=action,
         badge_color="#ea580c" if is_change else "#2563eb",
         icon="✎" if is_change else "?",
-        **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
     )
 
 
@@ -581,7 +577,6 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
             show_thanks=False,
             badge_color="#dc2626",
             icon="✕",
-            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     comm = comms[0]
@@ -596,7 +591,6 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
             show_thanks=True,
             badge_color="#2563eb",
             icon="ℹ",
-            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -631,5 +625,4 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
         show_thanks=True,
         badge_color="#16a34a",
         icon="✓",
-        **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
     )
