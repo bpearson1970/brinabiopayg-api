@@ -139,36 +139,6 @@ async def maintenance_middleware(request: Request, call_next):
         )
     return await call_next(request)
 
-
-def render_feedback(
-    title: str,
-    heading: str,
-    message_body: str = "",
-    show_thanks: bool = True,
-    badge_color: str = "#16a34a",
-    icon: str = "✓",
-    show_form: bool = False,
-    form_prompt: str = "",
-    token: str = "",
-    action: str = ""
-) -> HTMLResponse:
-    """Helper to render the branded customer feedback template."""
-    template = jinja_env.get_template("feedback.html")
-    html = template.render(
-        title=title,
-        heading=heading,
-        message_body=message_body,
-        show_thanks=show_thanks,
-        badge_color=badge_color,
-        icon=icon,
-        show_form=show_form,
-        form_prompt=form_prompt,
-        token=token,
-        action=action,
-    )
-    return HTMLResponse(content=html)
-
-
 # ============================================================================
 # HEALTH & UTILITY ENDPOINTS
 # ============================================================================
