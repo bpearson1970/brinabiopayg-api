@@ -554,10 +554,10 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
 
         # Advance stage 40 and write to audit log
         update_onboarding_stage(
-            onboarding_id=odoo_id,
-            stage_order=40,
-            action_label="Confirmation of Submission Received",
-            notes=f"Confirmation received from IP address {ip_address} using {user_agent}"
+            onboarding_id = onboarding_id,
+            stage_order = 40,
+            action_label = "Confirmation of Submission Received",
+            notes = f"Confirmation received from IP address {ip_address} using {user_agent}"
         )
         
         return render_feedback(
