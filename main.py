@@ -497,7 +497,8 @@ def handle_comm_feedback_get(token: str, action: str):
             message_body="This verification link is invalid or has expired.",
             show_thanks=False,
             badge_color="#dc2626",
-            icon="✕"
+            icon="✕",
+            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     comm = comms[0]
@@ -513,7 +514,8 @@ def handle_comm_feedback_get(token: str, action: str):
             message_body=f"We already received a {prior.title()} response for this onboarding record.",
             show_thanks=True,
             badge_color="#2563eb",
-            icon="ℹ"
+            icon="ℹ",
+            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -543,7 +545,8 @@ def handle_comm_feedback_get(token: str, action: str):
             message_body="Your verification has been recorded and our onboarding team has been notified.",
             show_thanks=True,
             badge_color="#16a34a",
-            icon="✓"
+            icon="✓",
+            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     # Changes / Questions Form
@@ -556,7 +559,8 @@ def handle_comm_feedback_get(token: str, action: str):
         token=token,
         action=action,
         badge_color="#ea580c" if is_change else "#2563eb",
-        icon="✎" if is_change else "?"
+        icon="✎" if is_change else "?",
+        **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
     )
 
 
@@ -576,7 +580,8 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
             message_body="Could not locate the communication record.",
             show_thanks=False,
             badge_color="#dc2626",
-            icon="✕"
+            icon="✕",
+            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     comm = comms[0]
@@ -590,7 +595,8 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
             message_body="Your response for this review was already logged.",
             show_thanks=True,
             badge_color="#2563eb",
-            icon="ℹ"
+            icon="ℹ",
+            **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
         )
 
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
@@ -624,5 +630,6 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
         message_body="Your notes have been submitted and attached directly to your onboarding file. Our team will review them promptly.",
         show_thanks=True,
         badge_color="#16a34a",
-        icon="✓"
+        icon="✓",
+        **get_html_branding_context(),  # Unpacks "header_logo" and "footer_logo" automatically
     )
