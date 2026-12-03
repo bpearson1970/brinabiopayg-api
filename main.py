@@ -624,7 +624,6 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
     else:
         stage_order = 60
         action_label = "Request for further information received"    
-    }
 
     update_onboarding_stage(
         onboarding_id = onboarding_id,
