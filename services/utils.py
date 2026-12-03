@@ -6,6 +6,7 @@ import weasyprint
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from utils.doc_helpers import get_html_branding_context
 
 templates = Jinja2Templates(directory="templates")
 jinja_env = templates.env
@@ -93,7 +94,8 @@ def render_feedback(
     show_form: bool = False,
     form_prompt: str = "",
     token: str = "",
-    action: str = ""
+    action: str = "",
+    **kwargs  # <--- Adding **kwargs makes it resilient to any extra arguments!
 ) -> HTMLResponse:
     """Helper to render the branded customer feedback template."""
     template = jinja_env.get_template("feedback.html")
@@ -108,6 +110,7 @@ def render_feedback(
         form_prompt=form_prompt,
         token=token,
         action=action,
+        **get_html_branding_context(),
     )
     return HTMLResponse(content=html)
 
