@@ -532,6 +532,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
     onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     ip_address = get_client_ip(request)
+    user_agent = parse_user_agent(request.headers.get("user-agent", ""))
 
     # 1. Immediate Confirm
     if action == "confirm":
@@ -556,7 +557,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
             onboarding_id=odoo_id,
             stage_order=40,
             action_label="Confirmation of Submission Received",
-            notes=f"Confirmation received from IP address: {ip_address} and {report_filename} attached."
+            notes=f"Confirmation received from IP address {ip_address} using {user_agent}"
         )
         
         return render_feedback(
