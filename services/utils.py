@@ -1,9 +1,10 @@
 # services/utils.py
 
 import base64
-from fastapi import Request
 import weasyprint
 
+from fastapi import Request
+from fastapi.responses import HTMLResponse
 
 def get_client_ip(request: Request) -> str:
     """Extracts client IP, respecting Render/proxy x-forwarded-for headers."""
@@ -76,3 +77,33 @@ def generate_email_pdf(email_html: str, logo1_b64: str, logo2_b64: str, logo3_b6
 
     pdf_bytes = weasyprint.HTML(string=pdf_html).write_pdf()
     return base64.b64encode(pdf_bytes).decode("utf-8")
+
+
+def render_feedback(
+    title: str,
+    heading: str,
+    message_body: str = "",
+    show_thanks: bool = True,
+    badge_color: str = "#16a34a",
+    icon: str = "✓",
+    show_form: bool = False,
+    form_prompt: str = "",
+    token: str = "",
+    action: str = ""
+) -> HTMLResponse:
+    """Helper to render the branded customer feedback template."""
+    template = jinja_env.get_template("feedback.html")
+    html = template.render(
+        title=title,
+        heading=heading,
+        message_body=message_body,
+        show_thanks=show_thanks,
+        badge_color=badge_color,
+        icon=icon,
+        show_form=show_form,
+        form_prompt=form_prompt,
+        token=token,
+        action=action,
+    )
+    return HTMLResponse(content=html)
+
