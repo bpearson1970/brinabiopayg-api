@@ -7,6 +7,9 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
+templates = Jinja2Templates(directory="templates")
+jinja_env = templates.env
+
 def get_client_ip(request: Request) -> str:
     """Extracts client IP, respecting Render/proxy x-forwarded-for headers."""
     forwarded_for = request.headers.get("x-forwarded-for")
