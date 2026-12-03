@@ -544,6 +544,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
                 "x_response_action": "Submission Confirmed",
                 "x_response_timestamp": now_utc_str,
                 "x_close_reason": "Client Response - Submission confirmed",
+                "x_response_notes": f"Confirmation received from IP address {ip_address} using {user_agent}"
             }]
         )
         chatter_body = (
@@ -616,6 +617,21 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
     )
     post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
 
+    # Advance stage 50 (Amendment) or 60 (Question) and write to audit log
+    if action == "changes":
+        stage_order = 50
+        action_label = "Request for amendment received"
+    else:
+        stage_order = 60
+        action_label = "Request for further information received"    
+    }
+
+    update_onboarding_stage(
+        onboarding_id = onboarding_id,
+        stage_order = 40,
+        action_label = "Confirmation of Submission Received",
+        notes = f"Request received from IP address {ip_address} using {user_agent}"
+    
     return render_feedback(
         title="Feedback Received",
         heading="Thank You",
