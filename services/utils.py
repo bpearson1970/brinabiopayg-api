@@ -5,6 +5,7 @@ import weasyprint
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
+from fastapi.templating import Jinja2Templates
 
 def get_client_ip(request: Request) -> str:
     """Extracts client IP, respecting Render/proxy x-forwarded-for headers."""
