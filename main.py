@@ -5,14 +5,15 @@ import json
 import random
 import secrets
 import base64
+
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
-
 from fastapi import FastAPI, Request, HTTPException, Form
 from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from weasyprint import HTML
+from typing import Tuple, Optional
 
 # Project Services & Helpers
 from services.odoo_client import odoo
@@ -401,7 +402,7 @@ async def send_submission_review(request: Request):
             "x_recipient": recipient_display,
             "x_sent": now_utc_str,
             "x_open": True,
-        }]
+         }]
     )
 
     # 4. Render Email Template
@@ -481,8 +482,15 @@ async def send_submission_review(request: Request):
 # ============================================================================
 # CLIENT FEEDBACK ENDPOINTS (Review Links)
 # ============================================================================
-@app.get("/api/v1/comm/feedback", response_class=HTMLResponse)
-def handle_comm_feedback_get(token: str, action: str):
+
+from typing import Tuple, Optional
+
+def get_valid_comm(token: str) -> Tuple[Optional[dict], Optional[HTMLResponse]]:
+    """
+    Validates token and checks if the communication record is still open.
+    Returns (comm_dict, None) if valid and open.
+    Returns (None, error_response) if invalid or already submitted.
+    """
     comms = odoo.execute_kw(
         "x_payg_onboarding_comm",
         "search_read",
@@ -491,7 +499,7 @@ def handle_comm_feedback_get(token: str, action: str):
     )
 
     if not comms:
-        return render_feedback(
+        return None, render_feedback(
             title="Link Not Found",
             heading="Invalid Verification Link",
             message_body="This verification link is invalid or has expired.",
@@ -501,36 +509,41 @@ def handle_comm_feedback_get(token: str, action: str):
         )
 
     comm = comms[0]
-    comm_id = comm["id"]
-    onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
-
-    # Replay Protection
     if not comm.get("x_open"):
         prior = comm.get("x_response_action") or "response"
-        return render_feedback(
+        return None, render_feedback(
             title="Response Already Recorded",
             heading="Response Already Submitted",
             message_body=f"We already received a {prior.title()} response for this onboarding record.",
-            show_thanks=True,
-            badge_color="#2563eb",
+            show_thanks=False,
+            badge_color="#A80000",
             icon="ℹ",
         )
 
+    return comm, None
+
+@app.get("/api/v1/comm/feedback", response_class=HTMLResponse)
+def handle_comm_feedback_get(token: str, action: str):
+    comm, error_response = get_valid_comm(token)
+    if error_response:
+        return error_response
+
+    comm_id = comm["id"]
+    onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
-    # Confirm Action
+    # 1. Immediate Confirm
     if action == "confirm":
         odoo.execute_kw(
             "x_payg_onboarding_comm",
             "write",
             [[comm_id], {
                 "x_open": False,
-                "x_response_action": "Submission Confirm",
+                "x_response_action": "Submission Confirmed",
                 "x_response_timestamp": now_utc_str,
-                "x_close_reason": "client_confirmed",
+                "x_close_reason": "Client Response - Submission confirmed",
             }]
         )
-
         chatter_body = (
             "<p><strong>[Client Feedback: Confirmed]</strong><br/>"
             f"The client verified and confirmed their submission details via the email review link at {now_utc_str} UTC.</p>"
@@ -546,7 +559,7 @@ def handle_comm_feedback_get(token: str, action: str):
             icon="✓",
         )
 
-    # Changes / Questions Form
+    # 2. Changes / Questions Form
     is_change = (action == "changes")
     return render_feedback(
         title="Request Submission Changes" if is_change else "Have a Question?",
@@ -562,37 +575,12 @@ def handle_comm_feedback_get(token: str, action: str):
 
 @app.post("/api/v1/comm/feedback", response_class=HTMLResponse)
 def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), notes: str = Form(...)):
-    comms = odoo.execute_kw(
-        "x_payg_onboarding_comm",
-        "search_read",
-        [[("x_token", "=", token)]],
-        {"fields": ["id", "x_open", "x_onboarding_id"], "limit": 1}
-    )
+    comm, error_response = get_valid_comm(token)
+    if error_response:
+        return error_response
 
-    if not comms:
-        return render_feedback(
-            title="Error",
-            heading="Invalid Token",
-            message_body="Could not locate the communication record.",
-            show_thanks=False,
-            badge_color="#dc2626",
-            icon="✕",
-        )
-
-    comm = comms[0]
     comm_id = comm["id"]
     onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
-
-    if not comm.get("x_open"):
-        return render_feedback(
-            title="Already Submitted",
-            heading="Response Already Submitted",
-            message_body="Your response for this review was already logged.",
-            show_thanks=True,
-            badge_color="#2563eb",
-            icon="ℹ",
-        )
-
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
     odoo.execute_kw(
@@ -603,7 +591,7 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
             "x_response_action": action,
             "x_response_notes": notes.strip(),
             "x_response_timestamp": now_utc_str,
-            "x_close_reason": "client_response_with_notes",
+            "x_close_reason": "Client Response - Refer to notes",
         }]
     )
 
@@ -626,3 +614,4 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
         badge_color="#16a34a",
         icon="✓",
     )
+
