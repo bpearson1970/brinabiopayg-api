@@ -531,7 +531,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
     comm_id = comm["id"]
     onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    ip_address = "2"
+    ip_address = get_client_ip(request)
 
     # 1. Immediate Confirm
     if action == "confirm":
