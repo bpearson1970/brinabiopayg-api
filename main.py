@@ -23,7 +23,7 @@ from sync_versions import sync_versions_to_odoo, get_current_version
 from odoo_onboard import create_onboarding_record
 from utils.doc_helpers import get_email_branding_attachments
 from utils.doc_helpers import get_html_branding_context
-from utils.doc_helpers import render_feedback
+from services.utils import render_feedback
 
 # ============================================================================
 # CONFIGURATION & ENVIRONMENT VARIABLES
