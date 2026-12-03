@@ -14,6 +14,7 @@
       justify-content: center;
     }
     .card {
+      position: relative;
       background: #ffffff;
       border-radius: 14px;
       max-width: 500px;
@@ -93,10 +94,56 @@
     button:hover {
       background-color: #374151;
     }
+    /* Red cross close button in top right */
+    .close-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #dc2626; /* bright modern red */
+      background: #fef2f2; /* soft light red background pill */
+      border: 1px solid #fee2e2;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+      text-decoration: none;
+      transition: all 0.15s ease-in-out;
+    }
+    
+    .close-btn:hover {
+      background: #dc2626;
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+    
+    /* Subtle grey divider line after "Thank you!" */
+    .feedback-divider {
+      border: 0;
+      border-top: 1px solid #e5e7eb; /* clean Tailwind-style slate grey */
+      margin: 20px auto;
+      width: 85%;
+    }
   </style>
 </head>
 <body>
   <div class="card">
+
+    <!-- Red Cross Close Button (closes window / tab) -->
+    <button 
+      class="close-btn" 
+      onclick="window.close();" 
+      title="Close"
+      aria-label="Close"
+    >
+      &times;
+    </button>
+
     <div class="badge">{{ icon }}</div>
     <h1>{{ heading }}</h1>
 
@@ -116,12 +163,14 @@
       {% endif %}
     {% endif %}
 
-    <!-- Footer without divider -->
+    <!-- Footer with divider -->
+    <hr class="feedback-divider">
+
     <div class="footer">
       <div>PAYG Program On-boarding &bull; Secure Feedback System</div>
-      <div class="logo-container">
+      <div class="logo-container" text-align="right">
         <span class="powered-text">powered by</span> 
-        <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical logo" class="footer-logo">
+        <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical logo" height="30px" width="auto">
       </div>
     </div>
   </div>
