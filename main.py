@@ -550,6 +550,14 @@ def handle_comm_feedback_get(token: str, action: str):
         )
         post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
 
+        # Advance stage 40 and write to audit log
+        update_onboarding_stage(
+            onboarding_id=odoo_id,
+            stage_order=40,
+            action_label="Confirmation of Submission Received",
+            notes=f"Confirmation received from IP address: {ip_address} and {report_filename} attached."
+        )
+        
         return render_feedback(
             title="Details Confirmed",
             heading="Submission Details Confirmed",
