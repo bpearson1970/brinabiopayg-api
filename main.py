@@ -523,7 +523,7 @@ def get_valid_comm(token: str) -> Tuple[Optional[dict], Optional[HTMLResponse]]:
     return comm, None
 
 @app.get("/api/v1/comm/feedback", response_class=HTMLResponse)
-def handle_comm_feedback_get(token: str, action: str):
+def handle_comm_feedback_get(request: Request, token: str, action: str):
     comm, error_response = get_valid_comm(token)
     if error_response:
         return error_response
@@ -531,6 +531,7 @@ def handle_comm_feedback_get(token: str, action: str):
     comm_id = comm["id"]
     onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ip_address = "2"
 
     # 1. Immediate Confirm
     if action == "confirm":
