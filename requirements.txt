@@ -8,3 +8,4 @@ cairocffi
 python-dotenv
 msal
 python-multipart
+opentelemetry-api<1.46.0
