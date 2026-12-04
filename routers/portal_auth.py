@@ -143,7 +143,6 @@ async def request_magic_link(payload: RequestLinkPayload):
     return {
         "success": True,
         "message": "If this email is registered, a secure login link has been dispatched.",
-        "debug_token": token,  # Helpful during testing
     }
 
 
