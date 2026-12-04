@@ -31,7 +31,7 @@ async def auth_status(request: Request):
     users = odoo.execute_kw(
         PORTAL_USER_MODEL,
         "search_read",
-        [[("x_invite_token", "=", token), ("active", "=", True)]],
+        [[("x_invite_token", "=", token), ("x_active", "=", True)]],
         {
             "fields": [
                 "id",
