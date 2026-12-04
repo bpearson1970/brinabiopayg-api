@@ -36,7 +36,7 @@ def send_email_with_attachments(
         {"filename": "doc2.pdf", "content_bytes_b64": "<base64_string>"}
     ]
     """
-    token = get_access_token(["Mail.Send"])
+    token = get_access_token(["Mail.Send", "Mail.Send.Shared"])
 
     active_sender_name = sender_name or DEFAULT_SENDER_DISPLAY_NAME
     active_sender_email = sender_email or DEFAULT_NOREPLY_EMAIL
