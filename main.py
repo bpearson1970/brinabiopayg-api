@@ -579,13 +579,13 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
         form_prompt="Please specify what changes you would like to request:" if is_change else "Please enter your question below:",
         token=token,
         action=action,
-        badge_color="#ea580c" if is_change else "#2563eb",
+        badge_color="#ea580c" if is_change else "#E7E200",
         icon="✎" if is_change else "?",
     )
 
 
 @app.post("/api/v1/comm/feedback", response_class=HTMLResponse)
-def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), notes: str = Form(...)):
+def handle_comm_feedback_post(request: Request, token: str = Form(...), action: str = Form(...), notes: str = Form(...)):
     comm, error_response = get_valid_comm(token)
     if error_response:
         return error_response
