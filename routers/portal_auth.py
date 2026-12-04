@@ -11,7 +11,7 @@ from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 
 # Update to "x_payg_portal_user" if that is the exact technical model name
-PORTAL_USER_MODEL = "x_portal_users"
+PORTAL_USER_MODEL = "x_payg_portal_users"
 
 
 class RequestLinkPayload(BaseModel):
