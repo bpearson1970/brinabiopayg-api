@@ -26,11 +26,21 @@ templates = Jinja2Templates(directory="templates")
 @app.middleware("http")
 async def maintenance_middleware(request: Request, call_next):
     if UNDER_MAINTENANCE and request.url.path != "/version.json":
+        # Check if the client expects HTML (browser) or JSON (API call)
+        accept = request.headers.get("accept", "")
+        if "text/html" in accept:
+            return templates.TemplateResponse(
+                request=request,
+                name="maintenance.html", # or your maintenance template filename
+                status_code=503,
+                context={"request": request}
+            )
         return JSONResponse(
             status_code=503,
             content={"message": "System under maintenance. Please try again shortly."},
         )
     return await call_next(request)
+
 
 # --------------------------------------------------
 # ROUTER REGISTRATIONS
