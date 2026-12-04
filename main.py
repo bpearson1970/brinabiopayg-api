@@ -20,100 +20,23 @@ from services.odoo_client import odoo
 from services.odoo_helpers import post_chatter_note, update_onboarding_stage, supersede_older_comms
 from services.mailer import send_email_with_attachments
 from services.utils import get_client_ip, parse_user_agent, load_image_b64, generate_email_pdf
-from sync_versions import sync_versions_to_odoo, get_current_version
 from odoo_onboard import create_onboarding_record
 from utils.doc_helpers import get_email_branding_attachments
 from utils.doc_helpers import get_html_branding_context
 from services.utils import render_feedback
 
-# ============================================================================
-# CONFIGURATION & ENVIRONMENT VARIABLES
-# ============================================================================
-API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
-API_KEY = os.getenv("BRINABIOPAYG_API_KEY", "")
-UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
-
-# Base & Config Directories
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CONFIG_DIR = os.path.join(BASE_DIR, "config")
-
-# Config Files
-CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
-CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
-VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
-SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
-
-# Storage Directories
-DATA_DIR = "/var/data"
-EVENT_DIR = os.path.join(DATA_DIR, "event_deposit")
-LOG_DIR = os.path.join(DATA_DIR, "log_deposit")
-ONBOARD_SUBMISSIONS_DIR = os.path.join(DATA_DIR, "onboard", "submissions")
-
-for directory in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR]:
-    os.makedirs(directory, exist_ok=True)
-
-
-# ============================================================================
-# LIFESPAN & STARTUP
-# ============================================================================
-def sync_odoo_webhook_url():
-    """Finds the Server Action via its External ID and updates its webhook URL."""
-    try:
-        data_records = odoo.execute_kw(
-            "ir.model.data",
-            "search_read",
-            [[
-                ["module", "=", "studio_customization"],
-                ["name", "=", "payg_send_submission_email"]
-            ]],
-            {"fields": ["res_id"], "limit": 1}
-        )
-        if not data_records:
-            print("[WEBHOOK SYNC] Could not find Server Action external ID.", flush=True)
-            return
-
-        action_id = data_records[0]["res_id"]
-        target_webhook_url = f"{API_BASE_URL}/api/v1/email/send-submission-review"
-
-        odoo.execute_kw(
-            "ir.actions.server",
-            "write",
-            [[action_id], {"webhook_url": target_webhook_url}]
-        )
-        print(f"[WEBHOOK SYNC] Action #{action_id} URL set to: {target_webhook_url}", flush=True)
-    except Exception as e:
-        print(f"[WEBHOOK SYNC ERROR] Failed to update Odoo webhook URL: {e}", flush=True)
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # 1. Sync webhook URL to Odoo
-    sync_odoo_webhook_url()
-
-    # 2. Sync version to Odoo
-    app.state.current_version_id = False
-    try:
-        app.state.current_version = sync_versions_to_odoo()
-    except Exception as e:
-        print(f"[STARTUP] Version sync fallback: {e}", flush=True)
-        app.state.current_version = get_current_version()
-
-    # 3. Resolve version ID
-    try:
-        if app.state.current_version:
-            records = odoo.search_read(
-                "x_payg_version",
-                [("x_name", "=", app.state.current_version)],
-                ["id"],
-                limit=1
-            )
-            if records:
-                app.state.current_version_id = records[0]["id"]
-    except Exception as e:
-        print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
-
-    yield
-
+from core.config import (
+    API_BASE_URL,
+    API_KEY,
+    UNDER_MAINTENANCE,
+    CLIENT_MAP_FILE,
+    SECTION_CATALOG,
+    VERSION_FILE_PATH,
+    EVENT_DIR,
+    LOG_DIR,
+    ONBOARD_SUBMISSIONS_DIR,
+)
+from core.lifespan import lifespan
 
 # ============================================================================
 # FASTAPI APP, TEMPLATES & MIDDLEWARE
