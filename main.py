@@ -541,7 +541,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
             "write",
             [[comm_id], {
                 "x_open": False,
-                "x_response_action": "Submission Confirmed",
+                "x_response_action": action,
                 "x_response_timestamp": now_utc_str,
                 "x_close_reason": "Client Response - Submission confirmed",
                 "x_response_notes": f"Confirmation received from IP address {ip_address} using {user_agent}"
@@ -579,7 +579,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
         form_prompt="Please specify what changes you would like to request:" if is_change else "Please enter your question below:",
         token=token,
         action=action,
-        badge_color="#ea580c" if is_change else "#E7E200",
+        badge_color="#ea580c" if is_change else "#FFCC00",
         icon="✎" if is_change else "?",
     )
 
@@ -629,8 +629,8 @@ def handle_comm_feedback_post(request: Request, token: str = Form(...), action: 
 
     update_onboarding_stage(
         onboarding_id = onboarding_id,
-        stage_order = 40,
-        action_label = "Confirmation of Submission Received",
+        stage_order = stage_order,
+        action_label = action_label,
         notes = f"Request received from IP address {ip_address} using {user_agent}"
     )
     
