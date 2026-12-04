@@ -1,0 +1,59 @@
+# routers/general.py
+import os
+import json
+from datetime import datetime, timezone
+from fastapi import APIRouter, Request, HTTPException
+
+from core.config import VERSION_FILE_PATH, EVENT_DIR, LOG_DIR
+
+router = APIRouter(tags=["System & Diagnostics"])
+
+
+@router.get("/")
+def home():
+    return {"message": "Welcome to BrinaBioPAYG API"}
+
+
+@router.get("/version.json")
+def get_version(request: Request):
+    if os.path.exists(VERSION_FILE_PATH):
+        try:
+            with open(VERSION_FILE_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+
+    current_ver = getattr(request.app.state, "current_version", "1.0.0")
+    return {"version": current_ver}
+
+
+@router.post("/event")
+async def receive_event(request: Request):
+    event_data = await request.json()
+    submission_reference = event_data.get("x_submit_reference")
+    if not submission_reference:
+        raise HTTPException(status_code=400, detail="Missing x_submit_reference in payload.")
+
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    file_name = os.path.join(EVENT_DIR, f"{submission_reference}_{timestamp}.json")
+
+    with open(file_name, "w", encoding="utf-8") as f:
+        json.dump(event_data, f, indent=4)
+
+    return {"status": "Event received"}
+
+
+@router.post("/log")
+async def receive_log(request: Request):
+    log_data = await request.json()
+    submission_reference = log_data.get("x_submit_reference")
+    if not submission_reference:
+        raise HTTPException(status_code=400, detail="Missing x_submit_reference in payload.")
+
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+    file_name = os.path.join(LOG_DIR, f"{submission_reference}_{timestamp}.json")
+
+    with open(file_name, "w", encoding="utf-8") as f:
+        json.dump(log_data, f, indent=4)
+
+    return {"status": "Log received"}
