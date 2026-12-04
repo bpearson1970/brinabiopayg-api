@@ -74,31 +74,57 @@ async def auth_status(request: Request):
 
 
 @router.post("/request-link")
-async def request_magic_link(payload: RequestLinkPayload):
+async def request_magic_link(request: Request):
     """
-    Finds the Portal User by email, generates token & expiry, saves to Odoo,
-    and returns a success confirmation.
+    Finds the Portal User by email or Odoo record ID,
+    generates token & expiry, saves to Odoo, and dispatches link.
     """
-    email_clean = payload.email.strip().lower()
-    if "@" not in email_clean:
-        raise HTTPException(status_code=400, detail="Invalid email address.")
+    # 1. Print incoming request details for Render logs
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
 
-    # 1. Search for active portal user
+    print("\n" + "="*50, flush=True)
+    print(f"[AUTH REQUEST-LINK] Received call from: {request.client.host if request.client else 'unknown'}", flush=True)
+    print(f"[AUTH REQUEST-LINK] Payload: {body}", flush=True)
+    print("="*50 + "\n", flush=True)
+
+    # 2. Extract email or Odoo ID flexibly
+    target_email = (
+        body.get("email") 
+        or body.get("x_email_address") 
+        or ""
+    ).strip().lower()
+
+    record_id = body.get("id") or body.get("_id")
+
+    # 3. Find user in Odoo
+    domain = [("x_active", "=", True)]
+    if record_id:
+        domain.append(("id", "=", int(record_id)))
+    elif target_email and "@" in target_email:
+        domain.append(("x_email_address", "=", target_email))
+    else:
+        print("[AUTH REQUEST-LINK] ERROR: No valid email or ID provided in payload.", flush=True)
+        raise HTTPException(status_code=400, detail="Missing valid email or record ID.")
+
     users = odoo.execute_kw(
         PORTAL_USER_MODEL,
         "search_read",
-        [[("x_email_address", "=", email_clean), ("x_active", "=", True)]],
+        [domain],
         {"fields": ["id", "x_name", "x_email_address"], "limit": 1},
     )
 
-    # Return generic success even if not found to prevent user enumeration
     if not users:
+        print(f"[AUTH REQUEST-LINK] User not found for domain: {domain}", flush=True)
         return {
             "success": True,
             "message": "If this email is registered, a secure login link has been dispatched.",
         }
 
     user = users[0]
+    print(f"[AUTH REQUEST-LINK] Found user: {user.get('x_name')} ({user.get('x_email_address')})", flush=True)
 
     # 2. Generate secure token & expiry
     token = secrets.token_urlsafe(32)
