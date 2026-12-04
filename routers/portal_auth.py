@@ -14,28 +14,6 @@ router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 # Update to "x_payg_portal_user" if that is the exact technical model name
 PORTAL_USER_MODEL = "x_payg_portal_users"
 
-# ... inside request_magic_link:
-
-login_url = f"https://brinabiopayg-api-dev.onrender.com/portal/auth/verify?token={token}"
-user_name = user.get("x_name") or "there"
-
-# Render clean HTML from the template file
-email_html = render_email_template(
-    "magic_link_email.html",
-    {
-        "user_name": user_name,
-        "login_url": login_url,
-        "expiry_hours": PORTAL_TOKEN_EXPIRY_HOURS,
-    }
-)
-
-# Dispatch via MS Graph
-send_email_with_attachments(
-    to_email=user["x_email_address"],
-    subject="Your Brina Bio Portal Login Link",
-    html_content=email_html
-)
-
 class RequestLinkPayload(BaseModel):
     email: str
 
@@ -140,6 +118,27 @@ async def request_magic_link(payload: RequestLinkPayload):
         ],
     )
 
+    # 4. NOW 'token' exists, so we build the URL and send the email HERE:
+    login_url = f"https://brinabiopayg-api-dev.onrender.com/portal/auth/verify?token={token}"
+    user_name = user.get("x_name") or "there"
+    
+    # Render clean HTML from the template file
+    email_html = render_email_template(
+        "magic_link_email.html",
+        {
+            "user_name": user_name,
+            "login_url": login_url,
+            "expiry_hours": PORTAL_TOKEN_EXPIRY_HOURS,
+        }
+    )
+    
+    # Dispatch via MS Graph
+    send_email_with_attachments(
+        to_email=user["x_email_address"],
+        subject="Your Brina Bio Portal Login Link",
+        html_content=email_html
+    )
+    
     # Note: Email dispatch using your template will hook in here next
     return {
         "success": True,
