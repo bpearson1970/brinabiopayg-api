@@ -6,6 +6,11 @@ API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com"
 API_KEY = os.getenv("BRINABIOPAYG_API_KEY", "")
 UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
 
+# Portal Authentication Settings
+PORTAL_SESSION_SECRET = os.getenv("PORTAL_SESSION_SECRET", "super-secret-dev-key-change-in-prod")
+PORTAL_COOKIE_NAME = "payg_portal_session"
+PORTAL_TOKEN_EXPIRY_HOURS = int(os.getenv("PORTAL_TOKEN_EXPIRY_HOURS", "24"))
+
 # Base & Config Directories
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_DIR = os.path.join(BASE_DIR, "config")
