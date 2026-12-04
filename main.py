@@ -16,13 +16,13 @@ from weasyprint import HTML
 
 # Project Services & Helpers
 from services.odoo_client import odoo
-from services.odoo_helpers import post_chatter_note, update_onboarding_stage, supersede_older_comms
-from services.mailer import send_email_with_attachments
-from services.utils import get_client_ip, parse_user_agent, load_image_b64, generate_email_pdf
+from services.odoo_helpers import post_chatter_note, update_onboarding_stage
+from services.utils import get_client_ip, parse_user_agent
 from odoo_onboard import create_onboarding_record
-from utils.doc_helpers import get_email_branding_attachments
 from utils.doc_helpers import get_html_branding_context
 from routers.comm import router as comm_router
+from routers.email import router as email_router
+
 
 from core.config import (
     API_BASE_URL,
@@ -64,6 +64,8 @@ async def maintenance_middleware(request: Request, call_next):
     return await call_next(request)
 
 app.include_router(comm_router)
+app.include_router(email_router)
+
 
 # ============================================================================
 # HEALTH & UTILITY ENDPOINTS
@@ -230,175 +232,3 @@ async def receive_log(request: Request):
     with open(os.path.join(LOG_DIR, filename), "w") as f:
         json.dump(payload, f)
     return {"status": "success", "file": filename}
-
-
-# ============================================================================
-# EMAIL WORKFLOW & DISPATCH
-# ============================================================================
-@app.post("/api/v1/email/send-submission-review")
-async def send_submission_review(request: Request):
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-
-    rec_id = body.get("id") or body.get("_id")
-    ref = body.get("x_name")
-    if not rec_id and not ref:
-        raise HTTPException(status_code=400, detail="Payload must include 'id' or 'x_name'.")
-
-    fields_to_read = [
-        "id", "x_name", "x_company_name", "x_submitted_by_name", "x_submitter_type_value",
-        "x_submitted_timestamp", "x_primary_contact_name", "x_primary_contact_email",
-        "x_secondary_contact_email", "x_submission_receipt_pdf", "x_submission_receipt_filename",
-        "x_submission_report_pdf", "x_submission_report_filename",
-    ]
-
-    domain = [("id", "=", int(rec_id))] if rec_id else [("x_name", "=", str(ref).strip())]
-
-    records = odoo.execute_kw(
-        "x_payg_onboarding", 
-        "search_read", 
-        [domain],  # <--- MUST BE WRAPPED IN [ ]
-        {"fields": fields_to_read, "limit": 1}
-    )
-    if not records:
-        raise HTTPException(status_code=404, detail="Record not found in Odoo.")
-
-    rec = records[0]
-    odoo_id = rec["id"]
-    submission_reference = rec.get("x_name") or str(odoo_id)
-    company_name = rec.get("x_company_name") or "N/A"
-    primary_email = (rec.get("x_primary_contact_email") or "").strip()
-    secondary_email = (rec.get("x_secondary_contact_email") or "").strip() or None
-
-    if not primary_email:
-        raise HTTPException(status_code=400, detail="Missing required recipient email.")
-
-    receipt_pdf_b64 = rec.get("x_submission_receipt_pdf")
-    report_pdf_b64 = rec.get("x_submission_report_pdf")
-    if not receipt_pdf_b64:
-        raise HTTPException(status_code=400, detail="Missing mandatory receipt PDF.")
-    if not report_pdf_b64:
-        raise HTTPException(status_code=400, detail="Missing mandatory report PDF.")
-
-    receipt_filename = rec.get("x_submission_receipt_filename") or f"Submission_Receipt_{submission_reference}.pdf"
-    report_filename = rec.get("x_submission_report_filename") or f"Submission_Report_{submission_reference}.pdf"
-
-    submitted_by_name = rec.get("x_submitted_by_name") or "Client"
-    submitter_type = rec.get("x_submitter_type_value") or "Primary Contact"
-    submitted_by = f"{submitted_by_name} ({submitter_type})"
-    submitted_timestamp = rec.get("x_submitted_timestamp") or ""
-    primary_contact_name = rec.get("x_primary_contact_name") or submitted_by_name
-
-    bbpayg_logo_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
-    brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
-    payg_sign_b64 = load_image_b64("static/images/PAYG_On-boarding_Team_Signature.png")
-
-    attachments = [
-        {"filename": receipt_filename, "content_bytes_b64": receipt_pdf_b64, "content_type": "application/pdf", "is_inline": False},
-        {"filename": report_filename, "content_bytes_b64": report_pdf_b64, "content_type": "application/pdf", "is_inline": False},
-    ]
-    # Merge with standard brand assets - logos and signature image
-    attachments.extend(get_email_branding_attachments())
-
-    # 1. Close older comms records
-    supersede_older_comms(odoo_id)
-
-    # 2. Token & Feedback URLs
-    comm_token = secrets.token_urlsafe(32)
-    url_confirm = f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=confirm"
-    url_changes = f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=changes"
-    url_question = f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=question"
-
-    # 3. Create comms record
-    now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    recipient_display = f"{primary_email} | {secondary_email}" if secondary_email else primary_email
-
-    odoo.execute_kw(
-        "x_payg_onboarding_comm",
-        "create",
-        [{
-            "x_name": f"Submission Review - {company_name}",
-            "x_onboarding_id": odoo_id,
-            "x_token": comm_token,
-            "x_comm_type": "Submission Review",
-            "x_recipient": recipient_display,
-            "x_sent": now_utc_str,
-            "x_open": True,
-         }]
-    )
-
-    # 4. Render Email Template
-    email_html = jinja_env.get_template("email_payg_client_submission.html").render(
-        base_url=API_BASE_URL,
-        company_name=company_name,
-        primary_contact_name=primary_contact_name,
-        primary_email=primary_email,
-        secondary_email=secondary_email,
-        submitted_by=submitted_by,
-        submitted_by_name=submitted_by_name,
-        submitter_type=submitter_type,
-        submitted_timestamp=submitted_timestamp,
-        submission_reference=submission_reference,
-        receipt_filename=receipt_filename,
-        report_filename=report_filename,
-        url_confirm=url_confirm,
-        url_amend=url_changes,
-        url_question=url_question,
-    )
-    email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_reference})"
-
-    # 5. Dispatch email
-    send_result = send_email_with_attachments(
-        to_email=primary_email,
-        subject=email_subject,
-        html_content=email_html,
-        attachments=attachments,
-        cc_email=secondary_email
-    )
-    if not send_result.get("success"):
-        raise HTTPException(status_code=500, detail=f"Email dispatch failed: {send_result.get('error')}")
-
-    # 6. Generate snapshot PDF & attach to Chatter
-    email_pdf_filename = f"Email_Dispatched_{submission_reference}.pdf"
-    email_pdf_b64 = generate_email_pdf(email_html, bbpayg_logo_b64, brina_medical_b64, payg_sign_b64)
-
-    attachment_id = odoo.execute_kw(
-        "ir.attachment",
-        "create",
-        [{
-            "name": email_pdf_filename,
-            "raw": email_pdf_b64,
-            "res_model": "x_payg_onboarding",
-            "res_id": odoo_id
-        }]
-    )
-
-    chatter_body = (
-        f"<p><b>PAYG Automated Mailer:</b> Confirmation email dispatched via M365.</p>"
-        f"<ul>"
-        f"<li><b>To:</b> {primary_email}</li>"
-        f"{f'<li><b>Cc:</b> {secondary_email}</li>' if secondary_email else ''}"
-        f"<li><b>Client Attachments:</b> <i>{receipt_filename}</i>, <i>{report_filename}</i></li>"
-        f"<li><b>Email Snapshot:</b> Attached below (<i>{email_pdf_filename}</i>)</li>"
-        f"</ul>"
-    )
-    post_chatter_note("x_payg_onboarding", odoo_id, chatter_body, attachment_ids=[attachment_id])
-
-    # 7. Advance stage to order 30 and write to audit log
-    update_onboarding_stage(
-        onboarding_id=odoo_id,
-        stage_order=30,
-        action_label=f"Submission Email Dispatched to {primary_email}",
-        notes=f"Dispatched with {receipt_filename} and {report_filename} attached."
-    )
-
-    return {
-        "status": "success",
-        "reference": submission_reference,
-        "recipient": primary_email,
-        "cc": secondary_email,
-        "attachments": [receipt_filename, report_filename]
-    }
-
