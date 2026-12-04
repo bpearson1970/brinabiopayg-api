@@ -138,7 +138,7 @@
     <!-- Red Cross Close Button (closes window / tab) -->
     <button 
       class="close-btn" 
-      onclick="window.close();" 
+      onclick="closeFeedbackWindow();" 
       title="Close"
       aria-label="Close"
     >
@@ -177,4 +177,15 @@
     </div>
   </div>
 </body>
+<script>
+    function closeFeedbackWindow() {
+      // Attempt 1: Standard close
+      window.close();
+    
+      // Attempt 2: Overwrite reference trick
+      window.open('', '_self', '');
+      window.close();
+    
+    }
+</script>
 </html>
