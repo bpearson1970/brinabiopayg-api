@@ -39,7 +39,7 @@ async def auth_status(request: Request):
                 "x_email_address",
                 "x_user_type",
                 "x_invite_token_expires_at",
-                "x_2fa_active",
+                "x_totp_enabled",
             ],
             "limit": 1,
         },
@@ -68,7 +68,7 @@ async def auth_status(request: Request):
             "name": user.get("x_name"),
             "email": user.get("x_email_address"),
             "user_type": user.get("x_user_type"),
-            "is_2fa_active": user.get("x_2fa_active", False),
+            "x_totp_enabled": user.get("x_totp_enabled", False),
         },
     }
 
@@ -87,7 +87,7 @@ async def request_magic_link(payload: RequestLinkPayload):
     users = odoo.execute_kw(
         PORTAL_USER_MODEL,
         "search_read",
-        [[("x_email_address", "=", email_clean), ("active", "=", True)]],
+        [[("x_email_address", "=", email_clean), ("x_active", "=", True)]],
         {"fields": ["id", "x_name", "x_email_address"], "limit": 1},
     )
 
