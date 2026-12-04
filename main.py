@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from core.config import UNDER_MAINTENANCE
+from core.config import UNDER_MAINTENANCE, SHOW_DOCS
 from core.lifespan import lifespan
 
 from routers.general import router as general_router
@@ -16,7 +16,12 @@ from routers.portal_auth import router as portal_auth_router
 # --------------------------------------------------
 # APP INITIALIZATION
 # --------------------------------------------------
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(
+    lifespan=lifespan,
+    docs_url="/docs" if SHOW_DOCS else None,
+    redoc_url="/redoc" if SHOW_DOCS else None,
+    openapi_url="/openapi.json" if SHOW_DOCS else None,
+)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
