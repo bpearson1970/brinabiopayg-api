@@ -1,13 +1,17 @@
 # routers/portal_auth.py
-from datetime import datetime, timezone
-from fastapi import APIRouter, Request, HTTPException, Response, Depends
-from fastapi.responses import JSONResponse
+
+import secrets
+from datetime import datetime, timezone, timedelta
+from fastapi import APIRouter, Request, HTTPException, Response
 from pydantic import BaseModel
 
 from services.odoo_client import odoo
-from core.config import PORTAL_COOKIE_NAME
+from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
+
+# Update to "x_payg_portal_user" if that is the exact technical model name
+PORTAL_USER_MODEL = "x_portal_users"
 
 
 class RequestLinkPayload(BaseModel):
@@ -17,123 +21,200 @@ class RequestLinkPayload(BaseModel):
 @router.get("/status")
 async def auth_status(request: Request):
     """
-    Check if the client has an active portal session cookie.
+    Checks if client has a valid portal session cookie.
     """
-    session_token = request.cookies.get(PORTAL_COOKIE_NAME)
-    if not session_token:
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    if not token:
         return {"authenticated": False, "user": None}
 
-    # Query active session record in Odoo
-    sessions = odoo.execute_kw(
-        "x_payg_portal_session",
+    # Verify active user by token
+    users = odoo.execute_kw(
+        PORTAL_USER_MODEL,
         "search_read",
-        [[("x_token", "=", session_token), ("x_active", "=", True)]],
-        {"fields": ["id", "x_partner_id", "x_email", "x_expires_at"], "limit": 1}
+        [[("x_invite_token", "=", token), ("active", "=", True)]],
+        {
+            "fields": [
+                "id",
+                "x_name",
+                "x_email_address",
+                "x_user_type",
+                "x_invite_token_expires_at",
+                "x_2fa_active",
+            ],
+            "limit": 1,
+        },
     )
 
-    if not sessions:
+    if not users:
         return {"authenticated": False, "user": None}
 
-    session = sessions[0]
+    user = users[0]
+
+    # Check token expiry if present
+    if user.get("x_invite_token_expires_at"):
+        try:
+            expiry = datetime.strptime(
+                user["x_invite_token_expires_at"], "%Y-%m-%d %H:%M:%S"
+            ).replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) > expiry:
+                return {"authenticated": False, "user": None, "reason": "expired"}
+        except Exception:
+            pass
+
     return {
         "authenticated": True,
-        "email": session.get("x_email"),
-        "partner_id": session.get("x_partner_id"),
+        "user": {
+            "id": user["id"],
+            "name": user.get("x_name"),
+            "email": user.get("x_email_address"),
+            "user_type": user.get("x_user_type"),
+            "is_2fa_active": user.get("x_2fa_active", False),
+        },
     }
 
 
 @router.post("/request-link")
 async def request_magic_link(payload: RequestLinkPayload):
     """
-    Validates client email against Odoo records and sends a magic login link.
+    Finds the Portal User by email, generates token & expiry, saves to Odoo,
+    and returns a success confirmation.
     """
     email_clean = payload.email.strip().lower()
+    if "@" not in email_clean:
+        raise HTTPException(status_code=400, detail="Invalid email address.")
 
-    # Search Odoo for onboarding records or partners with this email
-    records = odoo.execute_kw(
-        "x_payg_onboarding",
+    # 1. Search for active portal user
+    users = odoo.execute_kw(
+        PORTAL_USER_MODEL,
         "search_read",
-        [[("x_primary_contact_email", "=", email_clean)]],
-        {"fields": ["id", "x_name", "x_company_name", "x_primary_contact_name"], "limit": 1}
+        [[("x_email_address", "=", email_clean), ("active", "=", True)]],
+        {"fields": ["id", "x_name", "x_email_address"], "limit": 1},
     )
 
-    if not records:
-        # Don't leak whether an email exists; return success message regardless
+    # Return generic success even if not found to prevent user enumeration
+    if not users:
         return {
             "success": True,
-            "message": "If this email is registered, a secure login link has been dispatched."
+            "message": "If this email is registered, a secure login link has been dispatched.",
         }
 
-    # Record matched; ready for email token dispatch logic in next sub-step
+    user = users[0]
+
+    # 2. Generate secure token & expiry
+    token = secrets.token_urlsafe(32)
+    expiry = datetime.now(timezone.utc) + timedelta(hours=PORTAL_TOKEN_EXPIRY_HOURS)
+    expiry_str = expiry.strftime("%Y-%m-%d %H:%M:%S")
+
+    # 3. Write token and expiry to Odoo user record
+    odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "write",
+        [
+            [user["id"]],
+            {
+                "x_invite_token": token,
+                "x_invite_token_expires_at": expiry_str,
+            },
+        ],
+    )
+
+    # Note: Email dispatch using your template will hook in here next
     return {
         "success": True,
-        "message": "If this email is registered, a secure login link has been dispatched."
+        "message": "If this email is registered, a secure login link has been dispatched.",
+        "debug_token": token,  # Helpful during testing
     }
 
 
 @router.get("/verify")
 async def verify_login_token(response: Response, token: str):
     """
-    Verifies magic token from email, establishes session, and sets cookie.
+    Validates token from email, checks expiry, sets session cookie, and records last login.
     """
     if not token:
-        raise HTTPException(status_code=400, detail="Missing login token.")
+        raise HTTPException(status_code=400, detail="Missing token.")
 
-    # Token validation against Odoo x_payg_portal_token model
-    tokens = odoo.execute_kw(
-        "x_payg_portal_token",
+    # Search user matching this token
+    users = odoo.execute_kw(
+        PORTAL_USER_MODEL,
         "search_read",
-        [[("x_token", "=", token), ("x_used", "=", False)]],
-        {"fields": ["id", "x_email", "x_onboarding_id", "x_partner_id"], "limit": 1}
+        [[("x_invite_token", "=", token), ("active", "=", True)]],
+        {
+            "fields": [
+                "id",
+                "x_name",
+                "x_email_address",
+                "x_invite_token_expires_at",
+            ],
+            "limit": 1,
+        },
     )
 
-    if not tokens:
+    if not users:
         raise HTTPException(status_code=401, detail="Invalid or expired login link.")
 
-    token_rec = tokens[0]
+    user = users[0]
 
-    # Mark token used
-    odoo.execute_kw(
-        "x_payg_portal_token",
-        "write",
-        [[token_rec["id"]], {"x_used": True}]
-    )
+    # Check token expiry
+    if user.get("x_invite_token_expires_at"):
+        try:
+            expiry = datetime.strptime(
+                user["x_invite_token_expires_at"], "%Y-%m-%d %H:%M:%S"
+            ).replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) > expiry:
+                raise HTTPException(
+                    status_code=401,
+                    detail="Login link has expired. Please request a new one.",
+                )
+        except ValueError:
+            pass
 
-    # Set secure session cookie
+    # Update Last Login timestamp
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    update_vals = {}
+    if "x_last_login" in user:
+        update_vals["x_last_login"] = now_str
+
+    if update_vals:
+        odoo.execute_kw(PORTAL_USER_MODEL, "write", [[user["id"]], update_vals])
+
+    # Set secure HTTP-only session cookie
     response.set_cookie(
         key=PORTAL_COOKIE_NAME,
         value=token,
         httponly=True,
         secure=True,
         samesite="lax",
+        max_age=PORTAL_TOKEN_EXPIRY_HOURS * 3600,
     )
 
     return {
         "success": True,
-        "message": "Session established",
-        "email": token_rec.get("x_email")
+        "message": f"Welcome back, {user.get('x_name')}",
+        "user_id": user["id"],
+        "email": user["x_email_address"],
     }
 
 
 @router.post("/logout")
 async def logout(response: Response, request: Request):
     """
-    Clears session cookie and invalidates session in Odoo.
+    Clears session cookie and invalidates user token in Odoo.
     """
-    session_token = request.cookies.get(PORTAL_COOKIE_NAME)
-    if session_token:
-        sessions = odoo.execute_kw(
-            "x_payg_portal_session",
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    if token:
+        users = odoo.execute_kw(
+            PORTAL_USER_MODEL,
             "search_read",
-            [[("x_token", "=", session_token)]],
-            {"fields": ["id"], "limit": 1}
+            [[("x_invite_token", "=", token)]],
+            {"fields": ["id"], "limit": 1},
         )
-        if sessions:
+        if users:
             odoo.execute_kw(
-                "x_payg_portal_session",
+                PORTAL_USER_MODEL,
                 "write",
-                [[sessions[0]["id"]], {"x_active": False}]
+                [[users[0]["id"]], {"x_invite_token": False}],
             )
 
     response.delete_cookie(PORTAL_COOKIE_NAME)
-    return {"success": True, "message": "Logged out successfully"}
+    return {"success": True, "message": "Logged out successfully."}
