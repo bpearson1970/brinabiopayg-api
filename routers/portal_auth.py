@@ -166,6 +166,8 @@ async def request_magic_link(request: Request):
         sender_name="PAYG Administrator",
         sender_email="noreply-payg-admin@brinamedical.com"
     )
+
+    print(f"[GRAPH SEND RESULT] {mail_result}", flush=True)
     
     # Note: Email dispatch using your template will hook in here next
     return {
