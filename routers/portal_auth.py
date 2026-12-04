@@ -38,7 +38,7 @@ async def auth_status(request: Request):
                 "x_name",
                 "x_email_address",
                 "x_user_type",
-                "x_invite_token_expires_at",
+                "x_invite_expires_at",
                 "x_totp_enabled",
             ],
             "limit": 1,
@@ -51,7 +51,7 @@ async def auth_status(request: Request):
     user = users[0]
 
     # Check token expiry if present
-    if user.get("x_invite_token_expires_at"):
+    if user.get("x_invite_expires_at"):
         try:
             expiry = datetime.strptime(
                 user["x_invite_token_expires_at"], "%Y-%m-%d %H:%M:%S"
@@ -113,7 +113,7 @@ async def request_magic_link(payload: RequestLinkPayload):
             [user["id"]],
             {
                 "x_invite_token": token,
-                "x_invite_token_expires_at": expiry_str,
+                "x_invite_expires_at": expiry_str,
             },
         ],
     )
