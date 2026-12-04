@@ -1,12 +1,24 @@
 from typing import Optional, List
 import requests
 from services.m365_auth import get_access_token
+from pathlib import Path
+from jinja2 import Environment, FileSystemLoader
 
 GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0/me/sendMail"
+
+# Points to your project's templates directory
+TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+
 
 # Configure sender details (you can also set NOREPLY_EMAIL in Render environment variables)
 SENDER_DISPLAY_NAME = "PAYG On-boarding Team"
 NOREPLY_EMAIL = "noreply@brinamedical.com"
+
+def render_email_template(template_name: str, context: dict) -> str:
+    template = jinja_env.get_template(template_name)
+    return template.render(context)
+
 
 def send_email_with_attachments(
     to_email: str,
