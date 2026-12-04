@@ -17,7 +17,6 @@ VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
 
 # Storage Directories
-# Fallback to local ./data if /var/data is not writable (e.g. local dev)
 DATA_DIR = os.getenv("DATA_DIR", "/var/data")
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
@@ -27,6 +26,7 @@ except (PermissionError, OSError):
 EVENT_DIR = os.path.join(DATA_DIR, "event_deposit")
 LOG_DIR = os.path.join(DATA_DIR, "log_deposit")
 ONBOARD_SUBMISSIONS_DIR = os.path.join(DATA_DIR, "onboard", "submissions")
+ONBOARD_RECEIPTS_DIR = os.path.join(DATA_DIR, "onboard", "odoo_receipts")  # <-- ADD THIS
 
-for directory in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR]:
+for directory in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR, ONBOARD_RECEIPTS_DIR]:
     os.makedirs(directory, exist_ok=True)
