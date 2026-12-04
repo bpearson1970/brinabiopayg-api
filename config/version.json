@@ -108,5 +108,10 @@
     "version": "4.25.1 Beta",
     "updated": "2026-12-04",
     "update_description": "Set up of PAYG Portal - Stage 1: Invitation and Login (Google 2FA)"
+  },
+  {
+    "version": "4.25.2 Beta",
+    "updated": "2026-12-04",
+    "update_description": "Stripping out the code in main.py into 'core' and 'router' directories"
   } 
 ]
