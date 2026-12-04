@@ -54,7 +54,7 @@ async def auth_status(request: Request):
     if user.get("x_invite_expires_at"):
         try:
             expiry = datetime.strptime(
-                user["x_invite_token_expires_at"], "%Y-%m-%d %H:%M:%S"
+                user["x_invite_expires_at"], "%Y-%m-%d %H:%M:%S"
             ).replace(tzinfo=timezone.utc)
             if datetime.now(timezone.utc) > expiry:
                 return {"authenticated": False, "user": None, "reason": "expired"}
@@ -138,13 +138,13 @@ async def verify_login_token(response: Response, token: str):
     users = odoo.execute_kw(
         PORTAL_USER_MODEL,
         "search_read",
-        [[("x_invite_token", "=", token), ("active", "=", True)]],
+        [[("x_invite_token", "=", token), ("x_active", "=", True)]],
         {
             "fields": [
                 "id",
                 "x_name",
                 "x_email_address",
-                "x_invite_token_expires_at",
+                "x_invite_expires_at",
             ],
             "limit": 1,
         },
@@ -159,7 +159,7 @@ async def verify_login_token(response: Response, token: str):
     if user.get("x_invite_token_expires_at"):
         try:
             expiry = datetime.strptime(
-                user["x_invite_token_expires_at"], "%Y-%m-%d %H:%M:%S"
+                user["x_invite_expires_at"], "%Y-%m-%d %H:%M:%S"
             ).replace(tzinfo=timezone.utc)
             if datetime.now(timezone.utc) > expiry:
                 raise HTTPException(
