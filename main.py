@@ -593,6 +593,8 @@ def handle_comm_feedback_post(token: str = Form(...), action: str = Form(...), n
     comm_id = comm["id"]
     onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    ip_address = get_client_ip(request)
+    user_agent = parse_user_agent(request.headers.get("user-agent", ""))
 
     odoo.execute_kw(
         "x_payg_onboarding_comm",
