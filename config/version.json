@@ -103,5 +103,10 @@
     "version": "4.24 Beta",
     "updated": "2026-12-02",
     "update_description": "Updated field_map to include form page tab in Odoo - to be used to dynamically make tabs invisible if no fields are relevant to that client"
+  },
+  {
+    "version": "4.25.1 Beta",
+    "updated": "2026-12-04",
+    "update_description": "Set up of PAYG Portal - Stage 1: Invitation and Login (Google 2FA)"
   } 
 ]
