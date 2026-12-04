@@ -18,7 +18,6 @@ from weasyprint import HTML
 from services.odoo_client import odoo
 from services.odoo_helpers import post_chatter_note, update_onboarding_stage
 from services.utils import get_client_ip, parse_user_agent
-from odoo_onboard import create_onboarding_record
 from utils.doc_helpers import get_html_branding_context
 
 from routers.comm import router as comm_router
