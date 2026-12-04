@@ -8,12 +8,11 @@ import base64
 
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, HTTPException, Form
+from fastapi import FastAPI, Request, HTTPException
 from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from weasyprint import HTML
-from typing import Tuple, Optional
 
 # Project Services & Helpers
 from services.odoo_client import odoo
@@ -23,7 +22,7 @@ from services.utils import get_client_ip, parse_user_agent, load_image_b64, gene
 from odoo_onboard import create_onboarding_record
 from utils.doc_helpers import get_email_branding_attachments
 from utils.doc_helpers import get_html_branding_context
-from services.utils import render_feedback
+from routers.comm import router as comm_router
 
 from core.config import (
     API_BASE_URL,
@@ -63,6 +62,8 @@ async def maintenance_middleware(request: Request, call_next):
             headers={"Retry-After": "1800", "Cache-Control": "no-store"}
         )
     return await call_next(request)
+
+app.include_router(comm_router)
 
 # ============================================================================
 # HEALTH & UTILITY ENDPOINTS
@@ -400,169 +401,4 @@ async def send_submission_review(request: Request):
         "cc": secondary_email,
         "attachments": [receipt_filename, report_filename]
     }
-
-
-# ============================================================================
-# CLIENT FEEDBACK ENDPOINTS (Review Links)
-# ============================================================================
-
-from typing import Tuple, Optional
-
-def get_valid_comm(token: str) -> Tuple[Optional[dict], Optional[HTMLResponse]]:
-    """
-    Validates token and checks if the communication record is still open.
-    Returns (comm_dict, None) if valid and open.
-    Returns (None, error_response) if invalid or already submitted.
-    """
-    comms = odoo.execute_kw(
-        "x_payg_onboarding_comm",
-        "search_read",
-        [[("x_token", "=", token)]],
-        {"fields": ["id", "x_open", "x_onboarding_id", "x_response_action"], "limit": 1}
-    )
-
-    if not comms:
-        return None, render_feedback(
-            title="Link Not Found",
-            heading="Invalid Verification Link",
-            message_body="This verification link is invalid or has expired.",
-            show_thanks=False,
-            badge_color="#dc2626",
-            icon="✕",
-        )
-
-    comm = comms[0]
-    if not comm.get("x_open"):
-        prior = comm.get("x_response_action") or "response"
-        return None, render_feedback(
-            title="Response Already Recorded",
-            heading="Response Already Submitted",
-            message_body=f"We already received a {prior.title()} response for this onboarding record.",
-            show_thanks=False,
-            badge_color="#FA9500",
-            icon="!",
-        )
-
-    return comm, None
-
-@app.get("/api/v1/comm/feedback", response_class=HTMLResponse)
-def handle_comm_feedback_get(request: Request, token: str, action: str):
-    comm, error_response = get_valid_comm(token)
-    if error_response:
-        return error_response
-
-    comm_id = comm["id"]
-    onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
-    now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    ip_address = get_client_ip(request)
-    user_agent = parse_user_agent(request.headers.get("user-agent", ""))
-
-    # 1. Immediate Confirm
-    if action == "confirm":
-        odoo.execute_kw(
-            "x_payg_onboarding_comm",
-            "write",
-            [[comm_id], {
-                "x_open": False,
-                "x_response_action": action,
-                "x_response_timestamp": now_utc_str,
-                "x_close_reason": "Client Response - Submission confirmed",
-                "x_response_notes": f"Confirmation received from IP address {ip_address} using {user_agent}"
-            }]
-        )
-        chatter_body = (
-            "<p><strong>[Client Feedback: Confirmed]</strong><br/>"
-            f"The client verified and confirmed their submission details via the email review link at {now_utc_str} UTC.</p>"
-        )
-        post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
-
-        # Advance stage 40 and write to audit log
-        update_onboarding_stage(
-            onboarding_id = onboarding_id,
-            stage_order = 40,
-            action_label = "Confirmation of Submission Received",
-            notes = f"Confirmation received from IP address {ip_address} using {user_agent}"
-        )
-        
-        return render_feedback(
-            title="Details Confirmed",
-            heading="Submission Details Confirmed",
-            message_body="Your verification has been recorded and our onboarding team has been notified.",
-            show_thanks=True,
-            badge_color="#16a34a",
-            icon="✓",
-        )
-
-    # 2. Changes / Questions Form
-    is_change = (action == "changes")
-    return render_feedback(
-        title="Request Submission Changes" if is_change else "Have a Question?",
-        heading="Request Submission Changes" if is_change else "Have a Question?",
-        show_form=True,
-        form_prompt="Please specify what changes you would like to request:" if is_change else "Please enter your question below:",
-        token=token,
-        action=action,
-        badge_color="#ea580c" if is_change else "#FFCC00",
-        icon="✎" if is_change else "?",
-    )
-
-
-@app.post("/api/v1/comm/feedback", response_class=HTMLResponse)
-def handle_comm_feedback_post(request: Request, token: str = Form(...), action: str = Form(...), notes: str = Form(...)):
-    comm, error_response = get_valid_comm(token)
-    if error_response:
-        return error_response
-
-    comm_id = comm["id"]
-    onboarding_id = comm["x_onboarding_id"][0] if isinstance(comm["x_onboarding_id"], (list, tuple)) else comm["x_onboarding_id"]
-    now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    ip_address = get_client_ip(request)
-    user_agent = parse_user_agent(request.headers.get("user-agent", ""))
-
-    odoo.execute_kw(
-        "x_payg_onboarding_comm",
-        "write",
-        [[comm_id], {
-            "x_open": False,
-            "x_response_action": action,
-            "x_response_notes": notes.strip(),
-            "x_response_timestamp": now_utc_str,
-            "x_close_reason": "Client Response - Refer to notes",
-        }]
-    )
-
-    action_label = "Change Request" if action == "changes" else "Client Question"
-    chatter_body = (
-        f"<strong>[Client Feedback: {action_label}]</strong><br/>"
-        f"<strong>Notes:</strong><br/>"
-        f"<blockquote style='margin: 8px 0; padding: 8px 12px; background: #f9fafb; border-left: 3px solid #ea580c;'>"
-        f"{notes.strip()}"
-        f"</blockquote>"
-        f"<em>Received via secure review link at {now_utc_str} UTC.</em>"
-    )
-    post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
-
-    # Advance stage 50 (Amendment) or 60 (Question) and write to audit log
-    if action == "changes":
-        stage_order = 50
-        action_label = "Request for amendment received"
-    else:
-        stage_order = 60
-        action_label = "Request for further information received"    
-
-    update_onboarding_stage(
-        onboarding_id = onboarding_id,
-        stage_order = stage_order,
-        action_label = action_label,
-        notes = f"Request received from IP address {ip_address} using {user_agent}"
-    )
-    
-    return render_feedback(
-        title="Feedback Received",
-        heading="Thank You",
-        message_body="Your notes have been submitted and attached directly to your onboarding file. Our team will review them promptly.",
-        show_thanks=True,
-        badge_color="#16a34a",
-        icon="✓",
-    )
 
