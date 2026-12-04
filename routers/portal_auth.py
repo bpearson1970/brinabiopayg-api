@@ -159,10 +159,12 @@ async def request_magic_link(request: Request):
     )
     
     # Dispatch via MS Graph
-    send_email_with_attachments(
+    mail_result = send_email_with_attachments(
         to_email=user["x_email_address"],
         subject="Your Brina Bio Portal Login Link",
-        html_content=email_html
+        html_content=email_html,
+        sender_name="PAYG Administrator",
+        sender_email="noreply-payg-admin@brinamedical.com"
     )
     
     # Note: Email dispatch using your template will hook in here next
