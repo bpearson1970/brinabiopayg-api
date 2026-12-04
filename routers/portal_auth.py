@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, Request, HTTPException, Response, Depends
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 
 from services.odoo_client import odoo
 from core.config import PORTAL_COOKIE_NAME
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 
 
 class RequestLinkPayload(BaseModel):
-    email: EmailStr
+    email: str
 
 
 @router.get("/status")
