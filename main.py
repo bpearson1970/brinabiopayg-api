@@ -516,8 +516,8 @@ def get_valid_comm(token: str) -> Tuple[Optional[dict], Optional[HTMLResponse]]:
             heading="Response Already Submitted",
             message_body=f"We already received a {prior.title()} response for this onboarding record.",
             show_thanks=False,
-            badge_color="#A80000",
-            icon="ℹ",
+            badge_color="#FA9500",
+            icon="&#33;",
         )
 
     return comm, None
