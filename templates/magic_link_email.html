@@ -3,96 +3,121 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign in to Brina Bio Portal</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      background-color: #f8fafc;
-      color: #1e293b;
-      margin: 0;
-      padding: 32px 16px;
-    }
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-      background: #ffffff;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
-      overflow: hidden;
-    }
-    .header {
-      background-color: #0f172a;
-      padding: 24px 32px;
-      color: #ffffff;
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-    .content {
-      padding: 32px;
-    }
-    .greeting {
-      font-size: 16px;
-      font-weight: 500;
-      color: #0f172a;
-      margin-bottom: 12px;
-    }
-    .message {
-      font-size: 14px;
-      line-height: 1.6;
-      color: #475569;
-      margin-bottom: 24px;
-    }
-    .btn-container {
-      text-align: center;
-      margin: 32px 0;
-    }
-    .btn {
-      display: inline-block;
-      background-color: #0284c7;
-      color: #ffffff !important;
-      font-weight: 500;
-      font-size: 14px;
-      padding: 12px 28px;
-      border-radius: 6px;
-      text-decoration: none;
-    }
-    .footer {
-      border-top: 1px solid #e2e8f0;
-      padding: 20px 32px;
-      background-color: #f8fafc;
-      font-size: 12px;
-      color: #94a3b8;
-      line-height: 1.5;
-    }
-    .footer a {
-      color: #0284c7;
-      word-break: break-all;
-    }
-  </style>
+  <title>BrinaBio PAYG Portal Activation</title>
 </head>
-<body>
-  <div class="container">
-    <div class="header">
-      Brina Bio PAYG Portal
-    </div>
-    <div class="content">
-      <div class="greeting">Hi {{ user_name }},</div>
-      <div class="message">
-        We received a request to sign in to your Brina Bio PAYG Portal account. Click the button below to complete your login.
-      </div>
-      <div class="btn-container">
-        <a href="{{ login_url }}" class="btn" target="_blank">Sign In to Portal</a>
-      </div>
-      <div class="message" style="font-size: 13px; color: #64748b;">
-        This secure link will expire in {{ expiry_hours }} hours and can only be used once.
-      </div>
-    </div>
-    <div class="footer">
-      If you did not request this link, you can safely ignore this email.<br><br>
-      Trouble with the button? Copy and paste this URL into your browser:<br>
-      <a href="{{ login_url }}">{{ login_url }}</a>
-    </div>
-  </div>
+<body style="margin: 0; padding: 24px 0; background-color: #fdf2f4; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
+  <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+    <tr>
+      <td align="center" style="padding: 0 16px;">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px;">
+          
+          <!-- 1. TOP WHITE HEADER BLOCK -->
+          <tr>
+            <td>
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); margin-bottom: 16px;">
+                <tr>
+                  <td style="padding: 24px;">
+                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                      <tr>
+                        <!-- Logo -->
+                        <td align="left" valign="middle" style="width: 170px; padding-right: 20px;">
+                          <img src="cid:brinabio_logo" alt="BrinaBio PAYG" width="165" style="display: block; border: 0; outline: none; text-decoration: none; max-width: 165px; height: auto;">
+                        </td>
+                        <!-- Vertical Divider -->
+                        <td valign="middle" style="width: 1px; border-left: 1px solid #e2e8f0; font-size: 0; line-height: 0;">&nbsp;</td>
+                        <!-- Title -->
+                        <td align="left" valign="middle" style="padding-left: 20px;">
+                          <h1 style="margin: 0; font-size: 20px; font-weight: 700; color: #002b80; line-height: 1.3;">
+                            BrinaBio PAYG Portal
+                          </h1>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 2. LIGHT BLUE INVITATION CARD -->
+          <tr>
+            <td>
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f0f7ff; border: 1px solid #d4e8fc; border-radius: 12px; margin-bottom: 16px;">
+                <tr>
+                  <td style="padding: 32px 28px; text-align: left;">
+                    
+                    <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #1e293b;">
+                      Dear <strong>{{ user_name }}</strong>,
+                    </p>
+
+                    <p style="margin: 0 0 14px 0; font-size: 15px; line-height: 1.6; color: #1e293b;">
+                      We have received a request to activate / re-activate your BrinaBio PAYG Portal account: <strong style="color: #002b80;">{{ email_address }}</strong>.
+                    </p>
+
+                    <p style="margin: 0 0 28px 0; font-size: 15px; line-height: 1.6; color: #1e293b;">
+                      Please click on the button below to activate your account.
+                    </p>
+
+                    <!-- CTA Button -->
+                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto 12px auto;">
+                      <tr>
+                        <td align="center" style="border-radius: 8px; background-color: #002b80;">
+                          <a href="{{ magic_link }}" target="_blank" style="display: inline-block; padding: 14px 32px; font-size: 16px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 8px;">
+                            Activate Portal Account
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 3. BOTTOM WHITE SECURITY / FOOTER CARD -->
+          <tr>
+            <td>
+              <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #ffffff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);">
+                <tr>
+                  <td style="padding: 24px 28px; text-align: left;">
+                    
+                    <p style="margin: 0 0 8px 0; font-size: 13px; font-weight: 600; color: #475569;">
+                      Security Information:
+                    </p>
+                    <p style="margin: 0 0 12px 0; font-size: 12px; line-height: 1.5; color: #64748b;">
+                      This activation link is single-use, strictly confidential, and expires in 15 minutes. If you did not request access to the BrinaBio PAYG Portal, please disregard this email or contact support.
+                    </p>
+                    
+                    <p style="margin: 0 0 20px 0; font-size: 11px; line-height: 1.5; color: #94a3b8; word-break: break-all;">
+                      Button not working? Copy and paste this URL into your browser:<br>
+                      <a href="{{ magic_link }}" target="_blank" style="color: #002b80; text-decoration: underline;">{{ magic_link }}</a>
+                    </p>
+
+                    <!-- Grey Divider -->
+                    <div style="border-top: 1px solid #e2e8f0; margin: 20px 0 16px 0;"></div>
+
+                    <!-- Powered By Footer -->
+                    <table role="presentation" border="0" cellpadding="0" cellspacing="0" align="center">
+                      <tr>
+                        <td valign="middle" style="padding-right: 8px;">
+                          <span class="powered-text" style="font-size: 12px; color: #94a3b8; font-weight: 500;">powered by</span>
+                        </td>
+                        <td valign="middle">
+                          <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical logo" style="height: 20px; width: auto; display: block; border: 0;">
+                        </td>
+                      </tr>
+                    </table>
+
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>
