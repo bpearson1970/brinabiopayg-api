@@ -221,7 +221,6 @@ def verify_activation_link(request: Request, token: str):
     if not token or not token.strip():
         raise HTTPException(status_code=400, detail="Missing invitation token.")
 
-    odoo = get_odoo_client()
     users = odoo.search_read(
         "x_payg_portal_users",
         [("x_invite_token", "=", token.strip())],
@@ -247,7 +246,7 @@ def verify_activation_link(request: Request, token: str):
     secret = user.get("x_totp_secret")
     if not secret:
         secret = pyotp.random_base32()
-        odoo.write("x_payg_portal_users", [user["id"]], {"x_totp_secret": secret})
+        odoo.write("x_payg_portal_users", user["id"], {"x_totp_secret": secret})
 
     # Generate QR Code
     totp_uri = pyotp.totp.TOTP(secret).provisioning_uri(
@@ -283,7 +282,6 @@ def activate_2fa(
     Validates user's first 6-digit TOTP code.
     If valid -> enables 2FA, stamps Last Login, clears token, and establishes session.
     """
-    odoo = get_odoo_client()
     users = odoo.search_read(
         "x_payg_portal_users",
         [("x_invite_token", "=", token.strip())],
@@ -322,7 +320,7 @@ def activate_2fa(
 
     # 1. Update Odoo: 2FA Active = True, Last Login = now, Clear token
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    odoo.write("x_payg_portal_users", [user["id"]], {
+    odoo.write("x_payg_portal_users", user["id"], {
         "x_totp_enabled": True,
         "x_last_login": now_str,
         "x_invite_token": False,
