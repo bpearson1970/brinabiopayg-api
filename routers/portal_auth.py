@@ -3,6 +3,7 @@
 import secrets
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request, HTTPException, Response
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from services.odoo_client import odoo
@@ -146,16 +147,16 @@ async def request_magic_link(request: Request):
 
     # 4. NOW 'token' exists, so we build the URL and send the email HERE:
     login_url = f"https://brinabiopayg-api-dev.onrender.com/portal/auth/verify?token={token}"
-    user_name = user.get("x_name") or "there"
+    user_name = user.get("x_name") or "Unknown"
     
     # Render clean HTML from the template file
-    email_html = render_email_template(
-        "magic_link_email.html",
-        {
-            "user_name": user_name,
-            "login_url": login_url,
-            "expiry_hours": PORTAL_TOKEN_EXPIRY_HOURS,
-        }
+    templates = Jinja2Templates(directory="templates")
+    template = templates.get_template("magic_link_email.html")
+    email_html = template.render(
+        user_name=user_name,
+        email_address=target_email
+        login_url=login_url,
+        expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS
     )
     
     # Dispatch via MS Graph
@@ -163,6 +164,7 @@ async def request_magic_link(request: Request):
         to_email=user["x_email_address"],
         subject="Your Brina Bio Portal Login Link",
         html_content=email_html,
+        attachments=attachments,  # contains the inline "brinabio_logo"
         sender_name="PAYG Administrator",
         sender_email="noreply-payg-admin@brinamedical.com"
     )
