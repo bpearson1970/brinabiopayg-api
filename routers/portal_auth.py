@@ -224,7 +224,7 @@ def verify_activation_link(request: Request, token: str):
     users = odoo.search_read(
         "x_payg_portal_users",
         [("x_invite_token", "=", token.strip())],
-        ["id", "x_name", "x_email_address", "x_totp_enabled", "x_totp_secret", "x_token_expiry"]
+        ["id", "x_name", "x_email_address", "x_totp_enabled", "x_totp_secret", "x_invite_expires_at"]
     )
     if not users:
         raise HTTPException(status_code=401, detail="Invalid or already used activation link.")
@@ -232,9 +232,9 @@ def verify_activation_link(request: Request, token: str):
     user = users[0]
 
     # Check token expiry
-    if user.get("x_token_expiry"):
+    if user.get("x_invite_expires_at"):
         # Parse UTC expiry
-        expiry_dt = datetime.fromisoformat(user["x_token_expiry"].replace(" ", "T")).replace(tzinfo=timezone.utc)
+        expiry_dt = datetime.fromisoformat(user["x_invite_expires_at"].replace(" ", "T")).replace(tzinfo=timezone.utc)
         if datetime.now(timezone.utc) > expiry_dt:
             raise HTTPException(status_code=401, detail="This activation link has expired. Please request a new one.")
 
@@ -324,7 +324,7 @@ def activate_2fa(
         "x_totp_enabled": True,
         "x_last_login": now_str,
         "x_invite_token": False,
-        "x_token_expiry": False
+        "x_invite_expires_at": False
     })
 
     # 2. Issue authenticated session (cookie signed using PORTAL_SESSION_SECRET)
