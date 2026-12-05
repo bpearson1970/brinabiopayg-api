@@ -76,6 +76,14 @@ async def auth_status(request: Request):
         except Exception:
             pass
 
+    if user.get("x_totp_enabled"):
+            print(f"[AUTH REQUEST-LINK] User {user.get('x_email_address')} already has 2FA enabled. Skipping email.", flush=True)
+            return {
+                "success": False,
+                "message": "This account is already activated. Please log in using your authenticator app.",
+                "already_active": True
+            }
+    
     return {
         "authenticated": True,
         "user": {
