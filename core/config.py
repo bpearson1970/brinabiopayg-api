@@ -13,6 +13,7 @@ SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
 PORTAL_SESSION_SECRET = os.getenv("PORTAL_SESSION_SECRET", "super-secret-dev-key-change-in-prod")
 PORTAL_COOKIE_NAME = "payg_portal_session"
 PORTAL_TOKEN_EXPIRY_HOURS = int(os.getenv("PORTAL_TOKEN_EXPIRY_HOURS", "24"))
+PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
 
 # Base & Config Directories
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
