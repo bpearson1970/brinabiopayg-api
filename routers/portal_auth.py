@@ -75,14 +75,6 @@ async def auth_status(request: Request):
                 return {"authenticated": False, "user": None, "reason": "expired"}
         except Exception:
             pass
-
-    if user.get("x_totp_enabled"):
-            print(f"[AUTH REQUEST-LINK] User {user.get('x_email_address')} already has 2FA enabled. Skipping email.", flush=True)
-            return {
-                "success": False,
-                "message": "This account is already activated. Please log in using your authenticator app.",
-                "already_active": True
-            }
     
     return {
         "authenticated": True,
@@ -134,7 +126,7 @@ async def request_magic_link(request: Request):
         PORTAL_USER_MODEL,
         "search_read",
         [domain],
-        {"fields": ["id", "x_name", "x_email_address"], "limit": 1},
+        {"fields": ["id", "x_name", "x_email_address", "x_totp_enabled"], "limit": 1},
     )
 
     if not users:
@@ -145,6 +137,17 @@ async def request_magic_link(request: Request):
         }
 
     user = users[0]
+
+    # --- GUARD: Do not send activation email if 2FA is already active ---
+    if user.get("x_totp_enabled"):
+        print(f"[AUTH REQUEST-LINK] User {user.get('x_email_address')} already has 2FA enabled. Skipping email.", flush=True)
+        return {
+            "success": False,
+            "message": "This account is already activated. Please log in using your authenticator app.",
+            "already_active": True
+        }
+    # --------------------------------------------------------------------
+    
     print(
         f"[AUTH REQUEST-LINK] Found user: {user.get('x_name')} ({user.get('x_email_address')})",
         flush=True,
