@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from services.odoo_client import odoo
-from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS, PORTAL_SESSION_SECRET, API_BASE_URL
+from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS, PORTAL_SESSION_SECRET, API_BASE_URL, PORTAL_TOTP_ISSUER
 from services.mailer import send_email_with_attachments, render_email_template
 from utils.doc_helpers import get_html_branding_context, get_email_branding_attachments # (adjust import path)
 
@@ -277,9 +277,11 @@ async def logout(response: Response, request: Request):
     response.delete_cookie(PORTAL_COOKIE_NAME)
     return {"success": True, "message": "Logged out successfully."}
 
+
 ############################################
 ## 2FA SETUP
 ############################################
+
 @router.get("/verify", response_class=HTMLResponse)
 def verify_activation_link(request: Request, token: str):
     """
@@ -320,7 +322,7 @@ def verify_activation_link(request: Request, token: str):
     # Generate QR Code
     totp_uri = pyotp.totp.TOTP(secret).provisioning_uri(
         name=user["x_email_address"],
-        issuer_name="BrinaBio PAYG"
+        issuer_name=PORTAL_TOTP_ISSUER
     )
     qr_img = qrcode.make(totp_uri)
     img_buffer = io.BytesIO()
@@ -339,7 +341,6 @@ def verify_activation_link(request: Request, token: str):
         qr_code_b64=qr_code_b64,
         **branding
     )
-
 
 @router.post("/activate-2fa")
 def activate_2fa(
