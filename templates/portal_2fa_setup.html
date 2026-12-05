@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activate 2FA | BrinaBio PAYG Portal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 16px;
+      background-color: #fdf2f4;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      padding: 32px;
+      margin-bottom: 20px;
+    }
+    .header-card {
+      display: flex;
+      align-items: center;
+      padding: 20px 28px;
+      margin-bottom: 16px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .header-logo {
+      height: 36px;
+      width: auto;
+    }
+    .header-divider {
+      width: 1px;
+      height: 32px;
+      background: #e2e8f0;
+      margin: 0 20px;
+    }
+    .header-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #002b80;
+      margin: 0;
+    }
+    .user-pill {
+      background: #f0f7ff;
+      border: 1px solid #d4e8fc;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #002b80;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    .qr-wrapper {
+      display: flex;
+      justify-content: center;
+      margin: 20px 0;
+    }
+    .qr-frame {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      background: #fafafa;
+    }
+    .qr-frame img {
+      display: block;
+      width: 180px;
+      height: 180px;
+    }
+    .manual-key {
+      font-size: 12px;
+      color: #64748b;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .manual-key code {
+      background: #f1f5f9;
+      padding: 3px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      color: #0f172a;
+      letter-spacing: 1px;
+    }
+    .form-group {
+      margin-top: 20px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #334155;
+    }
+    input[type="text"] {
+      width: 100%;
+      height: 48px;
+      font-size: 20px;
+      text-align: center;
+      letter-spacing: 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus {
+      border-color: #002b80;
+      box-shadow: 0 0 0 3px rgba(0, 43, 128, 0.1);
+    }
+    .submit-btn {
+      width: 100%;
+      height: 48px;
+      background-color: #002b80;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: background-color 0.2s;
+    }
+    .submit-btn:hover {
+      background-color: #001f5c;
+    }
+    .error-msg {
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    .footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .footer img {
+      height: 18px;
+      width: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    
+    <!-- Top Header -->
+    <div class="header-card">
+      <img src="data:image/png;base64,{{ header_logo }}" class="header-logo" alt="BrinaBio PAYG">
+      <div class="header-divider"></div>
+      <h1 class="header-title">2FA Activation</h1>
+    </div>
+
+    <!-- Main Setup Card -->
+    <div class="card">
+      
+      {% if error %}
+      <div class="error-msg">{{ error }}</div>
+      {% endif %}
+
+      <div class="user-pill">
+        Account: <strong>{{ email_address }}</strong>
+      </div>
+
+      <p style="font-size: 14px; line-height: 1.5; color: #475569; margin: 0 0 16px 0;">
+        <strong>Step 1:</strong> Open <strong>Microsoft Authenticator</strong> or <strong>Google Authenticator</strong> on your mobile device and scan this QR code.
+      </p>
+
+      <div class="qr-wrapper">
+        <div class="qr-frame">
+          <img src="data:image/png;base64,{{ qr_code_b64 }}" alt="2FA QR Code">
+        </div>
+      </div>
+
+      <div class="manual-key">
+        Cannot scan? Enter code manually: <code>{{ totp_secret }}</code>
+      </div>
+
+      <div style="border-top: 1px solid #f1f5f9; margin: 20px 0;"></div>
+
+      <p style="font-size: 14px; line-height: 1.5; color: #475569; margin: 0 0 12px 0;">
+        <strong>Step 2:</strong> Enter the 6-digit code shown in your authenticator app to complete activation:
+      </p>
+
+      <form action="/portal/auth/activate-2fa" method="POST">
+        <input type="hidden" name="token" value="{{ token }}">
+        
+        <div class="form-group">
+          <input type="text" name="totp_code" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" placeholder="123456" autofocus required>
+        </div>
+
+        <button type="submit" class="submit-btn">Complete Activation & Log In</button>
+      </form>
+
+    </div>
+
+    <!-- Powered By Footer -->
+    <div class="footer">
+      <span>powered by</span>
+      <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical">
+    </div>
+
+  </div>
+</body>
+</html>
