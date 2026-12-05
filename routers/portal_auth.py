@@ -539,7 +539,7 @@ def show_dashboard(request: Request):
             if latest.get("x_release_date"):
                 try:
                     rel_dt = datetime.strptime(str(latest["x_release_date"]), "%Y-%m-%d")
-                    version_date = rel_dt.strftime("%B %Y")
+                    version_date = rel_dt.strftime("%d %B %Y")
                 except Exception:
                     version_date = str(latest["x_release_date"])
     except Exception as e:
