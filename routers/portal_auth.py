@@ -5,7 +5,7 @@ import pyotp
 import qrcode
 import secrets
 from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Request, HTTPException, Response
+from fastapi import APIRouter, Request, HTTPException, Response, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
