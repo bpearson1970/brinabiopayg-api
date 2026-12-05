@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from services.odoo_client import odoo
 from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS
 from services.mailer import send_email_with_attachments, render_email_template
-from utils.doc_helpers import get_html_branding_context
+from utils.doc_helpers import get_html_branding_context, get_email_branding_attachments # (adjust import path)
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 
@@ -128,12 +128,12 @@ async def request_magic_link(request: Request):
     user = users[0]
     print(f"[AUTH REQUEST-LINK] Found user: {user.get('x_name')} ({user.get('x_email_address')})", flush=True)
 
-    # 2. Generate secure token & expiry
+    # 4. Generate secure token & expiry
     token = secrets.token_urlsafe(32)
     expiry = datetime.now(timezone.utc) + timedelta(hours=PORTAL_TOKEN_EXPIRY_HOURS)
     expiry_str = expiry.strftime("%Y-%m-%d %H:%M:%S")
 
-    # 3. Write token and expiry to Odoo user record
+    # 5. Write token and expiry to Odoo user record
     odoo.execute_kw(
         PORTAL_USER_MODEL,
         "write",
@@ -146,9 +146,10 @@ async def request_magic_link(request: Request):
         ],
     )
 
-    # 4. NOW 'token' exists, so we build the URL and send the email HERE:
+    # 6. NOW 'token' exists, so we build the URL and send the email HERE:
     login_url = f"https://brinabiopayg-api-dev.onrender.com/portal/auth/verify?token={token}"
     user_name = user.get("x_name") or "Unknown"
+    branding_context = get_html_branding_context()
     
     # Render clean HTML from the template file
     templates = Jinja2Templates(directory="templates")
@@ -158,7 +159,7 @@ async def request_magic_link(request: Request):
         email_address=target_email,
         login_url=login_url,
         expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS,
-        **get_html_branding_context(),
+        **branding_context  # <--- UNPACK HERE! Gives {{ header_logo }} and {{ footer_logo }} to Jinja
     )
     
     # Dispatch via MS Graph
@@ -166,9 +167,9 @@ async def request_magic_link(request: Request):
         to_email=user["x_email_address"],
         subject="Your Brina Bio Portal Login Link",
         html_content=email_html,
+        attachments=branding_attachments,  # <--- PASS ATTACHMENTS HERE
         sender_name="PAYG Administrator",
-        sender_email="noreply-payg-admin@brinamedical.com",
-        **get_html_branding_context()
+        sender_email="noreply-payg-admin@brinamedical.com"
     )
 
     print(f"[GRAPH SEND RESULT] {mail_result}", flush=True)
