@@ -161,6 +161,9 @@ async def request_magic_link(request: Request):
         expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS,
         **branding_context  # <--- UNPACK HERE! Gives {{ header_logo }} and {{ footer_logo }} to Jinja
     )
+
+   # Get the inline image attachments (CID: brinabio_logo, etc.)
+    branding_attachments = get_email_branding_attachments()
     
     # Dispatch via MS Graph
     mail_result = send_email_with_attachments(
