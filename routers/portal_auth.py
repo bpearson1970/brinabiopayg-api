@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from services.odoo_client import odoo
 from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS
 from services.mailer import send_email_with_attachments, render_email_template
+from utils.doc_helpers import get_html_branding_context
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 
@@ -157,7 +158,7 @@ async def request_magic_link(request: Request):
         email_address=target_email,
         login_url=login_url,
         expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS,
-        footer_logo=footer_logo_b64,  # base64 string for the footer
+        **get_html_branding_context(),
     )
     
     # Dispatch via MS Graph
