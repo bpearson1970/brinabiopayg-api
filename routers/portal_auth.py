@@ -491,3 +491,76 @@ def process_login(
     )
     return redirect
 
+
+############################################
+## DASHBOARD
+############################################
+
+@router.get("/dashboard", response_class=HTMLResponse)
+def show_dashboard(request: Request):
+    """
+    Renders the authenticated PAYG Portal Dashboard.
+    Validates session cookie; redirects to login if unauthenticated or expired.
+    """
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    if not token:
+        return RedirectResponse(url="/portal/auth/login", status_code=303)
+
+    # Verify user session in Odoo
+    users = odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "search_read",
+        [[("x_invite_token", "=", token), ("x_active", "=", True)]],
+        {
+            "fields": [
+                "id",
+                "x_name",
+                "x_email_address",
+                "x_user_type",
+                "x_last_login",
+                "x_invite_expires_at"
+            ],
+            "limit": 1
+        }
+    )
+
+    if not users:
+        return RedirectResponse(url="/portal/auth/login", status_code=303)
+
+    user = users[0]
+
+    # Validate token expiry
+    if user.get("x_invite_expires_at"):
+        try:
+            expiry = datetime.strptime(
+                user["x_invite_expires_at"], "%Y-%m-%d %H:%M:%S"
+            ).replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) > expiry:
+                return RedirectResponse(url="/portal/auth/login", status_code=303)
+        except Exception:
+            pass
+
+    # Format last login display
+    last_login_display = "Active now"
+    if user.get("x_last_login"):
+        try:
+            dt = datetime.strptime(user["x_last_login"], "%Y-%m-%d %H:%M:%S")
+            last_login_display = dt.strftime("%d %b %Y, %I:%M %p")
+        except Exception:
+            last_login_display = user["x_last_login"]
+
+    branding = get_html_branding_context()
+    template = templates.get_template("portal_dashboard.html")
+
+    html_content = template.render(
+        request=request,
+        page_title="PAYG Portal Dashboard",
+        user_name=user.get("x_name", "Portal User"),
+        last_login=last_login_display,
+        app_version="Version 1.0.0",
+        version_date="December 2026",
+        **branding
+    )
+    return HTMLResponse(content=html_content)
+
+
