@@ -165,7 +165,7 @@ async def request_magic_link(request: Request):
     # Dispatch via MS Graph
     mail_result = send_email_with_attachments(
         to_email=user["x_email_address"],
-        subject="Your Brina Bio Portal Login Link",
+        subject="Activate your BrinaBio PAYG Portal Account",
         html_content=email_html,
         attachments=branding_attachments,  # <--- PASS ATTACHMENTS HERE
         sender_name="PAYG Administrator",
