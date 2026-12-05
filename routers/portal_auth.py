@@ -17,6 +17,7 @@ from services.mailer import send_email_with_attachments, render_email_template
 from utils.doc_helpers import get_html_branding_context, get_email_branding_attachments # (adjust import path)
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
+templates = Jinja2Templates(directory="templates")
 
 # Update to "x_payg_portal_user" if that is the exact technical model name
 PORTAL_USER_MODEL = "x_payg_portal_users"
