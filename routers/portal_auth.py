@@ -161,16 +161,13 @@ async def request_magic_link(request: Request):
         expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS,
         **branding_context  # <--- UNPACK HERE! Gives {{ header_logo }} and {{ footer_logo }} to Jinja
     )
-
-   # Get the inline image attachments (CID: brinabio_logo, etc.)
-    branding_attachments = get_email_branding_attachments()
     
     # Dispatch via MS Graph
     mail_result = send_email_with_attachments(
         to_email=user["x_email_address"],
         subject="Activate your BrinaBio PAYG Portal Account",
         html_content=email_html,
-        attachments=branding_attachments,  # <--- PASS ATTACHMENTS HERE
+        attachments=None,  # <--- None required
         sender_name="PAYG Administrator",
         sender_email="noreply-payg-admin@brinamedical.com"
     )
