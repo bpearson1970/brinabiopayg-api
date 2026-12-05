@@ -156,7 +156,8 @@ async def request_magic_link(request: Request):
         user_name=user_name,
         email_address=target_email,
         login_url=login_url,
-        expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS
+        expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS,
+        footer_logo=footer_logo_b64,  # base64 string for the footer
     )
     
     # Dispatch via MS Graph
