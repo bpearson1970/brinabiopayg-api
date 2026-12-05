@@ -56,3 +56,12 @@ app.include_router(onboard_router)
 app.include_router(email_router)
 app.include_router(comm_router)
 app.include_router(portal_auth_router)
+
+# --------------------------------------------------
+# ROUTING CODE
+# --------------------------------------------------
+
+@app.get("/portal/dashboard", include_in_schema=False)
+def portal_dashboard_alias(request: Request):
+    from routers.portal_auth import show_dashboard
+    return show_dashboard(request)
