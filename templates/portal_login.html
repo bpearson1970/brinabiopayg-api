@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In - BrinaBio PAYG Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body {
+      background-color: #f4f6f9;
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px 16px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      max-width: 420px;
+      width: 100%;
+      padding: 36px 32px;
+      text-align: center;
+    }
+    .logo-container {
+      margin-bottom: 24px;
+    }
+    .logo-container img {
+      max-height: 48px;
+      width: auto;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+    p.subtitle {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 28px;
+    }
+    .error-box {
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      font-size: 13px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      text-align: left;
+    }
+    .form-group {
+      text-align: left;
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    input[type="email"], input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input[type="email"]:focus, input[type="text"]:focus {
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+    .totp-input {
+      letter-spacing: 6px;
+      font-size: 20px !important;
+      text-align: center;
+      font-weight: 600;
+    }
+    .btn-submit {
+      width: 100%;
+      background-color: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background-color 0.15s ease;
+    }
+    .btn-submit:hover {
+      background-color: #1e293b;
+    }
+    .footer-help {
+      margin-top: 24px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo-container">
+      {% if header_logo %}
+        <img src="{{ header_logo }}" alt="BrinaBio Logo">
+      {% else %}
+        <h2 style="color: #0f172a;">BrinaBio</h2>
+      {% endif %}
+    </div>
+
+    <h1>Sign In</h1>
+    <p class="subtitle">Enter your registered email and the 6-digit code from your authenticator app.</p>
+
+    {% if error %}
+      <div class="error-box">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/portal/auth/login">
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input 
+          type="email" 
+          id="email" 
+          name="email" 
+          required 
+          value="{{ email or '' }}" 
+          autocomplete="email"
+          placeholder="name@company.com"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="totp_code">6-Digit Authenticator Code</label>
+        <input 
+          type="text" 
+          id="totp_code" 
+          name="totp_code" 
+          required 
+          maxlength="6" 
+          pattern="[0-9]*"
+          inputmode="numeric"
+          autocomplete="one-time-code" 
+          class="totp-input"
+          placeholder="000000"
+        >
+      </div>
+
+      <button type="submit" class="btn-submit">Verify & Sign In</button>
+    </form>
+
+    <div class="footer-help">
+      Lost your authenticator device? Contact your portal administrator.
+    </div>
+  </div>
+</body>
+</html>
