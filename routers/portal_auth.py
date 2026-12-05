@@ -276,7 +276,7 @@ def verify_activation_link(request: Request, token: str):
 
     # If 2FA is already active, direct user to regular login
     if user.get("x_totp_enabled"):
-        return RedirectResponse(url="/portal/login", status_code=303)
+        return RedirectResponse(url="/portal/auth/login", status_code=303)
 
     # Generate or reuse TOTP secret
     secret = user.get("x_totp_secret")
