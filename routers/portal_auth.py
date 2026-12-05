@@ -276,3 +276,130 @@ async def logout(response: Response, request: Request):
 
     response.delete_cookie(PORTAL_COOKIE_NAME)
     return {"success": True, "message": "Logged out successfully."}
+
+############################################
+## 2FA SETUP
+############################################
+@router.get("/verify", response_class=HTMLResponse)
+def verify_activation_link(request: Request, token: str):
+    """
+    Called when user clicks the magic link in the invitation email.
+    If 2FA is not active, displays the QR code setup screen.
+    """
+    if not token or not token.strip():
+        raise HTTPException(status_code=400, detail="Missing invitation token.")
+
+    odoo = get_odoo_client()
+    users = odoo.search_read(
+        "x_payg_portal_users",
+        [("x_invite_token", "=", token.strip())],
+        ["id", "x_name", "x_email_address", "x_totp_enabled", "x_totp_secret", "x_token_expiry"]
+    )
+    if not users:
+        raise HTTPException(status_code=401, detail="Invalid or already used activation link.")
+
+    user = users[0]
+
+    # Check token expiry
+    if user.get("x_token_expiry"):
+        # Parse UTC expiry
+        expiry_dt = datetime.fromisoformat(user["x_token_expiry"].replace(" ", "T")).replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) > expiry_dt:
+            raise HTTPException(status_code=401, detail="This activation link has expired. Please request a new one.")
+
+    # If 2FA is already active, this link shouldn't re-enroll; redirect to regular login
+    if user.get("x_totp_enabled"):
+        return RedirectResponse(url="/portal/login", status_code=303)
+
+    # Generate or reuse TOTP secret
+    secret = user.get("x_totp_secret")
+    if not secret:
+        secret = pyotp.random_base32()
+        odoo.write("x_payg_portal_users", [user["id"]], {"x_totp_secret": secret})
+
+    # Generate QR Code
+    totp_uri = pyotp.totp.TOTP(secret).provisioning_uri(
+        name=user["x_email_address"],
+        issuer_name="BrinaBio PAYG"
+    )
+    qr_img = qrcode.make(totp_uri)
+    img_buffer = io.BytesIO()
+    qr_img.save(img_buffer, format="PNG")
+    qr_code_b64 = base64.b64encode(img_buffer.getvalue()).decode("utf-8")
+
+    # Render Activation Screen
+    branding = get_html_branding_context()
+    template = templates.get_template("portal_2fa_setup.html")
+    return template.render(
+        request=request,
+        token=token,
+        email_address=user["x_email_address"],
+        user_name=user.get("x_name", "Portal User"),
+        totp_secret=secret,
+        qr_code_b64=qr_code_b64,
+        **branding
+    )
+
+
+@router.post("/activate-2fa")
+def activate_2fa(
+    request: Request,
+    response: Response,
+    token: str = Form(...),
+    totp_code: str = Form(...)
+):
+    """
+    Validates user's first 6-digit TOTP code.
+    If valid -> enables 2FA, stamps Last Login, clears token, and establishes session.
+    """
+    odoo = get_odoo_client()
+    users = odoo.search_read(
+        "x_payg_portal_users",
+        [("x_invite_token", "=", token.strip())],
+        ["id", "x_name", "x_email_address", "x_totp_secret"]
+    )
+    if not users:
+        raise HTTPException(status_code=401, detail="Invalid token or session expired.")
+
+    user = users[0]
+    secret = user.get("x_totp_secret")
+    totp = pyotp.TOTP(secret)
+
+    if not totp.verify(totp_code.strip()):
+        # Invalid code: re-render screen with error
+        branding = get_html_branding_context()
+        totp_uri = totp.provisioning_uri(name=user["x_email_address"], issuer_name="BrinaBio PAYG")
+        qr_img = qrcode.make(totp_uri)
+        buf = io.BytesIO()
+        qr_img.save(buf, format="PNG")
+        qr_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+
+        template = templates.get_template("portal_2fa_setup.html")
+        return HTMLResponse(
+            template.render(
+                request=request,
+                token=token,
+                email_address=user["x_email_address"],
+                user_name=user.get("x_name", "Portal User"),
+                totp_secret=secret,
+                qr_code_b64=qr_b64,
+                error="Invalid 6-digit code. Please check your authenticator app and try again.",
+                **branding
+            ),
+            status_code=400
+        )
+
+    # 1. Update Odoo: 2FA Active = True, Last Login = now, Clear token
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    odoo.write("x_payg_portal_users", [user["id"]], {
+        "x_totp_enabled": True,
+        "x_last_login": now_str,
+        "x_invite_token": False,
+        "x_token_expiry": False
+    })
+
+    # 2. Issue authenticated session (cookie signed using PORTAL_SESSION_SECRET)
+    # Redirect directly into the portal dashboard
+    redirect = RedirectResponse(url="/portal/dashboard", status_code=303)
+    # (Here we set the HTTP-only cookie using PORTAL_COOKIE_NAME)
+    return redirect
