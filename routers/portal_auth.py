@@ -392,3 +392,102 @@ def activate_2fa(
         secure=True,
     )
     return redirect
+
+############################################
+## PORTAL LOGIN
+############################################
+
+@router.get("/login", response_class=HTMLResponse)
+def show_login_page(request: Request, error: str = None):
+    """
+    Renders the standard login page for users with 2FA activated.
+    """
+    branding = get_html_branding_context()
+    template = templates.get_template("portal_login.html")
+    return template.render(request=request, error=error, **branding)
+
+
+@router.post("/login")
+def process_login(
+    request: Request,
+    email: str = Form(...),
+    totp_code: str = Form(...)
+):
+    """
+    Standard login verification:
+    Validates user email and TOTP code against Odoo credentials.
+    """
+    clean_email = email.strip().lower()
+    clean_code = totp_code.strip()
+
+    # Look up user in Odoo
+    users = odoo.search_read(
+        PORTAL_USER_MODEL,
+        [("x_email_address", "=", clean_email), ("x_active", "=", True)],
+        ["id", "x_name", "x_email_address", "x_totp_enabled", "x_totp_secret"]
+    )
+
+    branding = get_html_branding_context()
+    template = templates.get_template("portal_login.html")
+
+    if not users:
+        return HTMLResponse(
+            template.render(
+                request=request,
+                email=clean_email,
+                error="Invalid email address or account inactive.",
+                **branding
+            ),
+            status_code=400
+        )
+
+    user = users[0]
+
+    # Verify user has completed 2FA enrollment
+    if not user.get("x_totp_enabled") or not user.get("x_totp_secret"):
+        return HTMLResponse(
+            template.render(
+                request=request,
+                email=clean_email,
+                error="Account has not been activated. Please use the activation link sent by your administrator.",
+                **branding
+            ),
+            status_code=400
+        )
+
+    # Validate TOTP Code
+    totp = pyotp.TOTP(user["x_totp_secret"])
+    if not totp.verify(clean_code):
+        return HTMLResponse(
+            template.render(
+                request=request,
+                email=clean_email,
+                error="Invalid 6-digit code. Please check your authenticator app and try again.",
+                **branding
+            ),
+            status_code=400
+        )
+
+    # Issue session token and stamp login time
+    session_token = secrets.token_urlsafe(32)
+    session_expiry = datetime.now(timezone.utc) + timedelta(hours=PORTAL_TOKEN_EXPIRY_HOURS)
+    session_expiry_str = session_expiry.strftime("%Y-%m-%d %H:%M:%S")
+    now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+    odoo.write(PORTAL_USER_MODEL, user["id"], {
+        "x_last_login": now_str,
+        "x_invite_token": session_token,
+        "x_invite_expires_at": session_expiry_str
+    })
+
+    redirect = RedirectResponse(url="/portal/dashboard", status_code=303)
+    redirect.set_cookie(
+        key=PORTAL_COOKIE_NAME,
+        value=session_token,
+        max_age=PORTAL_TOKEN_EXPIRY_HOURS * 3600,
+        httponly=True,
+        samesite="lax",
+        secure=True,
+    )
+    return redirect
+
