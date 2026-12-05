@@ -154,7 +154,7 @@ async def request_magic_link(request: Request):
     template = templates.get_template("magic_link_email.html")
     email_html = template.render(
         user_name=user_name,
-        email_address=target_email
+        email_address=target_email,
         login_url=login_url,
         expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS
     )
