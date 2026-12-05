@@ -1,6 +1,7 @@
 # routers/portal_auth.py
 
 import io
+import base64
 import pyotp
 import qrcode
 import secrets
