@@ -1,167 +1,233 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In - BrinaBio PAYG Portal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>PAYG Portal Sign-in | BrinaBio</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    * { box-sizing: border-box; }
     body {
-      background-color: #f4f6f9;
+      margin: 0;
+      padding: 40px 16px;
+      background-color: #fdf2f4;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
       color: #1e293b;
-      min-height: 100vh;
       display: flex;
-      flex-direction: column;
       justify-content: center;
       align-items: center;
-      padding: 24px 16px;
+      min-height: 100vh;
     }
-    .card {
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+    .header-card {
+      display: flex;
+      align-items: center;
+      padding: 20px 28px;
+      margin-bottom: 16px;
       background: #ffffff;
       border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-      max-width: 420px;
-      width: 100%;
-      padding: 36px 32px;
-      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     }
-    .logo-container {
-      margin-bottom: 24px;
-    }
-    .logo-container img {
-      max-height: 48px;
+    .header-logo {
+      height: 50px;
       width: auto;
     }
-    h1 {
-      font-size: 22px;
+    .header-divider {
+      width: 1px;
+      height: 32px;
+      background: #e2e8f0;
+      margin: 0 20px;
+    }
+    .header-title {
+      font-size: 26px;
       font-weight: 700;
-      color: #0f172a;
-      margin-bottom: 8px;
+      color: #002b80;
+      margin: 0;
     }
-    p.subtitle {
+    .card {
+      background: #f0f7ff;
+      border: 1px solid #d4e8fc;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      padding: 32px;
+      margin-bottom: 16px;
+    }
+    .form-desc {
       font-size: 14px;
-      color: #64748b;
-      margin-bottom: 28px;
-    }
-    .error-box {
-      background-color: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #b91c1c;
-      font-size: 13px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      margin-bottom: 20px;
-      text-align: left;
+      line-height: 1.5;
+      color: #334155;
+      margin: 0 0 20px 0;
+      text-align: center;
     }
     .form-group {
-      text-align: left;
       margin-bottom: 18px;
     }
     label {
       display: block;
       font-size: 13px;
       font-weight: 600;
-      color: #334155;
       margin-bottom: 6px;
+      color: #002b80;
     }
-    input[type="email"], input[type="text"] {
+    input[type="email"] {
       width: 100%;
-      padding: 12px 14px;
+      height: 46px;
+      padding: 10px 14px;
       font-size: 15px;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
+      background-color: #ffffff;
       outline: none;
-      transition: border-color 0.15s ease;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    input[type="email"]:focus, input[type="text"]:focus {
-      border-color: #0284c7;
-      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    input[type="email"]:focus {
+      border-color: #002b80;
+      box-shadow: 0 0 0 3px rgba(0, 43, 128, 0.1);
     }
-    .totp-input {
-      letter-spacing: 6px;
-      font-size: 20px !important;
-      text-align: center;
-      font-weight: 600;
-    }
-    .btn-submit {
+    input.totp-input {
       width: 100%;
-      background-color: #0f172a;
-      color: #ffffff;
-      border: none;
-      padding: 13px;
-      font-size: 15px;
+      height: 50px;
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: 6px;
       font-weight: 600;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background-color: #ffffff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input.totp-input:focus {
+      border-color: #002b80;
+      box-shadow: 0 0 0 3px rgba(0, 43, 128, 0.1);
+    }
+    .submit-btn {
+      width: 100%;
+      height: 48px;
+      background-color: #002b80;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
       border-radius: 8px;
       cursor: pointer;
-      margin-top: 8px;
-      transition: background-color 0.15s ease;
+      margin-top: 10px;
+      transition: background-color 0.2s;
     }
-    .btn-submit:hover {
-      background-color: #1e293b;
+    .submit-btn:hover {
+      background-color: #001f5c;
     }
-    .footer-help {
-      margin-top: 24px;
+    .error-msg {
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+    .help-card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      padding: 18px 24px;
+      text-align: center;
+      font-size: 13px;
+      color: #64748b;
+      margin-bottom: 20px;
+    }
+    .grey-divider {
+      width: 100%;
+      height: 1px;
+      background-color: #e2e8f0;
+      margin-bottom: 16px;
+    }
+    .footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
       font-size: 12px;
       color: #94a3b8;
+    }
+    .footer img {
+      height: 18px;
+      width: auto;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="logo-container">
-      {% if header_logo %}
-        <img src="{{ header_logo }}" alt="BrinaBio Logo">
-      {% else %}
-        <h2 style="color: #0f172a;">BrinaBio</h2>
+  <div class="container">
+
+    <!-- Top Header -->
+    <div class="header-card">
+      <img src="data:image/png;base64,{{ header_logo }}" class="header-logo" alt="BrinaBio PAYG">
+      <div class="header-divider"></div>
+      <h1 class="header-title">PAYG Portal Sign-in</h1>
+    </div>
+
+    <!-- Main Login Card (Light Blue) -->
+    <div class="card">
+      {% if error %}
+        <div class="error-msg">{{ error }}</div>
       {% endif %}
+
+      <p class="form-desc">
+        Enter your registered email and the 6-digit code from your authenticator app.
+      </p>
+
+      <form action="/portal/auth/login" method="POST">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input 
+            type="email" 
+            id="email" 
+            name="email" 
+            value="{{ email or '' }}" 
+            placeholder="name@company.com" 
+            autocomplete="email" 
+            required 
+            autofocus
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="totp_code">6-Digit Authenticator Code</label>
+          <input 
+            type="text" 
+            id="totp_code" 
+            name="totp_code" 
+            class="totp-input" 
+            maxlength="6" 
+            pattern="[0-9]{6}" 
+            inputmode="numeric" 
+            placeholder="000000" 
+            autocomplete="one-time-code" 
+            required
+          >
+        </div>
+
+        <button type="submit" class="submit-btn">Verify & Sign In</button>
+      </form>
     </div>
 
-    <h1>Sign In</h1>
-    <p class="subtitle">Enter your registered email and the 6-digit code from your authenticator app.</p>
-
-    {% if error %}
-      <div class="error-box">{{ error }}</div>
-    {% endif %}
-
-    <form method="POST" action="/portal/auth/login">
-      <div class="form-group">
-        <label for="email">Email Address</label>
-        <input 
-          type="email" 
-          id="email" 
-          name="email" 
-          required 
-          value="{{ email or '' }}" 
-          autocomplete="email"
-          placeholder="name@company.com"
-        >
-      </div>
-
-      <div class="form-group">
-        <label for="totp_code">6-Digit Authenticator Code</label>
-        <input 
-          type="text" 
-          id="totp_code" 
-          name="totp_code" 
-          required 
-          maxlength="6" 
-          pattern="[0-9]*"
-          inputmode="numeric"
-          autocomplete="one-time-code" 
-          class="totp-input"
-          placeholder="000000"
-        >
-      </div>
-
-      <button type="submit" class="btn-submit">Verify & Sign In</button>
-    </form>
-
-    <div class="footer-help">
-      Lost your authenticator device? Contact your portal administrator.
+    <!-- Help Card (White) -->
+    <div class="help-card">
+      Lost access to your authenticator device? Contact the PAYG Administrator to reset 2FA.
     </div>
+
+    <!-- Grey Line -->
+    <div class="grey-divider"></div>
+
+    <!-- Powered By Footer -->
+    <div class="footer">
+      <span>powered by</span>
+      <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical">
+    </div>
+
   </div>
 </body>
 </html>
