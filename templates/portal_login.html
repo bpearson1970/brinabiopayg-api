@@ -149,10 +149,10 @@
       display: block;
     }
     .grey-divider {
-      width: 100%;
+      width: 80%;
       height: 1px;
       background-color: #e2e8f0;
-      margin-bottom: 16px;
+      margin: 16px auto 14px auto;
     }
     .footer {
       display: flex;
@@ -219,21 +219,19 @@
       </form>
     </div>
 
-    <!-- Help Card (White) -->
+    <!-- Help Card with Integrated Divider & Footer -->
     <div class="help-card">
       <span class="help-line-1">Lost access to your authenticator device?</span>
       <span class="help-line-2">Contact the PAYG Administrator to reset 2FA.</span>
+
+      <div class="grey-divider"></div>
+
+      <div class="footer">
+        <span>powered by</span>
+        <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical">
+      </div>
     </div>
-
-    <!-- Grey Line -->
-    <div class="grey-divider"></div>
-
-    <!-- Powered By Footer -->
-    <div class="footer">
-      <span>powered by</span>
-      <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical">
-    </div>
-
+    
   </div>
 </body>
 </html>
