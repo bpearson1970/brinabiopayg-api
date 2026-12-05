@@ -157,7 +157,7 @@ async def request_magic_link(request: Request):
     email_html = template.render(
         user_name=user_name,
         email_address=target_email,
-        login_url=login_url,
+        magic_link=login_url,
         expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS,
         **branding_context  # <--- UNPACK HERE! Gives {{ header_logo }} and {{ footer_logo }} to Jinja
     )
