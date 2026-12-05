@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="/static/images/BrinaBioPAYG(vertical).png">
   <title>{{ page_title or "PAYG Portal Dashboard" }} | BrinaBio</title>
   <style>
@@ -217,10 +220,12 @@
         </div>
       </div>
 
-      <!-- User Name & Last Login -->
+      <!-- User Name & Local Last Login -->
       <div class="user-info">
         <div class="user-name">{{ user_name or "Portal User" }}</div>
-        <div class="last-login">Last login: {{ last_login or "Active session" }}</div>
+        <div class="last-login">
+          Last login: <span id="lastLoginDisplay" data-utc="{{ last_login_iso }}">Active now</span>
+        </div>
       </div>
     </div>
   </header>
@@ -230,13 +235,13 @@
 
     <!-- 2. MIDDLE WORKSPACE SECTION (MIN 500PX) -->
     <main class="workspace-section">
-      <!-- Leave blank for now for widgets/tables -->
+      <!-- Workspace content will go here -->
     </main>
 
     <!-- 3. BOTTOM FOOTER CARD -->
     <footer class="footer-card">
       <div class="footer-version">
-        {{ app_version or "Version 1.0.0" }} | {{ version_date or "December 2026" }}
+        {{ app_version }} | {{ version_date }}
       </div>
       <div class="footer-powered">
         <span>powered by</span>
@@ -247,7 +252,7 @@
   </div>
 
   <script>
-    // Dropdown toggle and click-outside handler
+    // 1. Dropdown toggle
     const toggleBtn = document.getElementById('menuToggle');
     const menu = document.getElementById('dropdownMenu');
 
@@ -259,6 +264,35 @@
     document.addEventListener('click', (e) => {
       if (!menu.contains(e.target) && e.target !== toggleBtn) {
         menu.classList.remove('show');
+      }
+    });
+
+    // 2. Convert UTC last-login to the user's computer/phone local time
+    const loginElem = document.getElementById('lastLoginDisplay');
+    const utcDateStr = loginElem ? loginElem.getAttribute('data-utc') : null;
+    if (utcDateStr) {
+      try {
+        const localDate = new Date(utcDateStr);
+        if (!isNaN(localDate.getTime())) {
+          loginElem.textContent = localDate.toLocaleString(undefined, {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+          });
+        }
+      } catch (e) {
+        console.error("Error formatting local time:", e);
+      }
+    }
+
+    // 3. Prevent Back-Button exposure (Back-Forward Cache invalidation)
+    window.addEventListener('pageshow', (event) => {
+      // If page was restored from browser back-forward cache, force reload from server
+      if (event.persisted) {
+        window.location.reload();
       }
     });
   </script>
