@@ -166,9 +166,9 @@ async def request_magic_link(request: Request):
         to_email=user["x_email_address"],
         subject="Your Brina Bio Portal Login Link",
         html_content=email_html,
-        attachments=attachments,  # contains the inline "brinabio_logo"
         sender_name="PAYG Administrator",
-        sender_email="noreply-payg-admin@brinamedical.com"
+        sender_email="noreply-payg-admin@brinamedical.com",
+        **get_html_branding_context()
     )
 
     print(f"[GRAPH SEND RESULT] {mail_result}", flush=True)
