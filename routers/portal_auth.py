@@ -6,21 +6,28 @@ import pyotp
 import qrcode
 import secrets
 from datetime import datetime, timezone, timedelta
+
 from fastapi import APIRouter, Request, HTTPException, Response, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from services.odoo_client import odoo
-from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS, PORTAL_SESSION_SECRET, API_BASE_URL, PORTAL_TOTP_ISSUER
-from services.mailer import send_email_with_attachments, render_email_template
-from utils.doc_helpers import get_html_branding_context, get_email_branding_attachments # (adjust import path)
+from core.config import (
+    PORTAL_COOKIE_NAME,
+    PORTAL_TOKEN_EXPIRY_HOURS,
+    PORTAL_SESSION_SECRET,
+    API_BASE_URL,
+    PORTAL_TOTP_ISSUER,
+)
+from services.mailer import send_email_with_attachments
+from utils.doc_helpers import get_html_branding_context
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory="templates")
 
-# Update to "x_payg_portal_user" if that is the exact technical model name
 PORTAL_USER_MODEL = "x_payg_portal_users"
+
 
 class RequestLinkPayload(BaseModel):
     email: str
@@ -87,34 +94,32 @@ async def request_magic_link(request: Request):
     Finds the Portal User by email or Odoo record ID,
     generates token & expiry, saves to Odoo, and dispatches link.
     """
-    # 1. Print incoming request details for Render logs
     try:
         body = await request.json()
     except Exception:
         body = {}
 
-    print("\n" + "="*50, flush=True)
-    print(f"[AUTH REQUEST-LINK] Received call from: {request.client.host if request.client else 'unknown'}", flush=True)
+    print("\n" + "=" * 50, flush=True)
+    print(
+        f"[AUTH REQUEST-LINK] Received call from: {request.client.host if request.client else 'unknown'}",
+        flush=True,
+    )
     print(f"[AUTH REQUEST-LINK] Payload: {body}", flush=True)
-    print("="*50 + "\n", flush=True)
+    print("=" * 50 + "\n", flush=True)
 
-    # 2. Extract email or Odoo ID flexibly
     target_email = (
-        body.get("email") 
-        or body.get("x_email_address") 
-        or ""
+        body.get("email") or body.get("x_email_address") or ""
     ).strip().lower()
 
     record_id = body.get("id") or body.get("_id")
 
-    # 3. Find user in Odoo
     domain = [("x_active", "=", True)]
     if record_id:
         domain.append(("id", "=", int(record_id)))
     elif target_email and "@" in target_email:
         domain.append(("x_email_address", "=", target_email))
     else:
-        print("[AUTH REQUEST-LINK] ERROR: No valid email or ID provided in payload.", flush=True)
+        print("[AUTH REQUEST-LINK] ERROR: No valid email or ID provided.", flush=True)
         raise HTTPException(status_code=400, detail="Missing valid email or record ID.")
 
     users = odoo.execute_kw(
@@ -132,14 +137,16 @@ async def request_magic_link(request: Request):
         }
 
     user = users[0]
-    print(f"[AUTH REQUEST-LINK] Found user: {user.get('x_name')} ({user.get('x_email_address')})", flush=True)
+    print(
+        f"[AUTH REQUEST-LINK] Found user: {user.get('x_name')} ({user.get('x_email_address')})",
+        flush=True,
+    )
 
-    # 4. Generate secure token & expiry
+    # Generate secure token & expiry
     token = secrets.token_urlsafe(32)
     expiry = datetime.now(timezone.utc) + timedelta(hours=PORTAL_TOKEN_EXPIRY_HOURS)
     expiry_str = expiry.strftime("%Y-%m-%d %H:%M:%S")
 
-    # 5. Write token and expiry to Odoo user record
     odoo.execute_kw(
         PORTAL_USER_MODEL,
         "write",
@@ -152,39 +159,37 @@ async def request_magic_link(request: Request):
         ],
     )
 
-    # 6. NOW 'token' exists, so we build the URL and send the email HERE:
-    login_url = f"https://brinabiopayg-api-dev.onrender.com/portal/auth/verify?token={token}"
+    # Build activation link using dynamic API_BASE_URL
+    base_url = API_BASE_URL.rstrip("/")
+    login_url = f"{base_url}/portal/auth/verify?token={token}"
     user_name = user.get("x_name") or "Unknown"
     branding_context = get_html_branding_context()
-    
-    # Render clean HTML from the template file
-    templates = Jinja2Templates(directory="templates")
+
     template = templates.get_template("magic_link_email.html")
     email_html = template.render(
         user_name=user_name,
-        email_address=target_email,
+        email_address=user["x_email_address"],
         magic_link=login_url,
         expiry_hours=PORTAL_TOKEN_EXPIRY_HOURS,
-        **branding_context  # <--- UNPACK HERE! Gives {{ header_logo }} and {{ footer_logo }} to Jinja
+        **branding_context,
     )
-    
-    # Dispatch via MS Graph
+
     mail_result = send_email_with_attachments(
         to_email=user["x_email_address"],
         subject="Activate your BrinaBio PAYG Portal Account",
         html_content=email_html,
-        attachments=None,  # <--- None required
+        attachments=None,
         sender_name="PAYG Administrator",
-        sender_email="noreply-payg-admin@brinamedical.com"
+        sender_email="noreply-payg-admin@brinamedical.com",
     )
 
     print(f"[GRAPH SEND RESULT] {mail_result}", flush=True)
-    
-    # Note: Email dispatch using your template will hook in here next
+
     return {
         "success": True,
         "message": "If this email is registered, a secure login link has been dispatched.",
     }
+
 
 @router.post("/logout")
 async def logout(response: Response, request: Request):
@@ -211,7 +216,7 @@ async def logout(response: Response, request: Request):
 
 
 ############################################
-## 2FA SETUP
+## 2FA SETUP & ACTIVATION
 ############################################
 
 @router.get("/verify", response_class=HTMLResponse)
@@ -224,23 +229,41 @@ def verify_activation_link(request: Request, token: str):
         raise HTTPException(status_code=400, detail="Missing invitation token.")
 
     users = odoo.search_read(
-        "x_payg_portal_users",
+        PORTAL_USER_MODEL,
         [("x_invite_token", "=", token.strip())],
-        ["id", "x_name", "x_email_address", "x_totp_enabled", "x_totp_secret", "x_invite_expires_at"]
+        [
+            "id",
+            "x_name",
+            "x_email_address",
+            "x_totp_enabled",
+            "x_totp_secret",
+            "x_invite_expires_at",
+        ],
     )
     if not users:
-        raise HTTPException(status_code=401, detail="Invalid or already used activation link.")
+        raise HTTPException(
+            status_code=401, detail="Invalid or already used activation link."
+        )
 
     user = users[0]
 
-    # Check token expiry
+    # Validate token expiry
     if user.get("x_invite_expires_at"):
-        # Parse UTC expiry
-        expiry_dt = datetime.fromisoformat(user["x_invite_expires_at"].replace(" ", "T")).replace(tzinfo=timezone.utc)
-        if datetime.now(timezone.utc) > expiry_dt:
-            raise HTTPException(status_code=401, detail="This activation link has expired. Please request a new one.")
+        try:
+            expiry_dt = datetime.fromisoformat(
+                user["x_invite_expires_at"].replace(" ", "T")
+            ).replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) > expiry_dt:
+                raise HTTPException(
+                    status_code=401,
+                    detail="This activation link has expired. Please request a new one.",
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            pass
 
-    # If 2FA is already active, this link shouldn't re-enroll; redirect to regular login
+    # If 2FA is already active, direct user to regular login
     if user.get("x_totp_enabled"):
         return RedirectResponse(url="/portal/login", status_code=303)
 
@@ -248,12 +271,12 @@ def verify_activation_link(request: Request, token: str):
     secret = user.get("x_totp_secret")
     if not secret:
         secret = pyotp.random_base32()
-        odoo.write("x_payg_portal_users", user["id"], {"x_totp_secret": secret})
+        odoo.write(PORTAL_USER_MODEL, user["id"], {"x_totp_secret": secret})
 
     # Generate QR Code
     totp_uri = pyotp.totp.TOTP(secret).provisioning_uri(
         name=user["x_email_address"],
-        issuer_name=PORTAL_TOTP_ISSUER
+        issuer_name=PORTAL_TOTP_ISSUER,
     )
     qr_img = qrcode.make(totp_uri)
     img_buffer = io.BytesIO()
@@ -263,43 +286,51 @@ def verify_activation_link(request: Request, token: str):
     # Render Activation Screen
     branding = get_html_branding_context()
     template = templates.get_template("portal_2fa_setup.html")
-    return template.render(
+    html_content = template.render(
         request=request,
         token=token,
         email_address=user["x_email_address"],
         user_name=user.get("x_name", "Portal User"),
         totp_secret=secret,
         qr_code_b64=qr_code_b64,
-        **branding
+        **branding,
     )
+    return HTMLResponse(content=html_content)
+
 
 @router.post("/activate-2fa")
 def activate_2fa(
     request: Request,
     response: Response,
     token: str = Form(...),
-    totp_code: str = Form(...)
+    totp_code: str = Form(...),
 ):
     """
     Validates user's first 6-digit TOTP code.
-    If valid -> enables 2FA, stamps Last Login, clears token, and establishes session.
+    If valid:
+      1. Enables 2FA and records login time.
+      2. Rotates the invite token to a secure session token.
+      3. Sets the secure session cookie and redirects to the dashboard.
     """
     users = odoo.search_read(
-        "x_payg_portal_users",
+        PORTAL_USER_MODEL,
         [("x_invite_token", "=", token.strip())],
-        ["id", "x_name", "x_email_address", "x_totp_secret"]
+        ["id", "x_name", "x_email_address", "x_totp_secret"],
     )
     if not users:
-        raise HTTPException(status_code=401, detail="Invalid token or session expired.")
+        raise HTTPException(
+            status_code=401, detail="Invalid token or activation session expired."
+        )
 
     user = users[0]
-    secret = user.get("x_totp_secret")
+    secret = user.get("x_totp_secret") or ""
     totp = pyotp.TOTP(secret)
 
     if not totp.verify(totp_code.strip()):
-        # Invalid code: re-render screen with error
         branding = get_html_branding_context()
-        totp_uri = totp.provisioning_uri(name=user["x_email_address"], issuer_name="BrinaBio PAYG")
+        totp_uri = totp.provisioning_uri(
+            name=user["x_email_address"], issuer_name=PORTAL_TOTP_ISSUER
+        )
         qr_img = qrcode.make(totp_uri)
         buf = io.BytesIO()
         qr_img.save(buf, format="PNG")
@@ -315,22 +346,38 @@ def activate_2fa(
                 totp_secret=secret,
                 qr_code_b64=qr_b64,
                 error="Invalid 6-digit code. Please check your authenticator app and try again.",
-                **branding
+                **branding,
             ),
-            status_code=400
+            status_code=400,
         )
 
-    # 1. Update Odoo: 2FA Active = True, Last Login = now, Clear token
+    # 1. Generate a new session token so the invite link cannot be reused
+    session_token = secrets.token_urlsafe(32)
+    session_expiry = datetime.now(timezone.utc) + timedelta(
+        hours=PORTAL_TOKEN_EXPIRY_HOURS
+    )
+    session_expiry_str = session_expiry.strftime("%Y-%m-%d %H:%M:%S")
     now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    odoo.write("x_payg_portal_users", user["id"], {
-        "x_totp_enabled": True,
-        "x_last_login": now_str,
-        "x_invite_token": False,
-        "x_invite_expires_at": False
-    })
 
-    # 2. Issue authenticated session (cookie signed using PORTAL_SESSION_SECRET)
-    # Redirect directly into the portal dashboard
+    odoo.write(
+        PORTAL_USER_MODEL,
+        user["id"],
+        {
+            "x_totp_enabled": True,
+            "x_last_login": now_str,
+            "x_invite_token": session_token,
+            "x_invite_expires_at": session_expiry_str,
+        },
+    )
+
+    # 2. Set the HTTP-only cookie and redirect to the dashboard
     redirect = RedirectResponse(url="/portal/dashboard", status_code=303)
-    # (Here we set the HTTP-only cookie using PORTAL_COOKIE_NAME)
+    redirect.set_cookie(
+        key=PORTAL_COOKIE_NAME,
+        value=session_token,
+        max_age=PORTAL_TOKEN_EXPIRY_HOURS * 3600,
+        httponly=True,
+        samesite="lax",
+        secure=True,
+    )
     return redirect
