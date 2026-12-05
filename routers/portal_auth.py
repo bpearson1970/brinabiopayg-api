@@ -27,7 +27,7 @@ router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory="templates")
 
 PORTAL_USER_MODEL = "x_payg_portal_users"
-
+VERSION_MODEL = "x_payg_version"
 
 class RequestLinkPayload(BaseModel):
     email: str
@@ -200,30 +200,6 @@ async def request_magic_link(request: Request):
         "success": True,
         "message": "If this email is registered, a secure login link has been dispatched.",
     }
-
-
-@router.post("/logout")
-async def logout(response: Response, request: Request):
-    """
-    Clears session cookie and invalidates user token in Odoo.
-    """
-    token = request.cookies.get(PORTAL_COOKIE_NAME)
-    if token:
-        users = odoo.execute_kw(
-            PORTAL_USER_MODEL,
-            "search_read",
-            [[("x_invite_token", "=", token)]],
-            {"fields": ["id"], "limit": 1},
-        )
-        if users:
-            odoo.execute_kw(
-                PORTAL_USER_MODEL,
-                "write",
-                [[users[0]["id"]], {"x_invite_token": False}],
-            )
-
-    response.delete_cookie(PORTAL_COOKIE_NAME)
-    return {"success": True, "message": "Logged out successfully."}
 
 
 ############################################
@@ -499,14 +475,16 @@ def process_login(
 @router.get("/dashboard", response_class=HTMLResponse)
 def show_dashboard(request: Request):
     """
-    Renders the authenticated PAYG Portal Dashboard.
-    Validates session cookie; redirects to login if unauthenticated or expired.
+    Renders the authenticated PAYG Portal Dashboard with:
+    - Token authentication verification
+    - Anti-caching headers (prevents browser 'Back' button exposure)
+    - Dynamic version info from Odoo (x_payg_version)
     """
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     if not token:
         return RedirectResponse(url="/portal/auth/login", status_code=303)
 
-    # Verify user session in Odoo
+    # 1. Verify user session in Odoo
     users = odoo.execute_kw(
         PORTAL_USER_MODEL,
         "search_read",
@@ -540,14 +518,42 @@ def show_dashboard(request: Request):
         except Exception:
             pass
 
-    # Format last login display
-    last_login_display = "Active now"
+    # 2. Fetch latest version from x_payg_version
+    app_version = "Version 1.0.0"
+    version_date = "December 2026"
+    try:
+        versions = odoo.execute_kw(
+            VERSION_MODEL,
+            "search_read",
+            [[]],
+            {
+                "fields": ["x_name", "x_release_date"],
+                "order": "create_date desc",
+                "limit": 1
+            }
+        )
+        if versions:
+            latest = versions[0]
+            if latest.get("x_name"):
+                app_version = latest["x_name"]
+            if latest.get("x_release_date"):
+                try:
+                    rel_dt = datetime.strptime(str(latest["x_release_date"]), "%Y-%m-%d")
+                    version_date = rel_dt.strftime("%B %Y")
+                except Exception:
+                    version_date = str(latest["x_release_date"])
+    except Exception as e:
+        print(f"[PORTAL DASHBOARD] Note: Could not fetch version from {VERSION_MODEL}: {e}", flush=True)
+
+    # 3. Format ISO string for last login so browser JS converts it to local machine time
+    last_login_iso = ""
     if user.get("x_last_login"):
         try:
-            dt = datetime.strptime(user["x_last_login"], "%Y-%m-%d %H:%M:%S")
-            last_login_display = dt.strftime("%d %b %Y, %I:%M %p")
+            # Assumes Odoo stores in UTC
+            dt = datetime.strptime(user["x_last_login"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+            last_login_iso = dt.isoformat()
         except Exception:
-            last_login_display = user["x_last_login"]
+            last_login_iso = user["x_last_login"]
 
     branding = get_html_branding_context()
     template = templates.get_template("portal_dashboard.html")
@@ -556,11 +562,53 @@ def show_dashboard(request: Request):
         request=request,
         page_title="PAYG Portal Dashboard",
         user_name=user.get("x_name", "Portal User"),
-        last_login=last_login_display,
-        app_version="Version 1.0.0",
-        version_date="December 2026",
+        last_login_iso=last_login_iso,
+        app_version=app_version,
+        version_date=version_date,
         **branding
     )
-    return HTMLResponse(content=html_content)
+
+    # 4. Return with strict anti-caching headers so hitting 'Back' forces revalidation
+    response = HTMLResponse(content=html_content)
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 
+@router.post("/logout")
+async def logout(request: Request):
+    """
+    Clears session cookie, invalidates token in Odoo,
+    and redirects user back to the login screen.
+    """
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    if token:
+        try:
+            users = odoo.execute_kw(
+                PORTAL_USER_MODEL,
+                "search_read",
+                [[("x_invite_token", "=", token)]],
+                {"fields": ["id"], "limit": 1},
+            )
+            if users:
+                odoo.execute_kw(
+                    PORTAL_USER_MODEL,
+                    "write",
+                    [[users[0]["id"]], {"x_invite_token": False}],
+                )
+        except Exception as e:
+            print(f"[AUTH LOGOUT] Error invalidating token in Odoo: {e}", flush=True)
+
+    # Redirect to login with status 303 (See Other) to transition cleanly from POST
+    response = RedirectResponse(url="/portal/auth/login", status_code=303)
+    response.delete_cookie(
+        key=PORTAL_COOKIE_NAME,
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=True,
+    )
+    # Prevent caching the redirect
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+    return response
