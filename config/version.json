@@ -123,5 +123,10 @@
     "version": "4.25.4 Beta",
     "updated": "2026-12-05",
     "update_description": "PAYG Portal: 2FA setup (via authenticator) and login completed"
-  }   
+  },
+  {
+    "version": "4.25.5 Beta",
+    "updated": "2026-12-05",
+    "update_description": "PAYG Portal: Dashboard page setup"
+  }    
 ]
