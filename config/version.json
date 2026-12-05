@@ -113,5 +113,10 @@
     "version": "4.25.2 Beta",
     "updated": "2026-12-04",
     "update_description": "Stripping out the code in main.py into 'core' and 'router' directories"
+  },
+  {
+    "version": "4.25.3 Beta",
+    "updated": "2026-12-05",
+    "update_description": "4.25.1 continued - Email invitation and 2FA setup (via authenticator)"
   } 
 ]
