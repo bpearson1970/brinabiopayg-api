@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <link rel="icon" type="image/png" href="/static/images/BrinaBioPAYG(vertical).png">
   <title>PAYG Portal Sign-in | BrinaBio</title>
   <style>
     * { box-sizing: border-box; }
@@ -31,7 +32,7 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
     }
     .header-logo {
-      height: 50px;
+      height: 60px;
       width: auto;
     }
     .header-divider {
@@ -41,7 +42,7 @@
       margin: 0 20px;
     }
     .header-title {
-      font-size: 26px;
+      font-size: 30px;
       font-weight: 700;
       color: #002b80;
       margin: 0;
@@ -174,10 +175,6 @@
       {% if error %}
         <div class="error-msg">{{ error }}</div>
       {% endif %}
-
-      <p class="form-desc">
-        Enter your registered email and the 6-digit code from your authenticator app.
-      </p>
 
       <form action="/portal/auth/login" method="POST">
         <div class="form-group">
