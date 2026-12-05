@@ -42,12 +42,8 @@ def send_email_with_attachments(
     active_sender_email = sender_email or DEFAULT_NOREPLY_EMAIL
 
     # When sending as a specific/shared mailbox in Microsoft Graph:
-    # If using app credentials: https://graph.microsoft.com/v1.0/users/{mailbox}/sendMail
-    # If using delegated /me: fallback endpoint
-    if sender_email:
-        endpoint = f"https://graph.microsoft.com/v1.0/users/{active_sender_email}/sendMail"
-    else:
-        endpoint = "https://graph.microsoft.com/v1.0/me/sendMail"
+    # Keep the working endpoint:
+    endpoint = "https://graph.microsoft.com/v1.0/me/sendMail"
     
     message = {
         "subject": subject,
