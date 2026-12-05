@@ -1,5 +1,8 @@
 # routers/portal_auth.py
 
+import io
+import pyotp
+import qrcode
 import secrets
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request, HTTPException, Response
@@ -7,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from services.odoo_client import odoo
-from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS
+from core.config import PORTAL_COOKIE_NAME, PORTAL_TOKEN_EXPIRY_HOURS, PORTAL_SESSION_SECRET, API_BASE_URL
 from services.mailer import send_email_with_attachments, render_email_template
 from utils.doc_helpers import get_html_branding_context, get_email_branding_attachments # (adjust import path)
 
