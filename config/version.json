@@ -118,5 +118,10 @@
     "version": "4.25.3 Beta",
     "updated": "2026-12-05",
     "update_description": "4.25.1 continued - Email invitation and 2FA setup (via authenticator)"
-  } 
+  },
+  {
+    "version": "4.25.4 Beta",
+    "updated": "2026-12-05",
+    "update_description": "PAYG Portal: 2FA setup (via authenticator) and login completed"
+  }   
 ]
