@@ -10,12 +10,24 @@ from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
 from core.config import API_BASE_URL
 
-
-def sync_odoo_webhook_urls(odoo, api_base_url: str = None, config_path: str = "config/odoo_webhooks.json"):
+def sync_odoo_webhook_urls():
     """
     Finds Server Actions via their External ID (module.name) from a JSON config
     and updates their webhook URL to match the current API base URL.
     """
+
+    config_path = "config/odoo_webhooks.json"
+    if not os.path.exists(config_path):
+        print(f"[WEBHOOK SYNC] Config file not found at {config_path}", flush=True)
+        return
+
+    try:
+        with open(config_path, "r", encoding="utf-8") as f:
+            webhook_configs = json.load(f)
+    except Exception as e:
+        print(f"[WEBHOOK SYNC ERROR] Failed to load {config_path}: {e}", flush=True)
+        return
+
     base_url = (api_base_url or os.getenv("API_BASE_URL", "")).rstrip("/")
     if not base_url:
         print("[WEBHOOK SYNC] No API_BASE_URL defined; skipping webhook sync.", flush=True)
@@ -80,7 +92,7 @@ def sync_odoo_webhook_urls(odoo, api_base_url: str = None, config_path: str = "c
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # 1. Sync webhook URL to Odoo
-    sync_odoo_webhook_url()
+    sync_odoo_webhook_urls()
 
     # 2. Sync version to Odoo
     app.state.current_version_id = False
