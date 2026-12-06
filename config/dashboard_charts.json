@@ -19,8 +19,8 @@
         "cancelled_order": 300
       }
     },
-    "funding_approval": {
-      "id": "funding_approval",
+    "funding_approval_pipeline": {
+      "id": "funding_approval_pipeline",
       "type": "column_chart",
       "title": "Funding Approval",
       "subtitle": "Credit & underwriting pipeline",
@@ -38,8 +38,8 @@
         "cancelled_order": 300
       }
     },
-    "post_approval": {
-      "id": "post_approval",
+    "post_approval_pipeline": {
+      "id": "post_approval_pipeline",
       "type": "column_chart",
       "title": "Post Approval",
       "subtitle": "Disbursement & onboarding",
