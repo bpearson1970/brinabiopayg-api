@@ -93,7 +93,7 @@
     border-radius: 12px;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
     width: 100%;
-    max-width: 1050px;
+    max-width: 1100px;
     max-height: 85vh;
     display: flex;
     flex-direction: column;
@@ -156,6 +156,7 @@
     padding: 10px 14px;
     border-bottom: 1px solid #e2e8f0;
     color: #1e293b;
+    vertical-align: middle;
   }
   .drilldown-table tr:hover td {
     background: #f8fafc;
@@ -174,6 +175,23 @@
     color: #0369a1;
     font-weight: 600;
     font-size: 0.78rem;
+  }
+  .action-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #ffffff;
+    background-color: #2563eb;
+    border-radius: 4px;
+    text-decoration: none;
+    transition: background-color 0.15s ease;
+  }
+  .action-edit-btn:hover {
+    background-color: #1d4ed8;
+    color: #ffffff;
   }
 </style>
 
@@ -216,9 +234,7 @@
 </div>
 
 <script>
-  const columnKeyMapping = {
-    "submissions_pipeline": ["received", "in_queue", "processed", "cancelled"]
-  };
+  const DEFAULT_COLUMN_KEYS = ["received", "in_queue", "processed", "cancelled"];
 
   function closeDrilldownModal() {
     document.getElementById("drilldownModalBackdrop").classList.remove("open");
@@ -254,8 +270,7 @@
                 const dataPointIdx = config.dataPointIndex;
                 if (dataPointIdx < 0) return;
 
-                const columnKeys = columnKeyMapping[chart.id] || [];
-                const columnKey = columnKeys[dataPointIdx];
+                const columnKey = DEFAULT_COLUMN_KEYS[dataPointIdx] || "in_queue";
                 const categoryLabel = chart.categories[dataPointIdx] || "Details";
 
                 // Get active period button
@@ -277,6 +292,7 @@
                   if (res.ok) {
                     const data = await res.json();
                     const records = data.records || [];
+                    const isAdmin = Boolean(data.is_admin);
 
                     if (records.length === 0) {
                       bodyEl.innerHTML = '<div class="drilldown-empty">No records found for this period.</div>';
@@ -287,6 +303,7 @@
                       <table class="drilldown-table">
                         <thead>
                           <tr>
+                            ${isAdmin ? '<th style="width: 70px; text-align: center;">Action</th>' : ''}
                             <th>Submission Reference</th>
                             <th>Company Name</th>
                             <th>Processing Stage</th>
@@ -299,8 +316,15 @@
                     `;
 
                     records.forEach(r => {
+                      const editCell = isAdmin
+                        ? `<td style="text-align: center;">
+                             <a href="/portal/submissions/${r.id}/action" target="_blank" class="action-edit-btn">Edit</a>
+                           </td>`
+                        : '';
+
                       tableHtml += `
                         <tr>
+                          ${editCell}
                           <td><strong>${r.submission_ref}</strong></td>
                           <td>${r.company_name}</td>
                           <td><span class="badge-tag">${r.processing_stage}</span></td>
