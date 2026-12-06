@@ -135,3 +135,93 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
         "dashboard_title": dashboard_title,
         "rows": resolved_rows
     }
+
+def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str = "week") -> list[dict]:
+    """
+    Fetches detailed records for drilldown popup:
+      - in_queue: queries 'x_payg_onboarding' (snapshot)
+      - received / processed / cancelled: queries 'x_payg_onboarding_log' (event logs)
+    """
+    start_date = get_period_start_date(period)
+    log_domain = []
+    if start_date:
+        log_domain.append(("create_date", ">=", start_date))
+
+    model = "x_payg_onboarding_log"
+    domain = log_domain
+
+    if column_key == "received":
+        domain += [("x_stage_id.x_order", "=", 10)]
+    elif column_key == "in_queue":
+        model = "x_payg_onboarding"
+        domain = [("x_stage_id.x_order", ">=", 10), ("x_stage_id.x_order", "<", 40)]
+    elif column_key == "processed":
+        domain += [("x_stage_id.x_order", "=", 40)]
+    elif column_key == "cancelled":
+        domain += [("x_stage_id.x_order", "=", 300)]
+    else:
+        return []
+
+    try:
+        # Read the primary fields
+        fields_to_read = [
+            "id",
+            "x_name",
+            "x_company_name",
+            "x_stage_id",
+            "create_date",
+            "write_date"
+        ]
+
+        records = odoo.execute_kw(
+            model,
+            "search_read",
+            [domain],
+            {
+                "fields": fields_to_read,
+                "order": "write_date desc",
+                "limit": 100
+            }
+        )
+
+        # Collect stage IDs to lookup x_awaiting_on
+        stage_ids = list({r["x_stage_id"][0] for r in records if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple))})
+        stage_awaiting_map = {}
+
+        if stage_ids:
+            try:
+                stages = odoo.execute_kw(
+                    "x_payg_onboarding_stages",
+                    "read",
+                    [stage_ids],
+                    {"fields": ["id", "x_awaiting_on"]}
+                )
+                for s in stages:
+                    stage_awaiting_map[s["id"]] = s.get("x_awaiting_on") or "-"
+            except Exception as se:
+                print(f"[DRILLDOWN] Stage awaiting read warning: {se}", flush=True)
+
+        formatted = []
+        for r in records:
+            # Stage display name
+            stage_display = "-"
+            stage_awaiting = "-"
+            if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple)):
+                stage_id = r["x_stage_id"][0]
+                stage_display = r["x_stage_id"][1]
+                stage_awaiting = stage_awaiting_map.get(stage_id, "-")
+
+            formatted.append({
+                "submission_ref": r.get("x_name") or "-",
+                "company_name": r.get("x_company_name") or "-",
+                "processing_stage": stage_display,
+                "awaiting_on": stage_awaiting,
+                "created_on": (r.get("create_date") or "-")[:16],
+                "last_update": (r.get("write_date") or "-")[:16],
+            })
+
+        return formatted
+
+    except Exception as e:
+        print(f"[DRILLDOWN] Error fetching drilldown records: {e}", flush=True)
+        return []
