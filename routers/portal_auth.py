@@ -579,8 +579,8 @@ def show_dashboard(request: Request):
     # Determine role (from Odoo x_user_type)
     user_type = user.get("x_user_type") or "internal"
     
-    # TRIGGER: Load dynamic dashboard configuration for this user
-    dashboard_data = load_user_dashboard(user_type=user_type, client_group="all")
+    # Pass odoo connection and user dict to populate live counts
+    dashboard_data = load_user_dashboard(odoo=odoo, user=user, client_group="all")
     
     html_content = template.render(
         request=request,
