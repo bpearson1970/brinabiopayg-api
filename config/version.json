@@ -128,5 +128,10 @@
     "version": "4.25.5 Beta",
     "updated": "2026-12-05",
     "update_description": "PAYG Portal: Dashboard page setup"
-  }    
+  },
+  {
+    "version": "4.2.6 Beta",
+    "updated": "2026-12-06",
+    "update_description": "PAYG Portal: Timout on Dashboard, setup up dynamic charts and drilldown, updated and added payg_onboarding_stages - preparing for production upgrade 5.0"
+  }   
 ]
