@@ -253,6 +253,7 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
                 stage_order = stage_order_map.get(stage_id, 0)
 
             formatted.append({
+                "id": r.get("id"),  # <-- Needed for routing to the edit page
                 "submission_ref": r.get("x_name") or "-",
                 "company_name": r.get("x_company_name") or "-",
                 "processing_stage": stage_display,
