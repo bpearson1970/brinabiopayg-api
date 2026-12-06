@@ -16,42 +16,56 @@ def get_period_start_date(period: str):
     return None  # Inception = no lower date boundary
 
 
-def fetch_submissions_metrics(odoo, user: dict, period: str = "week") -> dict:
+def get_chart_def(chart_id: str) -> dict:
+    """Helper to load a chart definition from dashboard_charts.json."""
+    charts_file = CONFIG_DIR / "dashboard_charts.json"
+    if charts_file.exists():
+        with open(charts_file, "r", encoding="utf-8") as f:
+            catalog = json.load(f).get("charts", {})
+            return catalog.get(chart_id, {})
+    return {}
+
+
+def get_selection_label_map(odoo, model: str, field_name: str) -> dict:
+    """Fetches technical key -> human readable label mapping for an Odoo Selection field."""
+    try:
+        res = odoo.execute_kw(
+            model,
+            "fields_get",
+            [[field_name]],
+            {"attributes": ["selection"]}
+        )
+        selection_list = res.get(field_name, {}).get("selection", [])
+        return {item[0]: item[1] for item in selection_list}
+    except Exception as e:
+        print(f"[SELECTION LOOKUP] Could not fetch selection for {model}.{field_name}: {e}", flush=True)
+        return {}
+
+
+def fetch_pipeline_metrics(odoo, user: dict, stage_cfg: dict, period: str = "week") -> dict:
+    """Generic query for any pipeline chart based on stage_config."""
     start_date = get_period_start_date(period)
-    
-    """
-    Fetches live metrics keyed to the column definitions:
-      - received:  x_payg_onboarding_log (x_order = 10)
-      - in_queue:  x_payg_onboarding snapshot (x_order >= 10 and < 40)
-      - processed: x_payg_onboarding_log (x_order = 40)
-      - cancelled: x_payg_onboarding_log (x_order = 300)
-    """
-
-    # Base filter for the event log
-    log_domain = []
-    if start_date:
-        # Assuming the log timestamp field is create_date
-        log_domain.append(("create_date", ">=", start_date))
-
-    queue_domain = []
+    log_domain = [("create_date", ">=", start_date)] if start_date else []
 
     try:
         received = odoo.execute_kw(
             "x_payg_onboarding_log", "search_count",
-            [log_domain + [("x_stage_id.x_order", "=", 10)]]
+            [log_domain + [("x_stage_id.x_order", "=", stage_cfg.get("received_order", 10))]]
         )
-        # In Queue is the live snapshot as-at right now
         in_queue = odoo.execute_kw(
             "x_payg_onboarding", "search_count",
-            [queue_domain + [("x_stage_id.x_order", ">=", 10), ("x_stage_id.x_order", "<", 40)]]
+            [[
+                ("x_stage_id.x_order", ">=", stage_cfg.get("in_queue_min", 10)),
+                ("x_stage_id.x_order", "<", stage_cfg.get("in_queue_max", 40))
+            ]]
         )
         processed = odoo.execute_kw(
             "x_payg_onboarding_log", "search_count",
-            [log_domain + [("x_stage_id.x_order", "=", 40)]]
+            [log_domain + [("x_stage_id.x_order", "=", stage_cfg.get("processed_order", 40))]]
         )
         cancelled = odoo.execute_kw(
             "x_payg_onboarding_log", "search_count",
-            [log_domain + [("x_stage_id.x_order", "=", 300)]]
+            [log_domain + [("x_stage_id.x_order", "=", stage_cfg.get("cancelled_order", 300))]]
         )
 
         return {
@@ -61,16 +75,22 @@ def fetch_submissions_metrics(odoo, user: dict, period: str = "week") -> dict:
             "cancelled": cancelled,
         }
     except Exception as e:
-        print(f"[DASHBOARD] Error fetching submissions: {e}", flush=True)
+        print(f"[DASHBOARD METRICS] Error: {e}", flush=True)
         return {"received": 0, "in_queue": 0, "processed": 0, "cancelled": 0}
+
+
+# Backward-compatible alias
+def fetch_submissions_metrics(odoo, user: dict, period: str = "week") -> dict:
+    chart_def = get_chart_def("submissions_pipeline")
+    cfg = chart_def.get("stage_config", {
+        "received_order": 10, "in_queue_min": 10, "in_queue_max": 40, "processed_order": 40, "cancelled_order": 300
+    })
+    return fetch_pipeline_metrics(odoo, user, cfg, period=period)
 
 
 def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
     user_type = user.get("x_user_type") or "client"
 
-    # Default initial view to "week"
-    submissions_data = fetch_submissions_metrics(odoo, user, period="week")
-    
     charts_file = CONFIG_DIR / "dashboard_charts.json"
     user_file = CONFIG_DIR / "dashboard_user.json"
 
@@ -91,9 +111,6 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
         role_data = groups.get(client_group, groups.get("all", {}))
 
     dashboard_title = role_data.get("dashboard_title", "PAYG Portal Dashboard")
-    
-    # 1. Fetch live metrics map
-    submissions_data = fetch_submissions_metrics(odoo, user)
 
     resolved_rows = []
     for row in role_data.get("rows", []):
@@ -104,16 +121,14 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
 
             chart_def = charts_catalog[chart_id]
             cols = chart_def.get("columns", [])
+            stage_cfg = chart_def.get("stage_config", {})
 
-            # Extract variable labels and colors from the column definitions
+            # Dynamic fetch based on this chart's stage_config
+            metrics_data = fetch_pipeline_metrics(odoo, user, stage_cfg, period="week")
+
             categories = [c["label"] for c in cols]
             colors = [c["color"] for c in cols]
-
-            # Populate data values dynamically
-            if chart_id == "submissions_pipeline":
-                data_points = [submissions_data.get(c["key"], 0) for c in cols]
-            else:
-                data_points = [0] * len(cols)
+            data_points = [metrics_data.get(c["key"], 0) for c in cols]
 
             row_charts.append({
                 "id": chart_def["id"],
@@ -136,125 +151,77 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
         "rows": resolved_rows
     }
 
-def get_selection_label_map(odoo, model: str, field_name: str) -> dict:
-    """Fetches the technical key -> human readable label mapping for an Odoo Selection field."""
-    try:
-        res = odoo.execute_kw(
-            model,
-            "fields_get",
-            [[field_name]],
-            {"attributes": ["selection"]}
-        )
-        selection_list = res.get(field_name, {}).get("selection", [])
-        return {item[0]: item[1] for item in selection_list}
-    except Exception as e:
-        print(f"[SELECTION LOOKUP] Could not fetch selection for {model}.{field_name}: {e}", flush=True)
-        return {}
 
+def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str = "week", chart_id: str = "submissions_pipeline") -> list[dict]:
+    """
+    Generic drilldown record query:
+      - Uses chart_id to load the stage_config from dashboard_charts.json.
+      - Resolves records from x_payg_onboarding.
+    """
+    chart_def = get_chart_def(chart_id)
+    stage_cfg = chart_def.get("stage_config", {
+        "received_order": 10, "in_queue_min": 10, "in_queue_max": 40, "processed_order": 40, "cancelled_order": 300
+    })
 
-def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str = "week") -> list[dict]:
-    """
-    Fetches detailed records from 'x_payg_onboarding':
-      - in_queue: filtered directly on x_payg_onboarding.
-      - received / processed / cancelled: identifies onboarding IDs from
-        x_payg_onboarding_log for the time period, then pulls the full
-        records from x_payg_onboarding.
-    """
     start_date = get_period_start_date(period)
     awaiting_on_labels = get_selection_label_map(odoo, "x_payg_onboarding_stages", "x_awaiting_on")
 
-    target_onboarding_ids = []
-
     if column_key == "in_queue":
         onboarding_domain = [
-            ("x_stage_id.x_order", ">=", 10),
-            ("x_stage_id.x_order", "<", 40)
+            ("x_stage_id.x_order", ">=", stage_cfg.get("in_queue_min", 10)),
+            ("x_stage_id.x_order", "<", stage_cfg.get("in_queue_max", 40))
         ]
     else:
-        # 1. Query the log table to find which onboarding records transitioned in this period
-        log_domain = []
+        target_order = stage_cfg.get(f"{column_key}_order")
+        if not target_order:
+            return []
+
+        log_domain = [("x_stage_id.x_order", "=", target_order)]
         if start_date:
             log_domain.append(("create_date", ">=", start_date))
 
-        if column_key == "received":
-            log_domain += [("x_stage_id.x_order", "=", 10)]
-        elif column_key == "processed":
-            log_domain += [("x_stage_id.x_order", "=", 40)]
-        elif column_key == "cancelled":
-            log_domain += [("x_stage_id.x_order", "=", 300)]
-        else:
-            return []
-
         try:
-            # Detect the Many2one field name linking log -> onboarding
-            log_fields = odoo.execute_kw("x_payg_onboarding_log", "fields_get", [], {"attributes": ["type", "relation"]})
-            link_field = None
-            for fname, meta in log_fields.items():
-                if meta.get("relation") == "x_payg_onboarding":
-                    link_field = fname
-                    break
-            
-            # Default fallback if not found dynamically
-            if not link_field:
-                link_field = "x_onboarding_id" if "x_onboarding_id" in log_fields else "x_submission_id"
-
             logs = odoo.execute_kw(
                 "x_payg_onboarding_log",
                 "search_read",
                 [log_domain],
                 {
-                    "fields": [link_field, "write_date"],
+                    "fields": ["x_onboarding_id", "write_date"],
                     "order": "write_date desc",
                     "limit": 100
                 }
             )
 
+            target_onboarding_ids = []
             for l in logs:
-                val = l.get(link_field)
+                val = l.get("x_onboarding_id")
                 if val and isinstance(val, (list, tuple)):
                     target_onboarding_ids.append(val[0])
                 elif isinstance(val, int):
                     target_onboarding_ids.append(val)
 
-            # Deduplicate while preserving recency order
-            seen = set()
-            target_onboarding_ids = [x for x in target_onboarding_ids if not (x in seen or seen.add(x))]
-
+            target_onboarding_ids = list(dict.fromkeys(target_onboarding_ids))
             if not target_onboarding_ids:
                 return []
 
             onboarding_domain = [("id", "in", target_onboarding_ids)]
-
         except Exception as e:
-            print(f"[DRILLDOWN LOG QUERY] Error reading logs: {e}", flush=True)
+            print(f"[DRILLDOWN LOG QUERY] Error: {e}", flush=True)
             return []
 
-    # 2. Fetch the true records from x_payg_onboarding
     try:
         records = odoo.execute_kw(
             "x_payg_onboarding",
             "search_read",
             [onboarding_domain],
             {
-                "fields": [
-                    "id",
-                    "x_name",
-                    "x_company_name",
-                    "x_stage_id",
-                    "create_date",
-                    "write_date"
-                ],
+                "fields": ["id", "x_name", "x_company_name", "x_stage_id", "create_date", "write_date"],
                 "order": "write_date desc",
                 "limit": 100
             }
         )
 
-        # 3. Resolve stage names and x_awaiting_on
-        stage_ids = list({
-            r["x_stage_id"][0]
-            for r in records
-            if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple))
-        })
+        stage_ids = list({r["x_stage_id"][0] for r in records if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple))})
         stage_awaiting_map = {}
 
         if stage_ids:
@@ -267,8 +234,7 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
                 )
                 for s in stages:
                     raw_val = s.get("x_awaiting_on") or ""
-                    friendly = awaiting_on_labels.get(raw_val, raw_val.replace("_", " ").title() if raw_val else "-")
-                    stage_awaiting_map[s["id"]] = friendly
+                    stage_awaiting_map[s["id"]] = awaiting_on_labels.get(raw_val, raw_val.replace("_", " ").title() if raw_val else "-")
             except Exception as se:
                 print(f"[DRILLDOWN] Stage read warning: {se}", flush=True)
 
@@ -291,8 +257,6 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
             })
 
         return formatted
-
     except Exception as e:
         print(f"[DRILLDOWN] Error reading x_payg_onboarding: {e}", flush=True)
         return []
-
