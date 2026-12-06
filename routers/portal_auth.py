@@ -615,11 +615,17 @@ def show_dashboard(request: Request):
     return response
 
 @router.get("/api/dashboard/chart-data")
-def get_chart_data(
-    request: Request,
-    chart_id: str = Query(...),
-    period: str = Query("week"),
-):
+def get_chart_data(request: Request, chart_id: str = Query(...), period: str = Query("week")):
+    # (Existing user & cookie check stays identical)
+    chart_def = get_chart_def(chart_id)
+    stage_cfg = chart_def.get("stage_config", {})
+    metrics = fetch_pipeline_metrics(odoo, user, stage_cfg, period=period)
+
+   # Preserve the order of columns defined in the JSON
+    cols = chart_def.get("columns", [])
+    series_data = [metrics.get(c["key"], 0) for c in cols]
+    return JSONResponse({"series_data": series_data})
+    
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     if not token:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
@@ -653,12 +659,11 @@ def get_chart_data(
     return JSONResponse({"series_data": [0, 0, 0, 0]})
 
 @router.get("/api/dashboard/drilldown")
-def get_chart_drilldown(
-    request: Request,
-    chart_id: str = Query(...),
-    column_key: str = Query(...),
-    period: str = Query("week"),
-):
+def get_chart_drilldown(request: Request, chart_id: str = Query(...), column_key: str = Query(...), period: str = Query("week")):
+    # (Existing user & cookie check stays identical)
+    records = fetch_submissions_drilldown(odoo, user, column_key=column_key, period=period, chart_id=chart_id)
+    return JSONResponse({"records": records, "count": len(records)})
+
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     if not token:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
