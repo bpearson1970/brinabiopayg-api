@@ -295,6 +295,32 @@
         window.location.reload();
       }
     });
+
+    // 4. Idle auto-logout driven by the environment variable
+    const timeoutMinutes = {{ timeout_minutes or 60 }};
+    const maxIdleSeconds = timeoutMinutes * 60;
+    let idleSeconds = 0;
+
+    // Reset idle timer on any user activity
+    const resetTimer = () => { idleSeconds = 0; };
+    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(event => {
+      window.addEventListener(event, resetTimer, { passive: true });
+    });
+
+    // 5. Check every second
+    setInterval(() => {
+      idleSeconds++;
+      if (idleSeconds >= maxIdleSeconds) {
+        // Find the logout form and auto-submit
+        const logoutForm = document.querySelector('form[action="/portal/auth/logout"]');
+        if (logoutForm) {
+          logoutForm.submit();
+        } else {
+          window.location.href = '/portal/auth/login';
+        }
+      }
+    }, 1000);
+    
   </script>
 
 </body>
