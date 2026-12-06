@@ -23,10 +23,12 @@ from core.config import (
 )
 from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
-from services.dashboard_service import load_user_dashboard
-from services.dashboard_service import fetch_submissions_metrics
-from services.dashboard_service import fetch_submissions_metrics, fetch_submissions_drilldown
-
+from services.dashboard_service import (
+    load_user_dashboard,
+    get_chart_def,
+    fetch_pipeline_metrics,
+    fetch_submissions_drilldown,
+)
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory="templates")
@@ -616,16 +618,6 @@ def show_dashboard(request: Request):
 
 @router.get("/api/dashboard/chart-data")
 def get_chart_data(request: Request, chart_id: str = Query(...), period: str = Query("week")):
-    # (Existing user & cookie check stays identical)
-    chart_def = get_chart_def(chart_id)
-    stage_cfg = chart_def.get("stage_config", {})
-    metrics = fetch_pipeline_metrics(odoo, user, stage_cfg, period=period)
-
-   # Preserve the order of columns defined in the JSON
-    cols = chart_def.get("columns", [])
-    series_data = [metrics.get(c["key"], 0) for c in cols]
-    return JSONResponse({"series_data": series_data})
-    
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     if not token:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
@@ -646,24 +638,21 @@ def get_chart_data(request: Request, chart_id: str = Query(...), period: str = Q
 
     user = users[0]
 
-    if chart_id == "submissions_pipeline":
-        data_dict = fetch_submissions_metrics(odoo, user, period=period)
-        series_data = [
-            data_dict.get("received", 0),
-            data_dict.get("in_queue", 0),
-            data_dict.get("processed", 0),
-            data_dict.get("cancelled", 0),
-        ]
-        return JSONResponse({"series_data": series_data})
+    chart_def = get_chart_def(chart_id)
+    if not chart_def:
+        return JSONResponse({"series_data": [0, 0, 0, 0]})
 
-    return JSONResponse({"series_data": [0, 0, 0, 0]})
+    stage_cfg = chart_def.get("stage_config", {})
+    metrics = fetch_pipeline_metrics(odoo, user, stage_cfg, period=period)
+
+    # Preserve the order of columns defined in the JSON
+    cols = chart_def.get("columns", [])
+    series_data = [metrics.get(c["key"], 0) for c in cols]
+    return JSONResponse({"series_data": series_data})
+
 
 @router.get("/api/dashboard/drilldown")
 def get_chart_drilldown(request: Request, chart_id: str = Query(...), column_key: str = Query(...), period: str = Query("week")):
-    # (Existing user & cookie check stays identical)
-    records = fetch_submissions_drilldown(odoo, user, column_key=column_key, period=period, chart_id=chart_id)
-    return JSONResponse({"records": records, "count": len(records)})
-
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     if not token:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
@@ -683,11 +672,8 @@ def get_chart_drilldown(request: Request, chart_id: str = Query(...), column_key
 
     user = users[0]
 
-    if chart_id == "submissions_pipeline":
-        records = fetch_submissions_drilldown(odoo, user, column_key=column_key, period=period)
-        return JSONResponse({"records": records, "count": len(records)})
-
-    return JSONResponse({"records": [], "count": 0})
+    records = fetch_submissions_drilldown(odoo, user, column_key=column_key, period=period, chart_id=chart_id)
+    return JSONResponse({"records": records, "count": len(records)})
 
 
 ############################################
