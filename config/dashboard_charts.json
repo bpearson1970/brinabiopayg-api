@@ -1,0 +1,47 @@
+{
+  "version": "1.0",
+  "charts": {
+    "submissions_pipeline": {
+      "id": "submissions_pipeline",
+      "type": "column_chart",
+      "title": "Submissions",
+      "subtitle": "Processed vs In Queue",
+      "colors": ["#002b80", "#e2a03f"],
+      "categories": ["Processed", "In Queue"],
+      "series": [
+        {
+          "name": "Submissions",
+          "data": [128, 24]
+        }
+      ]
+    },
+    "funding_approval_pipeline": {
+      "id": "funding_approval_pipeline",
+      "type": "column_chart",
+      "title": "Funding Approval",
+      "subtitle": "Approved vs In Review",
+      "colors": ["#002b80", "#e2a03f"],
+      "categories": ["Processed", "In Queue"],
+      "series": [
+        {
+          "name": "Approvals",
+          "data": [95, 18]
+        }
+      ]
+    },
+    "post_approval_pipeline": {
+      "id": "post_approval_pipeline",
+      "type": "column_chart",
+      "title": "Post Approval",
+      "subtitle": "Disbursed vs In Queue",
+      "colors": ["#002b80", "#e2a03f"],
+      "categories": ["Processed", "In Queue"],
+      "series": [
+        {
+          "name": "Post Approval",
+          "data": [82, 11]
+        }
+      ]
+    }
+  }
+}
