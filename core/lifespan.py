@@ -28,20 +28,11 @@ def sync_odoo_webhook_urls():
         print(f"[WEBHOOK SYNC ERROR] Failed to load {config_path}: {e}", flush=True)
         return
 
-    base_url = (api_base_url or os.getenv("API_BASE_URL", "")).rstrip("/")
+     # Resolve API_BASE_URL from environment
+    api_base_url = os.getenv("API_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "https://brinabiopayg-api-dev.onrender.com"
+    base_url = api_base_url.rstrip("/")
     if not base_url:
         print("[WEBHOOK SYNC] No API_BASE_URL defined; skipping webhook sync.", flush=True)
-        return
-
-    if not os.path.exists(config_path):
-        print(f"[WEBHOOK SYNC] Config file not found at {config_path}", flush=True)
-        return
-
-    try:
-        with open(config_path, "r", encoding="utf-8") as f:
-            webhook_configs = json.load(f)
-    except Exception as e:
-        print(f"[WEBHOOK SYNC ERROR] Failed to load {config_path}: {e}", flush=True)
         return
 
     print(f"[WEBHOOK SYNC] Starting sync for {len(webhook_configs)} webhook(s) to base: {base_url}...", flush=True)
