@@ -138,5 +138,10 @@
     "version": "5.0",
     "updated": "2026-12-07",
     "update_description": "Major updgrade: PAYG Portal established"
-  }     
+  },
+  {
+    "version": "5.01",
+    "updated": "2026-12-07",
+    "update_description": "Generic webhook fix - new /config/odoo_webhooks.json"
+  }      
 ]
