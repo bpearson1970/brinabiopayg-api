@@ -6,8 +6,8 @@ import base64
 import pyotp
 import qrcode
 import secrets
-from datetime import datetime, timezone, timedelta
 
+from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request, HTTPException, Response, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -23,6 +23,8 @@ from core.config import (
 )
 from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
+from services.dashboard_service import load_user_dashboard
+
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory="templates")
@@ -574,9 +576,16 @@ def show_dashboard(request: Request):
     branding = get_html_branding_context()
     template = templates.get_template("portal_dashboard.html")
 
+    # Determine role (from Odoo x_user_type)
+    user_type = user.get("x_user_type") or "internal"
+    
+    # TRIGGER: Load dynamic dashboard configuration for this user
+    dashboard_data = load_user_dashboard(user_type=user_type, client_group="all")
+    
     html_content = template.render(
         request=request,
-        page_title="PAYG Portal Dashboard",
+        page_title=dashboard_data.get("dashboard_title", "PAYG Portal Dashboard"),
+        dashboard_rows=dashboard_data.get("rows", []),
         user_name=user.get("x_name", "Portal User"),
         last_login_iso=last_login_iso,
         app_version=app_version,
@@ -603,6 +612,10 @@ def show_dashboard(request: Request):
     response.headers["Expires"] = "0"
     return response
 
+
+############################################
+## LOGOUT
+############################################
 
 @router.post("/logout")
 async def logout(request: Request):
