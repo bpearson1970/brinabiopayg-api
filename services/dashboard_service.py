@@ -136,43 +136,51 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
         "rows": resolved_rows
     }
 
+def get_selection_label_map(odoo, model: str, field_name: str) -> dict:
+    """Fetches the technical key -> human readable label mapping for an Odoo Selection field."""
+    try:
+        res = odoo.execute_kw(
+            model,
+            "fields_get",
+            [[field_name]],
+            {"attributes": ["selection"]}
+        )
+        selection_list = res.get(field_name, {}).get("selection", [])
+        return {item[0]: item[1] for item in selection_list}
+    except Exception as e:
+        print(f"[SELECTION LOOKUP] Could not fetch selection for {model}.{field_name}: {e}", flush=True)
+        return {}
+
+
 def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str = "week") -> list[dict]:
-    """
-    Fetches detailed records for drilldown popup:
-      - in_queue: queries 'x_payg_onboarding' (snapshot)
-      - received / processed / cancelled: queries 'x_payg_onboarding_log' (event logs)
-    """
     start_date = get_period_start_date(period)
     log_domain = []
     if start_date:
         log_domain.append(("create_date", ">=", start_date))
 
-    model = "x_payg_onboarding_log"
-    domain = log_domain
+    # Fetch human-readable labels for the selection field
+    awaiting_on_labels = get_selection_label_map(odoo, "x_payg_onboarding_stages", "x_awaiting_on")
 
-    if column_key == "received":
-        domain += [("x_stage_id.x_order", "=", 10)]
-    elif column_key == "in_queue":
+    if column_key == "in_queue":
         model = "x_payg_onboarding"
         domain = [("x_stage_id.x_order", ">=", 10), ("x_stage_id.x_order", "<", 40)]
-    elif column_key == "processed":
-        domain += [("x_stage_id.x_order", "=", 40)]
-    elif column_key == "cancelled":
-        domain += [("x_stage_id.x_order", "=", 300)]
+        fields_to_read = ["id", "x_name", "x_company_name", "x_stage_id", "create_date", "write_date"]
     else:
-        return []
+        model = "x_payg_onboarding_log"
+        domain = log_domain
+        if column_key == "received":
+            domain += [("x_stage_id.x_order", "=", 10)]
+        elif column_key == "processed":
+            domain += [("x_stage_id.x_order", "=", 40)]
+        elif column_key == "cancelled":
+            domain += [("x_stage_id.x_order", "=", 300)]
+        else:
+            return []
+
+        # Read available fields on the log model (including onboarding link if present)
+        fields_to_read = ["id", "x_name", "x_stage_id", "create_date", "write_date"]
 
     try:
-        # Read the primary fields
-        fields_to_read = [
-            "id",
-            "x_name",
-            "x_company_name",
-            "x_stage_id",
-            "create_date",
-            "write_date"
-        ]
-
         records = odoo.execute_kw(
             model,
             "search_read",
@@ -184,8 +192,12 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
             }
         )
 
-        # Collect stage IDs to lookup x_awaiting_on
-        stage_ids = list({r["x_stage_id"][0] for r in records if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple))})
+        # Collect stage IDs to resolve stage awaiting_on
+        stage_ids = list({
+            r["x_stage_id"][0] 
+            for r in records 
+            if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple))
+        })
         stage_awaiting_map = {}
 
         if stage_ids:
@@ -197,13 +209,15 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
                     {"fields": ["id", "x_awaiting_on"]}
                 )
                 for s in stages:
-                    stage_awaiting_map[s["id"]] = s.get("x_awaiting_on") or "-"
+                    raw_val = s.get("x_awaiting_on") or ""
+                    # Translate technical key to readable label (e.g. 'client' -> 'Client')
+                    friendly_label = awaiting_on_labels.get(raw_val, raw_val.replace("_", " ").title() if raw_val else "-")
+                    stage_awaiting_map[s["id"]] = friendly_label
             except Exception as se:
                 print(f"[DRILLDOWN] Stage awaiting read warning: {se}", flush=True)
 
         formatted = []
         for r in records:
-            # Stage display name
             stage_display = "-"
             stage_awaiting = "-"
             if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple)):
@@ -223,5 +237,5 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
         return formatted
 
     except Exception as e:
-        print(f"[DRILLDOWN] Error fetching drilldown records: {e}", flush=True)
+        print(f"[DRILLDOWN] Error fetching drilldown records for {model}: {e}", flush=True)
         return []
