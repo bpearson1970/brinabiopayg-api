@@ -1,4 +1,8 @@
 # core/lifespan.py
+
+import os
+import json
+
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
@@ -7,33 +11,70 @@ from sync_versions import sync_versions_to_odoo, get_current_version
 from core.config import API_BASE_URL
 
 
-def sync_odoo_webhook_url():
-    """Finds the Server Action via its External ID and updates its webhook URL."""
+def sync_odoo_webhook_urls(odoo, api_base_url: str = None, config_path: str = "config/odoo_webhooks.json"):
+    """
+    Finds Server Actions via their External ID (module.name) from a JSON config
+    and updates their webhook URL to match the current API base URL.
+    """
+    base_url = (api_base_url or os.getenv("API_BASE_URL", "")).rstrip("/")
+    if not base_url:
+        print("[WEBHOOK SYNC] No API_BASE_URL defined; skipping webhook sync.", flush=True)
+        return
+
+    if not os.path.exists(config_path):
+        print(f"[WEBHOOK SYNC] Config file not found at {config_path}", flush=True)
+        return
+
     try:
-        data_records = odoo.execute_kw(
-            "ir.model.data",
-            "search_read",
-            [[
-                ["module", "=", "studio_customization"],
-                ["name", "=", "payg_send_submission_email"]
-            ]],
-            {"fields": ["res_id"], "limit": 1}
-        )
-        if not data_records:
-            print("[WEBHOOK SYNC] Could not find Server Action external ID.", flush=True)
-            return
-
-        action_id = data_records[0]["res_id"]
-        target_webhook_url = f"{API_BASE_URL}/api/v1/email/send-submission-review"
-
-        odoo.execute_kw(
-            "ir.actions.server",
-            "write",
-            [[action_id], {"webhook_url": target_webhook_url}]
-        )
-        print(f"[WEBHOOK SYNC] Action #{action_id} URL set to: {target_webhook_url}", flush=True)
+        with open(config_path, "r", encoding="utf-8") as f:
+            webhook_configs = json.load(f)
     except Exception as e:
-        print(f"[WEBHOOK SYNC ERROR] Failed to update Odoo webhook URL: {e}", flush=True)
+        print(f"[WEBHOOK SYNC ERROR] Failed to load {config_path}: {e}", flush=True)
+        return
+
+    print(f"[WEBHOOK SYNC] Starting sync for {len(webhook_configs)} webhook(s) to base: {base_url}...", flush=True)
+
+    for item in webhook_configs:
+        description = item.get("description", "Unnamed Webhook")
+        ext_id = item.get("external_id", "")
+        endpoint_path = item.get("endpoint_path", "").lstrip("/")
+
+        if not ext_id or "." not in ext_id:
+            print(f"[WEBHOOK SYNC] Skipping invalid external_id '{ext_id}' ({description})", flush=True)
+            continue
+
+        module, name = ext_id.split(".", 1)
+        target_webhook_url = f"{base_url}/{endpoint_path}"
+
+        try:
+            # 1. Resolve Server Action ID from ir.model.data using module and name
+            data_records = odoo.execute_kw(
+                "ir.model.data",
+                "search_read",
+                [[
+                    ["module", "=", module],
+                    ["name", "=", name]
+                ]],
+                {"fields": ["res_id"], "limit": 1}
+            )
+
+            if not data_records or not data_records[0].get("res_id"):
+                print(f"[WEBHOOK SYNC] Could not find Server Action for External ID: {ext_id} ({description})", flush=True)
+                continue
+
+            action_id = data_records[0]["res_id"]
+
+            # 2. Update webhook_url on ir.actions.server
+            odoo.execute_kw(
+                "ir.actions.server",
+                "write",
+                [[action_id], {"webhook_url": target_webhook_url}]
+            )
+
+            print(f"[WEBHOOK SYNC SUCCESS] [{description}] Action #{action_id} -> {target_webhook_url}", flush=True)
+
+        except Exception as e:
+            print(f"[WEBHOOK SYNC ERROR] Failed to update '{description}' ({ext_id}): {e}", flush=True)
 
 
 @asynccontextmanager
