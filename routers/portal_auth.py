@@ -619,19 +619,28 @@ def get_chart_data(
     chart_id: str = Query(...),
     period: str = Query("week"),
 ):
-    # Verify session token
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     if not token:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
-        
-    odoo = get_odoo_client()
-    user = get_user_from_token(odoo, token)
-    if not user:
+
+    # Verify user session using your existing global odoo client
+    users = odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "search_read",
+        [[("x_invite_token", "=", token), ("x_active", "=", True)]],
+        {
+            "fields": ["id", "x_name", "x_email_address", "x_user_type"],
+            "limit": 1,
+        },
+    )
+
+    if not users:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    user = users[0]
 
     if chart_id == "submissions_pipeline":
         data_dict = fetch_submissions_metrics(odoo, user, period=period)
-        # Ordered list matching: Received, In Queue, Processed, Cancelled
         series_data = [
             data_dict.get("received", 0),
             data_dict.get("in_queue", 0),
@@ -640,7 +649,7 @@ def get_chart_data(
         ]
         return JSONResponse({"series_data": series_data})
 
-    return JSONResponse({"series_data": [0, 0]})
+    return JSONResponse({"series_data": [0, 0, 0, 0]})
 
 
 ############################################
