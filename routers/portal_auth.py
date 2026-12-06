@@ -671,9 +671,10 @@ def get_chart_drilldown(request: Request, chart_id: str = Query(...), column_key
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
 
     user = users[0]
-
+    is_admin = user.get("x_user_type") == "admin"
+    
     records = fetch_submissions_drilldown(odoo, user, column_key=column_key, period=period, chart_id=chart_id)
-    return JSONResponse({"records": records, "count": len(records)})
+    return JSONResponse({"records": records, "count": len(records), "is_admin": is_admin})
 
 
 ############################################
