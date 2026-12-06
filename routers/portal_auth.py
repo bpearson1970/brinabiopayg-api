@@ -613,7 +613,7 @@ def show_dashboard(request: Request):
     response.headers["Expires"] = "0"
     return response
 
-@router.get("/portal/api/dashboard/chart-data")
+@router.get("/api/dashboard/chart-data")
 def get_chart_data(
     request: Request,
     chart_id: str = Query(...),
