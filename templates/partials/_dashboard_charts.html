@@ -14,9 +14,10 @@
     border-radius: 12px;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
     border: 1px solid #e2e8f0;
-    padding: 20px 20px 10px 20px;
+    padding: 20px 20px 16px 20px;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
   }
   .chart-card-header {
     margin-bottom: 12px;
@@ -36,19 +37,63 @@
     min-height: 240px;
     width: 100%;
   }
+
+  /* Time period button group */
+  .chart-period-bar {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    padding-top: 14px;
+    margin-top: 8px;
+    border-top: 1px solid #f1f5f9;
+  }
+  .period-btn {
+    appearance: none;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .period-btn:hover {
+    background: #e2e8f0;
+    color: #1e293b;
+    border-color: #94a3b8;
+  }
+  /* Selected button highlight (brand navy) */
+  .period-btn.active {
+    background: #002b80;
+    border-color: #002b80;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 43, 128, 0.25);
+  }
 </style>
 
 {% for row in dashboard_rows %}
   <div class="dashboard-grid">
     {% for chart in row.charts %}
-      <div class="chart-card">
-        <div class="chart-card-header">
-          <h3 class="chart-card-title">{{ chart.title }}</h3>
-          {% if chart.subtitle %}
-            <p class="chart-card-subtitle">{{ chart.subtitle }}</p>
-          {% endif %}
+      <div class="chart-card" id="card_{{ chart.id }}">
+        <div>
+          <div class="chart-card-header">
+            <h3 class="chart-card-title">{{ chart.title }}</h3>
+            {% if chart.subtitle %}
+              <p class="chart-card-subtitle">{{ chart.subtitle }}</p>
+            {% endif %}
+          </div>
+          <div id="chart_{{ chart.id }}" class="chart-container"></div>
         </div>
-        <div id="chart_{{ chart.id }}" class="chart-container"></div>
+
+        <!-- 4 Period Buttons: Defaulting to 'week' -->
+        <div class="chart-period-bar" data-chart-id="{{ chart.id }}">
+          <button type="button" class="period-btn" data-period="day">Last Day</button>
+          <button type="button" class="period-btn active" data-period="week">Last Week</button>
+          <button type="button" class="period-btn" data-period="month">Last Month</button>
+          <button type="button" class="period-btn" data-period="inception">Inception</button>
+        </div>
       </div>
     {% endfor %}
   </div>
@@ -57,7 +102,9 @@
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const rows = {{ dashboard_rows | tojson }};
+    const chartInstances = {};
 
+    // 1. Initialize ApexCharts
     rows.forEach(row => {
       row.charts.forEach(chart => {
         const elem = document.getElementById("chart_" + chart.id);
@@ -72,13 +119,18 @@
             type: 'bar',
             height: 240,
             toolbar: { show: false },
-            fontFamily: 'inherit'
+            fontFamily: 'inherit',
+            animations: {
+              enabled: true,
+              easing: 'easeinout',
+              speed: 400
+            }
           },
           plotOptions: {
             bar: {
               borderRadius: 6,
               columnWidth: '45%',
-              distributed: true, // Applies individual color per column
+              distributed: true,
               dataLabels: { position: 'top' }
             }
           },
@@ -122,10 +174,43 @@
           }
         };
 
-        const apexChart = new ApexCharts(elem, options);
-        apexChart.render();
+        const apexInstance = new ApexCharts(elem, options);
+        apexInstance.render();
+        chartInstances[chart.id] = apexInstance;
+      });
+    });
+
+    // 2. Button Click Handler with Async Update
+    document.querySelectorAll(".chart-period-bar").forEach(bar => {
+      const chartId = bar.getAttribute("data-chart-id");
+      const buttons = bar.querySelectorAll(".period-btn");
+
+      buttons.forEach(btn => {
+        btn.addEventListener("click", async function () {
+          // Update active highlight style
+          buttons.forEach(b => b.classList.remove("active"));
+          this.classList.add("active");
+
+          const period = this.getAttribute("data-period");
+          const chart = chartInstances[chartId];
+          if (!chart) return;
+
+          try {
+            // Fetch live filtered counts from backend
+            const response = await fetch(`/portal/api/dashboard/chart-data?chart_id=${chartId}&period=${period}`);
+            if (response.ok) {
+              const resData = await response.json();
+              if (resData.series_data) {
+                chart.updateSeries([{
+                  data: resData.series_data
+                }]);
+              }
+            }
+          } catch (err) {
+            console.error("Failed to load chart data for period:", period, err);
+          }
+        });
       });
     });
   });
 </script>
-
