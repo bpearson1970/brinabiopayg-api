@@ -20,7 +20,7 @@
     justify-content: space-between;
   }
   .chart-card-header {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
   .chart-card-title {
     font-size: 1.1rem;
@@ -36,9 +36,8 @@
   .chart-container {
     min-height: 240px;
     width: 100%;
+    cursor: pointer;
   }
-
-  /* Time period button group */
   .chart-period-bar {
     display: flex;
     gap: 6px;
@@ -62,14 +61,119 @@
   .period-btn:hover {
     background: #e2e8f0;
     color: #1e293b;
-    border-color: #94a3b8;
   }
-  /* Selected button highlight (brand navy) */
   .period-btn.active {
     background: #002b80;
     border-color: #002b80;
     color: #ffffff;
     box-shadow: 0 2px 6px rgba(0, 43, 128, 0.25);
+  }
+
+  /* Modal Popup Styles */
+  .drilldown-modal-backdrop {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  .drilldown-modal-backdrop.open {
+    display: flex;
+  }
+  .drilldown-modal {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    max-width: 1050px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modalIn 0.2s ease-out;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .drilldown-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 22px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+  }
+  .drilldown-modal-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+  .drilldown-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #64748b;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+  }
+  .drilldown-modal-close:hover {
+    color: #0f172a;
+    background: #e2e8f0;
+  }
+  .drilldown-modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .drilldown-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    text-align: left;
+  }
+  .drilldown-table th {
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 700;
+    padding: 10px 14px;
+    border-bottom: 2px solid #cbd5e1;
+    position: sticky;
+    top: 0;
+  }
+  .drilldown-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #1e293b;
+  }
+  .drilldown-table tr:hover td {
+    background: #f8fafc;
+  }
+  .drilldown-empty {
+    text-align: center;
+    padding: 40px;
+    color: #64748b;
+    font-size: 0.95rem;
+  }
+  .badge-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: #e0f2fe;
+    color: #0369a1;
+    font-weight: 600;
+    font-size: 0.78rem;
   }
 </style>
 
@@ -87,7 +191,6 @@
           <div id="chart_{{ chart.id }}" class="chart-container"></div>
         </div>
 
-        <!-- 4 Period Buttons: Defaulting to 'week' -->
         <div class="chart-period-bar" data-chart-id="{{ chart.id }}">
           <button type="button" class="period-btn" data-period="day">Last Day</button>
           <button type="button" class="period-btn active" data-period="week">Last Week</button>
@@ -99,12 +202,38 @@
   </div>
 {% endfor %}
 
+<!-- Drilldown Modal Popup -->
+<div id="drilldownModalBackdrop" class="drilldown-modal-backdrop" onclick="closeDrilldown(event)">
+  <div class="drilldown-modal" onclick="event.stopPropagation()">
+    <div class="drilldown-modal-header">
+      <h3 class="drilldown-modal-title" id="drilldownTitle">Records</h3>
+      <button type="button" class="drilldown-modal-close" onclick="closeDrilldownModal()">&times;</button>
+    </div>
+    <div class="drilldown-modal-body" id="drilldownBody">
+      <div class="drilldown-empty">Loading records...</div>
+    </div>
+  </div>
+</div>
+
 <script>
+  const columnKeyMapping = {
+    "submissions_pipeline": ["received", "in_queue", "processed", "cancelled"]
+  };
+
+  function closeDrilldownModal() {
+    document.getElementById("drilldownModalBackdrop").classList.remove("open");
+  }
+
+  function closeDrilldown(e) {
+    if (e.target.id === "drilldownModalBackdrop") {
+      closeDrilldownModal();
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     const rows = {{ dashboard_rows | tojson }};
     const chartInstances = {};
 
-    // 1. Initialize ApexCharts
     rows.forEach(row => {
       row.charts.forEach(chart => {
         const elem = document.getElementById("chart_" + chart.id);
@@ -120,10 +249,78 @@
             height: 240,
             toolbar: { show: false },
             fontFamily: 'inherit',
-            animations: {
-              enabled: true,
-              easing: 'easeinout',
-              speed: 400
+            events: {
+              dataPointSelection: async function (event, chartContext, config) {
+                const dataPointIdx = config.dataPointIndex;
+                if (dataPointIdx < 0) return;
+
+                const columnKeys = columnKeyMapping[chart.id] || [];
+                const columnKey = columnKeys[dataPointIdx];
+                const categoryLabel = chart.categories[dataPointIdx] || "Details";
+
+                // Get active period button
+                const card = document.getElementById("card_" + chart.id);
+                const activeBtn = card ? card.querySelector(".period-btn.active") : null;
+                const period = activeBtn ? activeBtn.getAttribute("data-period") : "week";
+
+                // Open modal with loading state
+                const backdrop = document.getElementById("drilldownModalBackdrop");
+                const titleEl = document.getElementById("drilldownTitle");
+                const bodyEl = document.getElementById("drilldownBody");
+
+                titleEl.textContent = `${chart.title}: ${categoryLabel}`;
+                bodyEl.innerHTML = '<div class="drilldown-empty">Loading records...</div>';
+                backdrop.classList.add("open");
+
+                try {
+                  const res = await fetch(`/portal/auth/api/dashboard/drilldown?chart_id=${chart.id}&column_key=${columnKey}&period=${period}`);
+                  if (res.ok) {
+                    const data = await res.json();
+                    const records = data.records || [];
+
+                    if (records.length === 0) {
+                      bodyEl.innerHTML = '<div class="drilldown-empty">No records found for this period.</div>';
+                      return;
+                    }
+
+                    let tableHtml = `
+                      <table class="drilldown-table">
+                        <thead>
+                          <tr>
+                            <th>Submission Ref</th>
+                            <th>Company Name</th>
+                            <th>Processing Stage</th>
+                            <th>Awaiting On</th>
+                            <th>Created On</th>
+                            <th>Last Update</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                    `;
+
+                    records.forEach(r => {
+                      tableHtml += `
+                        <tr>
+                          <td><strong>${r.submission_ref}</strong></td>
+                          <td>${r.company_name}</td>
+                          <td><span class="badge-tag">${r.processing_stage}</span></td>
+                          <td>${r.awaiting_on}</td>
+                          <td>${r.created_on}</td>
+                          <td>${r.last_update}</td>
+                        </tr>
+                      `;
+                    });
+
+                    tableHtml += `</tbody></table>`;
+                    bodyEl.innerHTML = tableHtml;
+                  } else {
+                    bodyEl.innerHTML = '<div class="drilldown-empty" style="color: #ef4444;">Failed to fetch records.</div>';
+                  }
+                } catch (err) {
+                  console.error("Drilldown error:", err);
+                  bodyEl.innerHTML = '<div class="drilldown-empty" style="color: #ef4444;">Error loading data.</div>';
+                }
+              }
             }
           },
           plotOptions: {
@@ -169,7 +366,7 @@
           tooltip: {
             theme: 'light',
             y: {
-              formatter: function (val) { return val + " records"; }
+              formatter: function (val) { return val + " records (click to view)"; }
             }
           }
         };
@@ -180,14 +377,13 @@
       });
     });
 
-    // 2. Button Click Handler with Async Update
+    // Button click handler
     document.querySelectorAll(".chart-period-bar").forEach(bar => {
       const chartId = bar.getAttribute("data-chart-id");
       const buttons = bar.querySelectorAll(".period-btn");
 
       buttons.forEach(btn => {
         btn.addEventListener("click", async function () {
-          // Update active highlight style
           buttons.forEach(b => b.classList.remove("active"));
           this.classList.add("active");
 
@@ -196,8 +392,8 @@
           if (!chart) return;
 
           try {
-            // Fetch live filtered counts from backend
-            const response = await fetch(`/portal/auth/api/dashboard/chart-data?chart_id=${chartId}&period=${period}`);
+            const url = `/portal/auth/api/dashboard/chart-data?chart_id=${chartId}&period=${period}`;
+            const response = await fetch(url);
             if (response.ok) {
               const resData = await response.json();
               if (resData.series_data) {
