@@ -25,6 +25,7 @@ from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
 from services.dashboard_service import load_user_dashboard
 from services.dashboard_service import fetch_submissions_metrics
+from services.dashboard_service import fetch_submissions_metrics, fetch_submissions_drilldown
 
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
@@ -650,6 +651,38 @@ def get_chart_data(
         return JSONResponse({"series_data": series_data})
 
     return JSONResponse({"series_data": [0, 0, 0, 0]})
+
+@router.get("/api/dashboard/drilldown")
+def get_chart_drilldown(
+    request: Request,
+    chart_id: str = Query(...),
+    column_key: str = Query(...),
+    period: str = Query("week"),
+):
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    if not token:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    users = odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "search_read",
+        [[("x_invite_token", "=", token), ("x_active", "=", True)]],
+        {
+            "fields": ["id", "x_name", "x_email_address", "x_user_type"],
+            "limit": 1,
+        },
+    )
+
+    if not users:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    user = users[0]
+
+    if chart_id == "submissions_pipeline":
+        records = fetch_submissions_drilldown(odoo, user, column_key=column_key, period=period)
+        return JSONResponse({"records": records, "count": len(records)})
+
+    return JSONResponse({"records": [], "count": 0})
 
 
 ############################################
