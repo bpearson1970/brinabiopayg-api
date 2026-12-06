@@ -1,0 +1,51 @@
+{
+  "version": "1.0",
+  "roles": {
+    "admin": {
+      "dashboard_title": "Admin Operations Dashboard",
+      "rows": [
+        {
+          "row_id": "operational_overview",
+          "columns": 3,
+          "charts": [
+            "submissions_pipeline",
+            "funding_approval_pipeline",
+            "post_approval_pipeline"
+          ]
+        }
+      ]
+    },
+    "internal": {
+      "dashboard_title": "Internal Operations Dashboard",
+      "rows": [
+        {
+          "row_id": "operational_overview",
+          "columns": 3,
+          "charts": [
+            "submissions_pipeline",
+            "funding_approval_pipeline",
+            "post_approval_pipeline"
+          ]
+        }
+      ]
+    },
+    "client": {
+      "groups": {
+        "all": {
+          "dashboard_title": "PAYG Client Portal",
+          "rows": [
+            {
+              "row_id": "operational_overview",
+              "columns": 3,
+              "charts": [
+                "submissions_pipeline",
+                "funding_approval_pipeline",
+                "post_approval_pipeline"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
