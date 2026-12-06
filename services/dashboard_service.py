@@ -151,12 +151,12 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
         "rows": resolved_rows
     }
 
-
 def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str = "week", chart_id: str = "submissions_pipeline") -> list[dict]:
     """
     Generic drilldown record query:
       - Uses chart_id to load the stage_config from dashboard_charts.json.
       - Resolves records from x_payg_onboarding.
+      - Returns records sorted by stage order (x_order) ASC, then submission reference ASC.
     """
     chart_def = get_chart_def(chart_id)
     stage_cfg = chart_def.get("stage_config", {
@@ -216,25 +216,28 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
             [onboarding_domain],
             {
                 "fields": ["id", "x_name", "x_company_name", "x_stage_id", "create_date", "write_date"],
-                "order": "write_date desc",
                 "limit": 100
             }
         )
 
         stage_ids = list({r["x_stage_id"][0] for r in records if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple))})
         stage_awaiting_map = {}
+        stage_order_map = {}
 
         if stage_ids:
             try:
+                # Also fetch x_order so we can sort accurately by pipeline sequence
                 stages = odoo.execute_kw(
                     "x_payg_onboarding_stages",
                     "read",
                     [stage_ids],
-                    {"fields": ["id", "x_awaiting_on"]}
+                    {"fields": ["id", "x_awaiting_on", "x_order"]}
                 )
                 for s in stages:
                     raw_val = s.get("x_awaiting_on") or ""
-                    stage_awaiting_map[s["id"]] = awaiting_on_labels.get(raw_val, raw_val.replace("_", " ").title() if raw_val else "-")
+                    friendly = awaiting_on_labels.get(raw_val, raw_val.replace("_", " ").title() if raw_val else "-")
+                    stage_awaiting_map[s["id"]] = friendly
+                    stage_order_map[s["id"]] = s.get("x_order") or 0
             except Exception as se:
                 print(f"[DRILLDOWN] Stage read warning: {se}", flush=True)
 
@@ -242,10 +245,12 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
         for r in records:
             stage_display = "-"
             stage_awaiting = "-"
+            stage_order = 0
             if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple)):
                 stage_id = r["x_stage_id"][0]
                 stage_display = r["x_stage_id"][1]
                 stage_awaiting = stage_awaiting_map.get(stage_id, "-")
+                stage_order = stage_order_map.get(stage_id, 0)
 
             formatted.append({
                 "submission_ref": r.get("x_name") or "-",
@@ -254,9 +259,19 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
                 "awaiting_on": stage_awaiting,
                 "created_on": (r.get("create_date") or "-")[:16],
                 "last_update": (r.get("write_date") or "-")[:16],
+                "_stage_order": stage_order
             })
 
+        # Sort: First by stage order (asc), then by submission ref (asc)
+        formatted.sort(key=lambda x: (x["_stage_order"], x["submission_ref"]))
+
+        # Remove internal sort key before returning to UI
+        for row in formatted:
+            row.pop("_stage_order", None)
+
         return formatted
+
     except Exception as e:
         print(f"[DRILLDOWN] Error reading x_payg_onboarding: {e}", flush=True)
         return []
+
