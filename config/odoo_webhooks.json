@@ -1,0 +1,12 @@
+[
+  {
+    "description": "Send PAYG Onboarding Submission Confirmation Email",
+    "external_id": "studio_customization.payg_send_submission_email",
+    "endpoint_path": "/api/v1/email/send-submission-review"
+  },
+  {
+    "description": "Invitation email to PAYG Portal Users",
+    "external_id": "studio_customization.payg_portal_users_x_invitation_email",
+    "endpoint_path": "/portal/auth/request-link"
+  }
+]
