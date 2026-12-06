@@ -1,50 +1,61 @@
 {
-  "rows": [
-    {
-      "charts": [
-        {
-          "id": "submissions_pipeline",
-          "title": "Submissions",
-          "subtitle": "Intake & verification queue",
-          "categories": ["Received", "In Queue", "Processed", "Cancelled"],
-          "colors": ["#3b82f6", "#f59e0b", "#10b981", "#ef4444"],
-          "stage_config": {
-            "received_order": 10,
-            "in_queue_min": 10,
-            "in_queue_max": 40,
-            "processed_order": 40,
-            "cancelled_order": 300
-          }
-        },
-        {
-          "id": "funding_approval",
-          "title": "Funding Approval",
-          "subtitle": "Credit & underwriting pipeline",
-          "categories": ["Submitted", "In Queue", "Approved", "Declined"],
-          "colors": ["#3b82f6", "#f59e0b", "#10b981", "#ef4444"],
-          "stage_config": {
-            "received_order": 40,
-            "in_queue_min": 40,
-            "in_queue_max": 100,
-            "processed_order": 100,
-            "cancelled_order": 300
-          }
-        },
-        {
-          "id": "post_approval",
-          "title": "Post Approval",
-          "subtitle": "Disbursement & onboarding",
-          "categories": ["Initiated", "In Queue", "Completed", "Cancelled"],
-          "colors": ["#3b82f6", "#f59e0b", "#10b981", "#ef4444"],
-          "stage_config": {
-            "received_order": 100,
-            "in_queue_min": 100,
-            "in_queue_max": 200,
-            "processed_order": 200,
-            "cancelled_order": 300
-          }
-        }
-      ]
+  "charts": {
+    "submissions_pipeline": {
+      "id": "submissions_pipeline",
+      "type": "column_chart",
+      "title": "Submissions",
+      "subtitle": "Intake & verification queue",
+      "columns": [
+        {"key": "received", "label": "Received", "color": "#3b82f6"},
+        {"key": "in_queue", "label": "In Queue", "color": "#f59e0b"},
+        {"key": "processed", "label": "Processed", "color": "#10b981"},
+        {"key": "cancelled", "label": "Cancelled", "color": "#ef4444"}
+      ],
+      "stage_config": {
+        "received_order": 10,
+        "in_queue_min": 10,
+        "in_queue_max": 40,
+        "processed_order": 40,
+        "cancelled_order": 300
+      }
+    },
+    "funding_approval": {
+      "id": "funding_approval",
+      "type": "column_chart",
+      "title": "Funding Approval",
+      "subtitle": "Credit & underwriting pipeline",
+      "columns": [
+        {"key": "received", "label": "Received", "color": "#3b82f6"},
+        {"key": "in_queue", "label": "In Queue", "color": "#f59e0b"},
+        {"key": "processed", "label": "Approved", "color": "#10b981"},
+        {"key": "cancelled", "label": "Declined", "color": "#ef4444"}
+      ],
+      "stage_config": {
+        "received_order": 40,
+        "in_queue_min": 40,
+        "in_queue_max": 100,
+        "processed_order": 100,
+        "cancelled_order": 300
+      }
+    },
+    "post_approval": {
+      "id": "post_approval",
+      "type": "column_chart",
+      "title": "Post Approval",
+      "subtitle": "Disbursement & onboarding",
+      "columns": [
+        {"key": "received", "label": "Received", "color": "#3b82f6"},
+        {"key": "in_queue", "label": "In Queue", "color": "#f59e0b"},
+        {"key": "processed", "label": "Completed", "color": "#10b981"},
+        {"key": "cancelled", "label": "Cancelled", "color": "#ef4444"}
+      ],
+      "stage_config": {
+        "received_order": 100,
+        "in_queue_min": 100,
+        "in_queue_max": 200,
+        "processed_order": 200,
+        "cancelled_order": 300
+      }
     }
-  ]
+  }
 }
