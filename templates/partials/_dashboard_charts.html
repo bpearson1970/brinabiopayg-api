@@ -63,13 +63,10 @@
         const elem = document.getElementById("chart_" + chart.id);
         if (!elem) return;
 
-        const seriesData = chart.series[0]?.data || [0, 0];
-        const categories = chart.categories || ["Processed", "In Queue"];
-
         const options = {
           series: [{
             name: chart.title,
-            data: seriesData
+            data: chart.series_data
           }],
           chart: {
             type: 'bar',
@@ -81,18 +78,14 @@
             bar: {
               borderRadius: 6,
               columnWidth: '45%',
-              distributed: true,
-              dataLabels: {
-                position: 'top'
-              }
+              distributed: true, // Applies individual color per column
+              dataLabels: { position: 'top' }
             }
           },
-          colors: chart.colors || ['#002b80', '#e2a03f'],
+          colors: chart.colors,
           dataLabels: {
             enabled: true,
-            formatter: function (val) {
-              return val;
-            },
+            formatter: function (val) { return val; },
             offsetY: -20,
             style: {
               fontSize: '12px',
@@ -101,7 +94,7 @@
           },
           legend: { show: false },
           xaxis: {
-            categories: categories,
+            categories: chart.categories,
             labels: {
               style: {
                 colors: '#64748b',
@@ -124,9 +117,7 @@
           tooltip: {
             theme: 'light',
             y: {
-              formatter: function (val) {
-                return val + " records";
-              }
+              formatter: function (val) { return val + " records"; }
             }
           }
         };
@@ -137,3 +128,4 @@
     });
   });
 </script>
+
