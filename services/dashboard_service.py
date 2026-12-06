@@ -48,6 +48,8 @@ def load_user_dashboard(user_type: str, client_group: str = "all") -> dict:
             "charts": row_charts
         })
 
+    print(f"[DASHBOARD] user_type: {user_type}, found {len(resolved_rows)} rows", flush=True)
+
     return {
         "dashboard_title": dashboard_title,
         "rows": resolved_rows
