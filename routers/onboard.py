@@ -1,0 +1,141 @@
+# routers/onboard.py
+import os
+import json
+import base64
+from fastapi import APIRouter, Request, HTTPException
+from fastapi.templating import Jinja2Templates
+from weasyprint import HTML
+
+from services.onboarding_service import create_onboarding_record
+from services.utils import get_client_ip, parse_user_agent
+from utils.doc_helpers import get_html_branding_context
+from core.config import (
+    CLIENT_MAP_FILE,
+    SECTION_CATALOG,
+    ONBOARD_SUBMISSIONS_DIR,
+)
+
+router = APIRouter(tags=["Onboarding & Receipts"])
+templates = Jinja2Templates(directory="templates")
+
+
+@router.get("/onboard")
+async def onboard_status():
+    return {"status": "ok", "message": "Onboarding endpoint ready"}
+
+
+@router.get("/onboard/{client_code}")
+async def onboard_form(request: Request, client_code: str):
+    with open(CLIENT_MAP_FILE) as f:
+        client_map = json.load(f)
+
+    client_info = client_map.get(client_code)
+    if not client_info:
+        raise HTTPException(status_code=404, detail="Unknown onboarding code")
+
+    with open(SECTION_CATALOG) as f:
+        catalog = json.load(f).get("sections", {})
+
+    client_sections = client_info.get("sections", {})
+    form_sections = []
+    for section_key, section_meta in catalog.items():
+        version_name = client_sections.get(section_key)
+        if version_name and version_name != "none":
+            version_entry = section_meta.get("versions", {}).get(version_name)
+            if version_entry and version_entry.get("file"):
+                form_sections.append({
+                    "key": section_key,
+                    "title": section_meta.get("title", ""),
+                    "file": f"includes/{version_entry['file']}",
+                })
+
+    return templates.TemplateResponse(
+        request=request,
+        name=client_info["template"],
+        context={
+            "client_code": client_code,
+            "client_id": client_info["client_id"],
+            "company_name": client_info["company_name"],
+            "show_company_name": client_info.get("show_company_name", False),
+            "logo": client_info["logo"],
+            "active": client_info["active"],
+            "form_sections": form_sections,
+            "version": request.app.state.current_version,
+            **get_html_branding_context(),
+        },
+    )
+
+
+@router.post("/onboard")
+async def onboard_submit(request: Request):
+    payload = await request.json()
+    payload["x_ip_address"] = get_client_ip(request)
+    payload["x_user_agent"] = parse_user_agent(request.headers.get("user-agent", ""))
+
+    submission_reference = payload.get("x_submit_reference")
+    if not submission_reference:
+        return {"success": False, "message": "Submission reference missing."}
+
+    file_name = os.path.join(ONBOARD_SUBMISSIONS_DIR, f"{submission_reference}.json")
+    with open(file_name, "w", encoding="utf-8") as file:
+        json.dump(payload, file, indent=4)
+
+    odoo_record_id = create_onboarding_record(payload)
+    return {
+        "success": True,
+        "submission_reference": submission_reference,
+        "odoo_record_id": odoo_record_id,
+    }
+
+
+@router.get("/receipt")
+async def receipt(
+    request: Request,
+    submission_reference: str = "",
+    company_name: str = "",
+    submitted_by: str = "",
+    version: str = "",
+    submitted_timestamp: str = "",
+    active: str = "",
+):
+    return templates.TemplateResponse(
+        request=request,
+        name="brinapayg_onboard_receipt.html",
+        context={
+            "submission_reference": submission_reference,
+            "company_name": company_name,
+            "submitted_by": submitted_by,
+            "version": version,
+            "submitted_timestamp": submitted_timestamp,
+            "ip_address": get_client_ip(request),
+            "user_agent": parse_user_agent(request.headers.get("user-agent", "")),
+            "active": active,
+            **get_html_branding_context(),
+        },
+    )
+
+
+@router.post("/generate-receipt-pdf")
+async def receipt_pdf(request: Request):
+    data = await request.json()
+    html_content = templates.get_template("brinapayg_onboard_receipt.html").render(
+        submission_reference=data["submission_reference"],
+        company_name=data["company_name"],
+        submitted_by=data["submitted_by"],
+        version=data["version"],
+        submitted_timestamp=data["submitted_timestamp"],
+        active=data["active_value"],
+        ip_address=get_client_ip(request),
+        user_agent=parse_user_agent(request.headers.get("user-agent", "")),
+        **get_html_branding_context(),
+    )
+
+    pdf = HTML(string=html_content).write_pdf(zoom=0.8)
+    pdf_base64 = base64.b64encode(pdf).decode("utf-8")
+
+    return {
+        "success": True,
+        "submission_reference": data["submission_reference"],
+        "filename": f"PAYG_Submission_Receipt_{data['submission_reference']}.pdf",
+        "pdf_base64": pdf_base64,
+    }

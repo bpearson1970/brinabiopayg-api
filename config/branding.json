@@ -1,0 +1,20 @@
+{
+  "html_context": {
+    "header_logo": "BrinaBioPAYG.png",
+    "footer_logo": "BrinaMedical.png"
+  },
+  "email_attachments": [
+    {
+      "filename": "BrinaBioPAYG.png",
+      "content_id": "brinabio_logo"
+    },
+    {
+      "filename": "BrinaMedical.png",
+      "content_id": "brina_medical_logo"
+    },
+    {
+      "filename": "PAYG_On-boarding_Team_Signature.png",
+      "content_id": "payg_sign"
+    }
+  ]
+}

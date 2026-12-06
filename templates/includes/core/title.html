@@ -1,27 +1,33 @@
 <div class="header">
     <div class="header-top">
         <div class="logo">
-            <img src="/static/images/BrinaBioPAYG.png" alt="Brina Bio PAYG">
+            <img src="data:image/png;base64,{{ header_logo }}" alt="BrinaBioPAYG logo">
         </div>
         
         <div class="title">
             <h1>Client On-Boarding Submission</h1>
-            
-            {% if company_name %}
-                <div class="client-info">
-                    <div class="company-name">
-                        {{ company_name }}
-                    </div>
-    
-                    {% if logo %}
-                        <img
-                            class="client-logo"
-                            src="/static/images/{{ logo }}"
-                            alt="{{ company_name }}">
-                    {% endif %}
-                </div>            
+        
+            {% if (show_company_name and company_name) or logo %}
+            <div class="client-info">
+                
+                {% if show_company_name and company_name %}
+                <div class="company-name">
+                    {{ company_name }}
+                </div>
+                {% endif %}
+        
+                {% if logo %}
+                <img 
+                    class="client-logo"
+                    src="/static/images/{{ logo }}" 
+                    alt="{{ company_name }}"
+                >
+                {% endif %}
+        
+            </div>
             {% endif %}
         </div>
+        
     </div>
     <div id="test-mode-banner"> 
         <div class="title">

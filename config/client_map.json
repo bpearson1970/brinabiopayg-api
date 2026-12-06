@@ -2,6 +2,7 @@
   "MediWeightLoss": {
     "client_id": "43352",
     "company_name": "Medi-WeightLoss",
+    "show_company_name": true,
     "logo": "MediWeightLoss.png",
     "template": "brinapayg_onboard_form_43352.html",
     "active": "0",
@@ -21,18 +22,19 @@
   "Standard": {
     "client_id": "00042",
     "company_name": "No Group Association - Individual",
+    "show_company_name": false,
     "logo": null,
     "template": "brinapayg_onboard_form_00042.html",
-    "active": "1",
+    "active": "0",
     "active_comment": "0 means Inactive, 1 means Active, 100 means Test Mode, Any other number is a passcode to activate",
     "sections": {
       "entity": "corporate",
       "contacts": "standard",
-      "operations": "none",
-      "financials": "none",
-      "banking": "none",
-      "insurances": "none",
-      "credit_bureau": "none",
+      "operations": "standard",
+      "financials": "standard",
+      "banking": "standard",
+      "insurances": "standard",
+      "credit_bureau": "standard",
       "submission": "standard"
     }     
   },
@@ -40,6 +42,7 @@
   "ProductionTest": {
     "client_id": "99099",
     "company_name": "Production Test",
+    "show_company_name": false,
     "logo": null,
     "template": "brinapayg_onboard_form_99099.html",
     "active": "99",
@@ -48,41 +51,23 @@
       "entity": "corporate",
       "contacts": "standard",
       "operations": "standard",
-      "financials": "standard",
-      "banking": "standard",
-      "insurances": "standard",
-      "credit_bureau": "standard",
+      "financials": "none",
+      "banking": "none",
+      "insurances": "none",
+      "credit_bureau": "none",
       "submission": "standard"
     }     
   },
-
-  "TestMedicalGroup": {
+  
+    "TestMedicalGroup": {
     "client_id": "10001",
     "company_name": "Test Medical Group",
+    "show_company_name": true,
     "logo": "testmedicallogo.png",
     "template": "brinapayg_onboard_form_10001.html",
     "active": "100",
     "active_comment": "0 means Inactive, 1 means Active, 100 means Test Mode, Any other number is a passcode to activate",
-    "sections": {
-      "entity": "corporate",
-      "contacts": "standard",
-      "operations": "standard",
-      "financials": "standard",
-      "banking": "standard",
-      "insurances": "standard",
-      "credit_bureau": "standard",
-      "submission": "standard"
-    }     
-  },
-
-   "Test": {
-    "client_id": "10002",
-    "company_name": null,
-    "logo": null,
-    "template": "brinapayg_onboard_form_10002.html",
-    "active": "100",
-    "active_comment": "0 means Inactive, 1 means Active, 100 means Test Mode, Any other number is a passcode to activate",
-    "sections": {
+      "sections": {
       "entity": "corporate",
       "contacts": "standard",
       "operations": "standard",

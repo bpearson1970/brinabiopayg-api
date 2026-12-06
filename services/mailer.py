@@ -1,19 +1,31 @@
 from typing import Optional, List
 import requests
 from services.m365_auth import get_access_token
+from pathlib import Path
+from jinja2 import Environment, FileSystemLoader
 
 GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0/me/sendMail"
 
-# Configure sender details (you can also set NOREPLY_EMAIL in Render environment variables)
-SENDER_DISPLAY_NAME = "PAYG On-boarding Team"
-NOREPLY_EMAIL = "noreply@brinamedical.com"
+# Points to your project's templates directory
+TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+
+# Default sender details (fallback if not specified)
+DEFAULT_SENDER_DISPLAY_NAME = "PAYG On-boarding Team"
+DEFAULT_NOREPLY_EMAIL = "noreply@brinamedical.com"
+
+def render_email_template(template_name: str, context: dict) -> str:
+    template = jinja_env.get_template(template_name)
+    return template.render(context)
 
 def send_email_with_attachments(
     to_email: str,
     subject: str,
     html_content: str,
     attachments: Optional[List[dict]] = None,
-    cc_email: Optional[str] = None
+    cc_email: Optional[str] = None,
+    sender_name: Optional[str] = None,
+    sender_email: Optional[str] = None
 ) -> dict:
     """
     Sends an email with optional attachments and CC recipient using Microsoft Graph API.
@@ -26,21 +38,28 @@ def send_email_with_attachments(
     """
     token = get_access_token(["Mail.Send"])
 
+    active_sender_name = sender_name or DEFAULT_SENDER_DISPLAY_NAME
+    active_sender_email = sender_email or DEFAULT_NOREPLY_EMAIL
+
+    # When sending as a specific/shared mailbox in Microsoft Graph:
+    # Keep the working endpoint:
+    endpoint = "https://graph.microsoft.com/v1.0/me/sendMail"
+    
     message = {
         "subject": subject,
         # Sender alias and display name
         "from": {
             "emailAddress": {
-                "name": SENDER_DISPLAY_NAME,
-                "address": NOREPLY_EMAIL
+                "name": active_sender_name,
+                "address": active_sender_email
             }
         },
         # If recipient hits Reply, routes to unmonitored inbox
         "replyTo": [
             {
                 "emailAddress": {
-                    "name": SENDER_DISPLAY_NAME,
-                    "address": NOREPLY_EMAIL
+                    "name": active_sender_name,
+                    "address": active_sender_email
                 }
             }
         ],

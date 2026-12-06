@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background-color: #fdf2f4; /* Brina soft blush pink */
+      margin: 0;
+      padding: 48px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .card {
+      position: relative;
+      background: #ffffff;
+      border-radius: 14px;
+      max-width: 500px;
+      width: 100%;
+      padding: 40px 32px 10px 32px;
+      box-shadow: 0 4px 20px rgba(217, 70, 125, 0.08);
+      text-align: center;
+    }
+    .badge {
+      width: 56px;
+      height: 56px;
+      line-height: 56px;
+      border-radius: 50%;
+      background-color: {{ badge_color | default('#16a34a') }};
+      color: #ffffff;
+      font-size: 26px;
+      margin: 0 auto 20px auto;
+      font-weight: bold;
+    }
+    h1 {
+      font-size: 22px;
+      color: #0000FF;
+      margin: 0 0 14px 0;
+    }
+    p {
+      font-size: 15px;
+      color: #383838;
+      line-height: 1.6;
+      margin: 0 0 12px 0;
+    }
+    .centered-thanks {
+      text-align: center;
+      font-weight: 500;
+      margin-top: 16px;
+      color: #111827;
+    }
+    .footer {
+      font-size: 13px;
+      color: #484D56;
+      margin-top: 15px;
+    }
+    .logo-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 24px;
+    }
+    .powered-text {
+      font-size: 11px;
+      color: #6b7280;
+      font-weight: 400;
+    }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 110px;
+      margin-bottom: 16px;
+    }
+    button {
+      background-color: #1609C3;
+      color: #ffffff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover {
+      background-color: #3627F5;
+    }
+    /* Red cross close button in top right */
+    .close-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #dc2626; /* bright modern red */
+      background: #fef2f2; /* soft light red background pill */
+      border: 1px solid #fee2e2;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1;
+      text-decoration: none;
+      transition: all 0.15s ease-in-out;
+    }
+    
+    .close-btn:hover {
+      background: #dc2626;
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+    
+    /* Subtle grey divider line after "Thank you!" */
+    .feedback-divider {
+      border: 0;
+      border-top: 1px solid #e5e7eb; /* clean Tailwind-style slate grey */
+      margin: 10px auto;
+      margin-top: 30px;
+      width: 85%;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+
+    <!-- Red Cross Close Button (closes window / tab) -->
+    <button 
+      class="close-btn" 
+      onclick="closeFeedbackWindow();" 
+      title="Close"
+      aria-label="Close"
+    >
+      &times;
+    </button>
+
+    <div class="badge">{{ icon }}</div>
+    <h1>{{ heading }}</h1>
+
+    <!-- Action / Message Content -->
+    {% if show_form %}
+      <p>{{ form_prompt }}</p>
+      <form method="POST" action="/api/v1/comm/feedback">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input type="hidden" name="action" value="{{ action }}">
+        <textarea name="notes" placeholder="Enter your comments here..." required></textarea>
+        <button type="submit">Submit Feedback</button>
+      </form>
+    {% else %}
+      <p>{{ message_body }}</p>
+      {% if show_thanks %}
+        <p class="centered-thanks">Thank you!</p>
+      {% endif %}
+    {% endif %}
+
+    <!-- Footer with divider -->
+    <hr class="feedback-divider">
+
+    <div class="footer">
+      <div>PAYG Program On-boarding &bull; Secure Feedback System</div>
+        <div class="logo-container" style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 25px;">
+            <span class="powered-text">powered by</span>
+            <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical logo" style="height: 20px; width: auto; display: block;">
+        </div>
+
+    </div>
+  </div>
+</body>
+<script>
+    function closeFeedbackWindow() {
+      // Attempt 1: Standard close
+      window.close();
+    
+      // Attempt 2: Overwrite reference trick
+      window.open('', '_self', '');
+      window.close();
+    
+    }
+</script>
+</html>

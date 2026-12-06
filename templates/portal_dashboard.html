@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <link rel="icon" type="image/png" href="/static/images/BrinaBioPAYG(vertical).png">
+  <title>{{ page_title or "PAYG Portal Dashboard" }} | BrinaBio</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #fdf2f4;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ================= STICKY TOP BANNER ================= */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      border-bottom: 1px solid #e2e8f0;
+      padding: 12px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+    }
+    .header-logo {
+      height: 48px;
+      width: auto;
+    }
+    .header-divider {
+      width: 1px;
+      height: 28px;
+      background: #e2e8f0;
+      margin: 0 20px;
+    }
+    .header-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #002b80;
+    }
+
+    /* Right side: User info & hamburger dropdown */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .menu-container {
+      position: relative;
+    }
+    .hamburger-btn {
+      background: transparent;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+    .hamburger-btn:hover {
+      background-color: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    .hamburger-line {
+      width: 18px;
+      height: 2px;
+      background-color: #002b80;
+      border-radius: 2px;
+    }
+    .user-info {
+      text-align: right;
+    }
+    .user-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .last-login {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    /* Dropdown panel */
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: calc(100% + 8px);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      min-width: 170px;
+      overflow: hidden;
+      z-index: 1010;
+    }
+    .dropdown-menu.show {
+      display: block;
+    }
+    .dropdown-item {
+      display: block;
+      width: 100%;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #334155;
+      text-decoration: none;
+      text-align: left;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .dropdown-item:hover {
+      background-color: #f0f7ff;
+      color: #002b80;
+    }
+    .dropdown-divider {
+      height: 1px;
+      background: #f1f5f9;
+      margin: 4px 0;
+    }
+    .dropdown-item.logout {
+      color: #dc2626;
+    }
+    .dropdown-item.logout:hover {
+      background-color: #fef2f2;
+      color: #b91c1c;
+    }
+
+    /* ================= MAIN CONTAINER ================= */
+    .main-wrapper {
+      flex: 1;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ================= SECTION 2: WORKSPACE (LIGHT BLUE) ================= */
+    .workspace-section {
+      background: #f0f7ff;
+      border: 1px solid #d4e8fc;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      min-height: 500px;
+      padding: 32px;
+    }
+
+    /* ================= SECTION 3: FOOTER (WHITE CARD) ================= */
+    .footer-card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #64748b;
+    }
+    .footer-version {
+      font-weight: 500;
+    }
+    .footer-powered {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .footer-powered img {
+      height: 18px;
+      width: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. STICKY TOP BANNER -->
+  <header class="sticky-header">
+    <div class="header-left">
+      <img src="data:image/png;base64,{{ header_logo }}" class="header-logo" alt="BrinaBio PAYG">
+      <div class="header-divider"></div>
+      <h1 class="header-title">{{ page_title or "PAYG Portal Dashboard" }}</h1>
+    </div>
+
+    <div class="header-right">
+      <!-- Hamburger Menu (to the left of user's name) -->
+      <div class="menu-container">
+        <button class="hamburger-btn" id="menuToggle" aria-label="Toggle navigation menu">
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+          <span class="hamburger-line"></span>
+        </button>
+        <div class="dropdown-menu" id="dropdownMenu">
+          <a href="/portal/my-details" class="dropdown-item">My details</a>
+          <div class="dropdown-divider"></div>
+          <form action="/portal/auth/logout" method="POST" style="margin: 0;">
+            <button type="submit" class="dropdown-item logout">Logout</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- User Name & Local Last Login -->
+      <div class="user-info">
+        <div class="user-name">{{ user_name or "Portal User" }}</div>
+        <div class="last-login">
+          Last login: <span id="lastLoginDisplay" data-utc="{{ last_login_iso }}">Active now</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <div class="main-wrapper">
+
+    <!-- 2. MIDDLE WORKSPACE SECTION (MIN 500PX) -->
+    <main class="workspace-section">
+      <!-- Dynamic JSON Charts Row -->
+      {% include "partials/_dashboard_charts.html" %}
+    </main>
+
+    <!-- 3. BOTTOM FOOTER CARD -->
+    <footer class="footer-card">
+      <div class="footer-version">
+        Version {{ app_version }} | {{ version_date }}
+      </div>
+      <div class="footer-powered">
+        <span>powered by</span>
+        <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical">
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // 1. Dropdown toggle
+    const toggleBtn = document.getElementById('menuToggle');
+    const menu = document.getElementById('dropdownMenu');
+
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.classList.toggle('show');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menu.contains(e.target) && e.target !== toggleBtn) {
+        menu.classList.remove('show');
+      }
+    });
+
+    // 2. Convert UTC last-login to the user's computer/phone local time
+    const loginElem = document.getElementById('lastLoginDisplay');
+    const utcDateStr = loginElem ? loginElem.getAttribute('data-utc') : null;
+    if (utcDateStr) {
+      try {
+        const localDate = new Date(utcDateStr);
+        if (!isNaN(localDate.getTime())) {
+          loginElem.textContent = localDate.toLocaleString(undefined, {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+          });
+        }
+      } catch (e) {
+        console.error("Error formatting local time:", e);
+      }
+    }
+
+    // 3. Prevent Back-Button exposure (Back-Forward Cache invalidation)
+    window.addEventListener('pageshow', (event) => {
+      // If page was restored from browser back-forward cache, force reload from server
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
+
+    // 4. Idle auto-logout driven by the environment variable
+    const timeoutMinutes = {{ timeout_minutes or 60 }};
+    const maxIdleSeconds = timeoutMinutes * 60;
+    let idleSeconds = 0;
+
+    // Reset idle timer on any user activity
+    const resetTimer = () => { idleSeconds = 0; };
+    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(event => {
+      window.addEventListener(event, resetTimer, { passive: true });
+    });
+
+    // 5. Check every second
+    setInterval(() => {
+      idleSeconds++;
+      if (idleSeconds >= maxIdleSeconds) {
+        // Find the logout form and auto-submit
+        const logoutForm = document.querySelector('form[action="/portal/auth/logout"]');
+        if (logoutForm) {
+          logoutForm.submit();
+        } else {
+          window.location.href = '/portal/auth/login';
+        }
+      }
+    }, 1000);
+    
+  </script>
+
+</body>
+</html>

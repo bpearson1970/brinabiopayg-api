@@ -6,30 +6,35 @@
       {
         "form_field": "x_company_name",
         "odoo_field": "x_company_name",
+        "odoo_form_tab": "Company / Entity",
         "label": "Company Name",
         "sequence": 10
       },
       {
         "form_field": "x_trading_name",
         "odoo_field": "x_trading_name",
+        "odoo_form_tab": "Company / Entity",
         "label": "Trading Name",
         "sequence": 20
       },
       {
         "form_field": "x_legal_form",
         "odoo_field": "x_legal_form",
+        "odoo_form_tab": "Company / Entity",
         "label": "Legal Form",
         "sequence": 30
       },
       {
         "form_field": "x_ein",
         "odoo_field": "x_ein",
+        "odoo_form_tab": "Company / Entity",
         "label": "EIN / Tax ID",
         "sequence": 40
       },
       {
         "form_field": "x_entity_formed",
         "odoo_field": "x_entity_formed",
+        "odoo_form_tab": "Company / Entity",
         "label": "Date Entity Formed",
         "sequence": 50
       }
@@ -42,24 +47,28 @@
       {
         "form_field": "x_registered_address",
         "odoo_field": "x_registered_address",
+        "odoo_form_tab": "Company / Entity",
         "label": "Registered Address",
         "sequence": 10
       },
       {
         "form_field": "x_city_town",
         "odoo_field": "x_city_town",
+        "odoo_form_tab": "Company / Entity",
         "label": "City / Town",
         "sequence": 20
       },
       {
         "form_field": "x_state",
         "odoo_field": "x_state",
+        "odoo_form_tab": "Company / Entity",
         "label": "State",
         "sequence": 30
       },
       {
         "form_field": "x_zip",
         "odoo_field": "x_zip",
+        "odoo_form_tab": "Company / Entity",
         "label": "Zip Code",
         "sequence": 40
       }
@@ -72,24 +81,28 @@
       {
         "form_field": "x_primary_contact_name",
         "odoo_field": "x_primary_contact_name",
+        "odoo_form_tab": "Contacts",
         "label": "Contact Name",
         "sequence": 10
       },
       {
         "form_field": "x_primary_contact_title",
         "odoo_field": "x_primary_contact_title",
+        "odoo_form_tab": "Contacts",
         "label": "Position / Title",
         "sequence": 20
       },
       {
         "form_field": "x_primary_contact_email",
         "odoo_field": "x_primary_contact_email",
+        "odoo_form_tab": "Contacts",
         "label": "Email",
         "sequence": 30
       },    
       {
         "form_field": "x_primary_contact_phone",
         "odoo_field": "x_primary_contact_phone",
+        "odoo_form_tab": "Contacts",
         "label": "Phone",
         "sequence": 40
       }
@@ -102,24 +115,28 @@
       {
         "form_field": "x_secondary_contact_name",
         "odoo_field": "x_secondary_contact_name",
+        "odoo_form_tab": "Contacts",
         "label": "Contact Name",
         "sequence": 10
       },
       {
         "form_field": "x_secondary_contact_title",
         "odoo_field": "x_secondary_contact_title",
+        "odoo_form_tab": "Contacts",
         "label": "Position / Title",
         "sequence": 20
       },
       {
         "form_field": "x_secondary_contact_email",
         "odoo_field": "x_secondary_contact_email",
+        "odoo_form_tab": "Contacts",
         "label": "Email",
         "sequence": 30
       },    
       {
         "form_field": "x_secondary_contact_phone",
         "odoo_field": "x_secondary_contact_phone",
+        "odoo_form_tab": "Contacts",
         "label": "Phone",
         "sequence": 40
       }
@@ -132,24 +149,28 @@
       {
         "form_field": "x_business_years",
         "odoo_field": "x_business_years",
+        "odoo_form_tab": "Operations",
         "label": "Years of Operation",
         "sequence": 10
       },
       {
         "form_field": "x_staff",
         "odoo_field": "x_staff",
+        "odoo_form_tab": "Operations",
         "label": "Number of Staff",
         "sequence": 20
       },
       {
         "form_field": "x_active_patients",
         "odoo_field": "x_active_patients",
+        "odoo_form_tab": "Operations",
         "label": "Active Patients",
         "sequence": 30
       },
       {
         "form_field": "x_patient_interactions",
         "odoo_field": "x_patient_interactions",
+        "odoo_form_tab": "Operations",
         "label": "Patient Interactions (Monthly)",
         "sequence": 40
       }
@@ -162,36 +183,42 @@
       {
         "form_field": "x_annual_turnover",
         "odoo_field": "x_annual_turnover",
+        "odoo_form_tab": "Financial",
         "label": "Annual Turnover",
         "sequence": 10
       },
       {
         "form_field": "x_total_assets",
         "odoo_field": "x_total_assets",
+        "odoo_form_tab": "Financial",
         "label": "Total Assets",
         "sequence": 20
       },
       {
         "form_field": "x_total_liabilities",
         "odoo_field": "x_total_liabilities",
+        "odoo_form_tab": "Financial",
         "label": "Total Liabilities",
         "sequence": 30
       },
       {
         "form_field": "x_net_assets",
         "odoo_field": "x_net_assets",
+        "odoo_form_tab": "Financial",
         "label": "Net Assets",
         "sequence": 40
       },
       {
         "form_field": "x_cash_assets",
         "odoo_field": "x_cash_assets",
+        "odoo_form_tab": "Financial",
         "label": "Cash and Cash Equivalents",
         "sequence": 50
       },
       {
         "form_field": "x_payables",
         "odoo_field": "x_payables",
+        "odoo_form_tab": "Financial",
         "label": "Short Term Payables",
         "sequence": 60
       }
@@ -204,6 +231,7 @@
       {
         "form_field": "x_bank_name",
         "odoo_field": "x_bank_name",
+        "odoo_form_tab": "Banking",
         "label": "Primary Banking Relationship",
         "sequence": 10
       },       
@@ -211,11 +239,13 @@
         "form_field": "x_bank_years",
         "odoo_field": "x_bank_years",
         "label": "Years with Primary Bank",
+        "odoo_form_tab": "Banking",
         "sequence": 20
       },       
       {
         "form_field": "x_approved_credit",
         "odoo_field": "x_approved_credit",
+        "odoo_form_tab": "Banking",
         "label": "Existing Approved Credit Lines",
         "sequence": 30
       }
@@ -228,24 +258,28 @@
       {
         "form_field": "x_property_insurance",
         "odoo_field": "x_property_insurance",
+        "odoo_form_tab": "Insurance",
         "label": "Commercial Property Insurance",
         "sequence": 10
       },       
       {
         "form_field": "x_liability_insurance",
         "odoo_field": "x_liability_insurance",
+        "odoo_form_tab": "Insurance",
         "label": "General Liability Insurance",
         "sequence": 20
       },       
       {
         "form_field": "x_indemnity_insurance",
         "odoo_field": "x_indemnity_insurance",
+        "odoo_form_tab": "Insurance",
         "label": "Professional Indemnity Insurance",
         "sequence": 30
       },       
       {
         "form_field": "x_business_insurance",
         "odoo_field": "x_business_insurance",
+        "odoo_form_tab": "Insurance",
         "label": "Business Income Insurance",
         "sequence": 40
       }       
@@ -258,12 +292,14 @@
       {
         "form_field": "x_credit_bureau_name",
         "odoo_field": "x_credit_bureau_name",
+        "odoo_form_tab": "Credit Bureau",
         "label": "Credit Bureau",
         "sequence": 10
       },       
       {
         "form_field": "x_cs_score_value",
         "odoo_field": "x_cs_score_value",
+        "odoo_form_tab": "Credit Bureau",
         "label": "Score",
         "sequence": 20
       }

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <link rel="icon" type="image/png" href="/static/images/BrinaBioPAYG(vertical).png">
+  <title>PAYG Portal Sign-in | BrinaBio</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 16px;
+      background-color: #fdf2f4;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+    .header-card {
+      display: flex;
+      align-items: center;
+      padding: 20px 28px;
+      margin-bottom: 16px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .header-logo {
+      height: 56px;
+      width: auto;
+    }
+    .header-divider {
+      width: 1px;
+      height: 28px;
+      background: #e2e8f0;
+      margin: 0 20px;
+    }
+    .header-title {
+      font-size: 30px;
+      font-weight: 700;
+      color: #002b80;
+      margin: 0;
+    }
+    .card {
+      background: #f0f7ff;
+      border: 1px solid #d4e8fc;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      padding: 32px;
+      margin-bottom: 16px;
+    }
+    .form-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #334155;
+      margin: 0 0 20px 0;
+      text-align: center;
+    }
+    .form-group {
+      margin-bottom: 18px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #002b80;
+    }
+    input[type="email"] {
+      width: 100%;
+      height: 46px;
+      padding: 10px 14px;
+      font-size: 15px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background-color: #ffffff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input[type="email"]:focus {
+      border-color: #002b80;
+      box-shadow: 0 0 0 3px rgba(0, 43, 128, 0.1);
+    }
+    input.totp-input {
+      width: 100%;
+      height: 50px;
+      font-size: 22px;
+      text-align: center;
+      letter-spacing: 6px;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background-color: #ffffff;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input.totp-input:focus {
+      border-color: #002b80;
+      box-shadow: 0 0 0 3px rgba(0, 43, 128, 0.1);
+    }
+    .submit-btn {
+      width: 100%;
+      height: 48px;
+      background-color: #002b80;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background-color 0.2s;
+    }
+    .submit-btn:hover {
+      background-color: #001f5c;
+    }
+    .error-msg {
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+     .help-card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      padding: 18px 24px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #64748b;
+      margin-bottom: 20px;
+    }
+    .help-line-1 {
+      display: block;
+      margin-bottom: 6px;
+    }
+    .help-line-2 {
+      display: block;
+    }
+    .grey-divider {
+      width: 80%;
+      height: 1px;
+      background-color: #e2e8f0;
+      margin: 20px auto 20px auto;
+    }
+    .footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .footer img {
+      height: 18px;
+      width: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Top Header -->
+    <div class="header-card">
+      <img src="data:image/png;base64,{{ header_logo }}" class="header-logo" alt="BrinaBio PAYG">
+      <div class="header-divider"></div>
+      <h1 class="header-title">PAYG Portal Sign-in</h1>
+    </div>
+
+    <!-- Main Login Card (Light Blue) -->
+    <div class="card">
+      {% if error %}
+        <div class="error-msg">{{ error }}</div>
+      {% endif %}
+
+      <form action="/portal/auth/login" method="POST">
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input 
+            type="email" 
+            id="email" 
+            name="email" 
+            value="{{ email or '' }}" 
+            placeholder="name@company.com" 
+            autocomplete="email" 
+            required 
+            autofocus
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="totp_code">6-Digit Authenticator Code</label>
+          <input 
+            type="text" 
+            id="totp_code" 
+            name="totp_code" 
+            class="totp-input" 
+            maxlength="6" 
+            pattern="[0-9]{6}" 
+            inputmode="numeric" 
+            placeholder="000000" 
+            autocomplete="one-time-code" 
+            required
+          >
+        </div>
+
+        <button type="submit" class="submit-btn">Verify & Sign In</button>
+      </form>
+    </div>
+
+    <!-- Help Card with Integrated Divider & Footer -->
+    <div class="help-card">
+      <span class="help-line-1">Lost access to your authenticator device?</span>
+      <span class="help-line-2">Contact the PAYG Administrator to reset 2FA.</span>
+
+      <div class="grey-divider"></div>
+
+      <div class="footer">
+        <span>powered by</span>
+        <img src="data:image/png;base64,{{ footer_logo }}" alt="Brina Medical" margin-top="15px">
+      </div>
+    </div>
+    
+  </div>
+</body>
+</html>

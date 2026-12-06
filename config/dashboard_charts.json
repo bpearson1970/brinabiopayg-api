@@ -1,0 +1,61 @@
+{
+  "charts": {
+    "submissions_pipeline": {
+      "id": "submissions_pipeline",
+      "type": "column_chart",
+      "title": "Submissions",
+      "subtitle": "Intake & verification queue",
+      "columns": [
+        {"key": "received", "label": "Received", "color": "#3b82f6"},
+        {"key": "in_queue", "label": "In Queue", "color": "#f59e0b"},
+        {"key": "processed", "label": "Processed", "color": "#10b981"},
+        {"key": "cancelled", "label": "Cancelled", "color": "#ef4444"}
+      ],
+      "stage_config": {
+        "received_order": 10,
+        "in_queue_min": 10,
+        "in_queue_max": 75,
+        "processed_order": 75,
+        "cancelled_order": 300
+      }
+    },
+    "funding_approval_pipeline": {
+      "id": "funding_approval_pipeline",
+      "type": "column_chart",
+      "title": "Funding Approval",
+      "subtitle": "Credit approval pipeline",
+      "columns": [
+        {"key": "received", "label": "Submitted", "color": "#3b82f6"},
+        {"key": "in_queue", "label": "In Queue", "color": "#f59e0b"},
+        {"key": "processed", "label": "Approved", "color": "#10b981"},
+        {"key": "cancelled", "label": "Declined", "color": "#ef4444"}
+      ],
+      "stage_config": {
+        "received_order": 80,
+        "in_queue_min": 80,
+        "in_queue_max": 95,
+        "processed_order": 95,
+        "cancelled_order": 300
+      }
+    },
+    "post_approval_pipeline": {
+      "id": "post_approval_pipeline",
+      "type": "column_chart",
+      "title": "Post Approval",
+      "subtitle": "Agreement, On-boarding Fee, Equipment Purchase, Training and Logistics",
+      "columns": [
+        {"key": "received", "label": "Initiated", "color": "#3b82f6"},
+        {"key": "in_queue", "label": "In Queue", "color": "#f59e0b"},
+        {"key": "processed", "label": "Completed", "color": "#10b981"},
+        {"key": "cancelled", "label": "Cancelled", "color": "#ef4444"}
+      ],
+      "stage_config": {
+        "received_order": 100,
+        "in_queue_min": 100,
+        "in_queue_max": 200,
+        "processed_order": 200,
+        "cancelled_order": 300
+      }
+    }
+  }
+}

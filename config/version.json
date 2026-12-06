@@ -83,5 +83,60 @@
     "version": "4.2",
     "updated": "2026-11-30",
     "update_description": "Upgrade to Production - Email to confirm Submission details"
-  }
+  },
+  {
+    "version": "4.21 Beta",
+    "updated": "2026-11-30",
+    "update_description": "Communications tracking including tagging tokens to each email sent"
+  },
+  {
+    "version": "4.22 Beta",
+    "updated": "2026-12-02",
+    "update_description": "Streamlining of main.py"
+  },
+  {
+    "version": "4.23 Beta",
+    "updated": "2026-12-02",
+    "update_description": "Set up 'config' directory and made updates to client_map.json"
+  },
+  {
+    "version": "4.24 Beta",
+    "updated": "2026-12-02",
+    "update_description": "Updated field_map to include form page tab in Odoo - to be used to dynamically make tabs invisible if no fields are relevant to that client"
+  },
+  {
+    "version": "4.25.1 Beta",
+    "updated": "2026-12-04",
+    "update_description": "Set up of PAYG Portal - Stage 1: Invitation and Login (Google 2FA)"
+  },
+  {
+    "version": "4.25.2 Beta",
+    "updated": "2026-12-04",
+    "update_description": "Stripping out the code in main.py into 'core' and 'router' directories"
+  },
+  {
+    "version": "4.25.3 Beta",
+    "updated": "2026-12-05",
+    "update_description": "4.25.1 continued - Email invitation and 2FA setup (via authenticator)"
+  },
+  {
+    "version": "4.25.4 Beta",
+    "updated": "2026-12-05",
+    "update_description": "PAYG Portal: 2FA setup (via authenticator) and login completed"
+  },
+  {
+    "version": "4.25.5 Beta",
+    "updated": "2026-12-05",
+    "update_description": "PAYG Portal: Dashboard page setup"
+  },
+  {
+    "version": "4.2.6 Beta",
+    "updated": "2026-12-06",
+    "update_description": "PAYG Portal: Timout on Dashboard, setup up dynamic charts and drilldown, updated and added payg_onboarding_stages - preparing for production upgrade 5.0"
+  },
+  {
+    "version": "5.0",
+    "updated": "2026-12-07",
+    "update_description": "Major updgrade: PAYG Portal established"
+  }     
 ]
