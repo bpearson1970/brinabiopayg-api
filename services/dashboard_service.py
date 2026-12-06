@@ -153,49 +153,106 @@ def get_selection_label_map(odoo, model: str, field_name: str) -> dict:
 
 
 def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str = "week") -> list[dict]:
+    """
+    Fetches detailed records from 'x_payg_onboarding':
+      - in_queue: filtered directly on x_payg_onboarding.
+      - received / processed / cancelled: identifies onboarding IDs from
+        x_payg_onboarding_log for the time period, then pulls the full
+        records from x_payg_onboarding.
+    """
     start_date = get_period_start_date(period)
-    log_domain = []
-    if start_date:
-        log_domain.append(("create_date", ">=", start_date))
-
-    # Fetch human-readable labels for the selection field
     awaiting_on_labels = get_selection_label_map(odoo, "x_payg_onboarding_stages", "x_awaiting_on")
 
+    target_onboarding_ids = []
+
     if column_key == "in_queue":
-        model = "x_payg_onboarding"
-        domain = [("x_stage_id.x_order", ">=", 10), ("x_stage_id.x_order", "<", 40)]
-        fields_to_read = ["id", "x_name", "x_company_name", "x_stage_id", "create_date", "write_date"]
+        onboarding_domain = [
+            ("x_stage_id.x_order", ">=", 10),
+            ("x_stage_id.x_order", "<", 40)
+        ]
     else:
-        model = "x_payg_onboarding_log"
-        domain = log_domain
+        # 1. Query the log table to find which onboarding records transitioned in this period
+        log_domain = []
+        if start_date:
+            log_domain.append(("create_date", ">=", start_date))
+
         if column_key == "received":
-            domain += [("x_stage_id.x_order", "=", 10)]
+            log_domain += [("x_stage_id.x_order", "=", 10)]
         elif column_key == "processed":
-            domain += [("x_stage_id.x_order", "=", 40)]
+            log_domain += [("x_stage_id.x_order", "=", 40)]
         elif column_key == "cancelled":
-            domain += [("x_stage_id.x_order", "=", 300)]
+            log_domain += [("x_stage_id.x_order", "=", 300)]
         else:
             return []
 
-        # Read available fields on the log model (including onboarding link if present)
-        fields_to_read = ["id", "x_name", "x_stage_id", "create_date", "write_date"]
+        try:
+            # Detect the Many2one field name linking log -> onboarding
+            log_fields = odoo.execute_kw("x_payg_onboarding_log", "fields_get", [], {"attributes": ["type", "relation"]})
+            link_field = None
+            for fname, meta in log_fields.items():
+                if meta.get("relation") == "x_payg_onboarding":
+                    link_field = fname
+                    break
+            
+            # Default fallback if not found dynamically
+            if not link_field:
+                link_field = "x_onboarding_id" if "x_onboarding_id" in log_fields else "x_submission_id"
 
+            logs = odoo.execute_kw(
+                "x_payg_onboarding_log",
+                "search_read",
+                [log_domain],
+                {
+                    "fields": [link_field, "write_date"],
+                    "order": "write_date desc",
+                    "limit": 100
+                }
+            )
+
+            for l in logs:
+                val = l.get(link_field)
+                if val and isinstance(val, (list, tuple)):
+                    target_onboarding_ids.append(val[0])
+                elif isinstance(val, int):
+                    target_onboarding_ids.append(val)
+
+            # Deduplicate while preserving recency order
+            seen = set()
+            target_onboarding_ids = [x for x in target_onboarding_ids if not (x in seen or seen.add(x))]
+
+            if not target_onboarding_ids:
+                return []
+
+            onboarding_domain = [("id", "in", target_onboarding_ids)]
+
+        except Exception as e:
+            print(f"[DRILLDOWN LOG QUERY] Error reading logs: {e}", flush=True)
+            return []
+
+    # 2. Fetch the true records from x_payg_onboarding
     try:
         records = odoo.execute_kw(
-            model,
+            "x_payg_onboarding",
             "search_read",
-            [domain],
+            [onboarding_domain],
             {
-                "fields": fields_to_read,
+                "fields": [
+                    "id",
+                    "x_name",
+                    "x_company_name",
+                    "x_stage_id",
+                    "create_date",
+                    "write_date"
+                ],
                 "order": "write_date desc",
                 "limit": 100
             }
         )
 
-        # Collect stage IDs to resolve stage awaiting_on
+        # 3. Resolve stage names and x_awaiting_on
         stage_ids = list({
-            r["x_stage_id"][0] 
-            for r in records 
+            r["x_stage_id"][0]
+            for r in records
             if r.get("x_stage_id") and isinstance(r["x_stage_id"], (list, tuple))
         })
         stage_awaiting_map = {}
@@ -210,11 +267,10 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
                 )
                 for s in stages:
                     raw_val = s.get("x_awaiting_on") or ""
-                    # Translate technical key to readable label (e.g. 'client' -> 'Client')
-                    friendly_label = awaiting_on_labels.get(raw_val, raw_val.replace("_", " ").title() if raw_val else "-")
-                    stage_awaiting_map[s["id"]] = friendly_label
+                    friendly = awaiting_on_labels.get(raw_val, raw_val.replace("_", " ").title() if raw_val else "-")
+                    stage_awaiting_map[s["id"]] = friendly
             except Exception as se:
-                print(f"[DRILLDOWN] Stage awaiting read warning: {se}", flush=True)
+                print(f"[DRILLDOWN] Stage read warning: {se}", flush=True)
 
         formatted = []
         for r in records:
@@ -237,5 +293,6 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
         return formatted
 
     except Exception as e:
-        print(f"[DRILLDOWN] Error fetching drilldown records for {model}: {e}", flush=True)
+        print(f"[DRILLDOWN] Error reading x_payg_onboarding: {e}", flush=True)
         return []
+
