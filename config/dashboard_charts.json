@@ -20,7 +20,7 @@
           "id": "funding_approval",
           "title": "Funding Approval",
           "subtitle": "Credit & underwriting pipeline",
-          "categories": ["Received", "In Queue", "Approved", "Declined"],
+          "categories": ["Submitted", "In Queue", "Approved", "Declined"],
           "colors": ["#3b82f6", "#f59e0b", "#10b981", "#ef4444"],
           "stage_config": {
             "received_order": 40,
@@ -34,7 +34,7 @@
           "id": "post_approval",
           "title": "Post Approval",
           "subtitle": "Disbursement & onboarding",
-          "categories": ["Received", "In Queue", "Completed", "Cancelled"],
+          "categories": ["Initiated", "In Queue", "Completed", "Cancelled"],
           "colors": ["#3b82f6", "#f59e0b", "#10b981", "#ef4444"],
           "stage_config": {
             "received_order": 100,
