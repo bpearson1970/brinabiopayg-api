@@ -3,58 +3,44 @@ from pathlib import Path
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 
-def fetch_submissions_metrics(odoo, user: dict) -> list[int]:
+def fetch_submissions_metrics(odoo, user: dict) -> dict:
     """
-    Fetches live counts:
-      - Received: log table x_order == 10
-      - In Queue: onboarding table x_order >= 10 and < 40 (live snapshot)
-      - Processed: log table x_order == 40
-      - Cancelled: log table x_order == 300
+    Fetches live metrics keyed to the column definitions:
+      - received:  x_payg_onboarding_log (x_order = 10)
+      - in_queue:  x_payg_onboarding snapshot (x_order >= 10 and < 40)
+      - processed: x_payg_onboarding_log (x_order = 40)
+      - cancelled: x_payg_onboarding_log (x_order = 300)
     """
-    user_type = user.get("x_user_type") or "client"
-    
-    # Base domains (if client, filter to their records if applicable)
-    log_base_domain = []
-    main_base_domain = []
-
-    # If client, scope to their company/partner if the fields exist:
-    # Example: if user.get("x_partner_id"):
-    #     log_base_domain.append(("x_partner_id", "=", user["x_partner_id"][0]))
-    #     main_base_domain.append(("x_partner_id", "=", user["x_partner_id"][0]))
+    log_domain = []
+    queue_domain = []
 
     try:
-        # 1. Received (log table, x_order = 10)
-        received_domain = log_base_domain + [("x_stage_id.x_order", "=", 10)]
-        received_count = odoo.execute_kw(
-            "x_payg_onboarding_log", "search_count", [received_domain]
+        received = odoo.execute_kw(
+            "x_payg_onboarding_log", "search_count",
+            [log_domain + [("x_stage_id.x_order", "=", 10)]]
+        )
+        in_queue = odoo.execute_kw(
+            "x_payg_onboarding", "search_count",
+            [queue_domain + [("x_stage_id.x_order", ">=", 10), ("x_stage_id.x_order", "<", 40)]]
+        )
+        processed = odoo.execute_kw(
+            "x_payg_onboarding_log", "search_count",
+            [log_domain + [("x_stage_id.x_order", "=", 40)]]
+        )
+        cancelled = odoo.execute_kw(
+            "x_payg_onboarding_log", "search_count",
+            [log_domain + [("x_stage_id.x_order", "=", 300)]]
         )
 
-        # 2. In Queue (main onboarding table snapshot: >= 10 and < 40)
-        queue_domain = main_base_domain + [
-            ("x_stage_id.x_order", ">=", 10),
-            ("x_stage_id.x_order", "<", 40),
-        ]
-        in_queue_count = odoo.execute_kw(
-            "x_payg_onboarding", "search_count", [queue_domain]
-        )
-
-        # 3. Processed (log table, x_order = 40)
-        processed_domain = log_base_domain + [("x_stage_id.x_order", "=", 40)]
-        processed_count = odoo.execute_kw(
-            "x_payg_onboarding_log", "search_count", [processed_domain]
-        )
-
-        # 4. Cancelled (log table, x_order = 300)
-        cancelled_domain = log_base_domain + [("x_stage_id.x_order", "=", 300)]
-        cancelled_count = odoo.execute_kw(
-            "x_payg_onboarding_log", "search_count", [cancelled_domain]
-        )
-
-        return [received_count, in_queue_count, processed_count, cancelled_count]
-
+        return {
+            "received": received,
+            "in_queue": in_queue,
+            "processed": processed,
+            "cancelled": cancelled,
+        }
     except Exception as e:
-        print(f"[DASHBOARD] Error fetching submission metrics: {e}", flush=True)
-        return [0, 0, 0, 0]
+        print(f"[DASHBOARD] Error fetching submissions: {e}", flush=True)
+        return {"received": 0, "in_queue": 0, "processed": 0, "cancelled": 0}
 
 
 def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
@@ -80,25 +66,39 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
         role_data = groups.get(client_group, groups.get("all", {}))
 
     dashboard_title = role_data.get("dashboard_title", "PAYG Portal Dashboard")
+    
+    # 1. Fetch live metrics map
+    submissions_data = fetch_submissions_metrics(odoo, user)
+
     resolved_rows = []
-
-    # Fetch live data for Submissions chart
-    submissions_live_data = fetch_submissions_metrics(odoo, user)
-
     for row in role_data.get("rows", []):
         row_charts = []
         for chart_id in row.get("charts", []):
-            if chart_id in charts_catalog:
-                chart = dict(charts_catalog[chart_id])
+            if chart_id not in charts_catalog:
+                continue
 
-                # Inject live numbers into submissions_pipeline
-                if chart_id == "submissions_pipeline":
-                    chart["series"] = [{
-                        "name": chart["title"],
-                        "data": submissions_live_data
-                    }]
+            chart_def = charts_catalog[chart_id]
+            cols = chart_def.get("columns", [])
 
-                row_charts.append(chart)
+            # Extract variable labels and colors from the column definitions
+            categories = [c["label"] for c in cols]
+            colors = [c["color"] for c in cols]
+
+            # Populate data values dynamically
+            if chart_id == "submissions_pipeline":
+                data_points = [submissions_data.get(c["key"], 0) for c in cols]
+            else:
+                data_points = [0] * len(cols)
+
+            row_charts.append({
+                "id": chart_def["id"],
+                "type": chart_def.get("type", "column_chart"),
+                "title": chart_def.get("title", ""),
+                "subtitle": chart_def.get("subtitle", ""),
+                "categories": categories,
+                "colors": colors,
+                "series_data": data_points
+            })
 
         resolved_rows.append({
             "row_id": row.get("row_id"),
