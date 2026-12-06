@@ -1,9 +1,24 @@
 import json
 from pathlib import Path
+from datetime import datetime, timedelta, timezone
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 
-def fetch_submissions_metrics(odoo, user: dict) -> dict:
+def get_period_start_date(period: str):
+    """Returns the starting UTC datetime string for the chosen period, or None for inception."""
+    now = datetime.now(timezone.utc)
+    if period == "day":
+        return (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+    elif period == "week":
+        return (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+    elif period == "month":
+        return (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+    return None  # Inception = no lower date boundary
+
+
+def fetch_submissions_metrics(odoo, user: dict, period: str = "week") -> dict:
+    start_date = get_period_start_date(period)
+    
     """
     Fetches live metrics keyed to the column definitions:
       - received:  x_payg_onboarding_log (x_order = 10)
@@ -11,7 +26,13 @@ def fetch_submissions_metrics(odoo, user: dict) -> dict:
       - processed: x_payg_onboarding_log (x_order = 40)
       - cancelled: x_payg_onboarding_log (x_order = 300)
     """
+
+    # Base filter for the event log
     log_domain = []
+    if start_date:
+        # Assuming the log timestamp field is create_date
+        log_domain.append(("create_date", ">=", start_date))
+
     queue_domain = []
 
     try:
@@ -19,6 +40,7 @@ def fetch_submissions_metrics(odoo, user: dict) -> dict:
             "x_payg_onboarding_log", "search_count",
             [log_domain + [("x_stage_id.x_order", "=", 10)]]
         )
+        # In Queue is the live snapshot as-at right now
         in_queue = odoo.execute_kw(
             "x_payg_onboarding", "search_count",
             [queue_domain + [("x_stage_id.x_order", ">=", 10), ("x_stage_id.x_order", "<", 40)]]
@@ -46,6 +68,9 @@ def fetch_submissions_metrics(odoo, user: dict) -> dict:
 def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
     user_type = user.get("x_user_type") or "client"
 
+    # Default initial view to "week"
+    submissions_data = fetch_submissions_metrics(odoo, user, period="week")
+    
     charts_file = CONFIG_DIR / "dashboard_charts.json"
     user_file = CONFIG_DIR / "dashboard_user.json"
 
