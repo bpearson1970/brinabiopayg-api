@@ -1,6 +1,7 @@
 # routers/portal_auth.py
 
 import io
+import os
 import base64
 import pyotp
 import qrcode
@@ -28,6 +29,8 @@ templates = Jinja2Templates(directory="templates")
 
 PORTAL_USER_MODEL = "x_payg_portal_users"
 VERSION_MODEL = "x_payg_version"
+PORTAL_TIMEOUT_MINUTES = int(os.getenv("PORTAL_SESSION_TIMEOUT_MINUTES", "60"))
+PORTAL_TIMEOUT_SECONDS = PORTAL_TIMEOUT_MINUTES * 60
 
 class RequestLinkPayload(BaseModel):
     email: str
@@ -555,6 +558,19 @@ def show_dashboard(request: Request):
         except Exception:
             last_login_iso = user["x_last_login"]
 
+    # After user validation passes:
+    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_TIMEOUT_MINUTES)
+    
+    # Extend session in Odoo
+    try:
+        odoo.execute_kw(
+            PORTAL_USER_MODEL,
+            "write",
+            [[user["id"]], {"x_invite_expires_at": new_expiry.strftime("%Y-%m-%d %H:%M:%S")}],
+        )
+    except Exception as e:
+        print(f"[PORTAL SESSION] Warning updating session expiry: {e}", flush=True)
+    
     branding = get_html_branding_context()
     template = templates.get_template("portal_dashboard.html")
 
@@ -565,11 +581,23 @@ def show_dashboard(request: Request):
         last_login_iso=last_login_iso,
         app_version=app_version,
         version_date=version_date,
+        timeout_minutes=PORTAL_TIMEOUT_MINUTES,
         **branding
     )
 
-    # 4. Return with strict anti-caching headers so hitting 'Back' forces revalidation
     response = HTMLResponse(content=html_content)
+
+    # Refresh the browser cookie expiration
+    response.set_cookie(
+        key=PORTAL_COOKIE_NAME,
+        value=token,
+        max_age=PORTAL_TIMEOUT_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=True,
+    )
+    
+    # 4. Return with strict anti-caching headers so hitting 'Back' forces revalidation
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
