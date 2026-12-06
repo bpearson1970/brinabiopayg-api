@@ -197,7 +197,7 @@
 
           try {
             // Fetch live filtered counts from backend
-            const response = await fetch(`/portal/api/dashboard/chart-data?chart_id=${chartId}&period=${period}`);
+            const response = await fetch(`/portal/auth/api/dashboard/chart-data?chart_id=${chartId}&period=${period}`);
             if (response.ok) {
               const resData = await response.json();
               if (resData.series_data) {
