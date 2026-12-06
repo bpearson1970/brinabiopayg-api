@@ -8,8 +8,8 @@ import qrcode
 import secrets
 
 from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Request, HTTPException, Response, Form
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Request, HTTPException, Response, Form, Query
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
@@ -24,6 +24,7 @@ from core.config import (
 from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
 from services.dashboard_service import load_user_dashboard
+from services.dashboard_service import fetch_submissions_metrics
 
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
@@ -611,6 +612,35 @@ def show_dashboard(request: Request):
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
+
+@router.get("/portal/api/dashboard/chart-data")
+def get_chart_data(
+    request: Request,
+    chart_id: str = Query(...),
+    period: str = Query("week"),
+):
+    # Verify session token
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    if not token:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        
+    odoo = get_odoo_client()
+    user = get_user_from_token(odoo, token)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    if chart_id == "submissions_pipeline":
+        data_dict = fetch_submissions_metrics(odoo, user, period=period)
+        # Ordered list matching: Received, In Queue, Processed, Cancelled
+        series_data = [
+            data_dict.get("received", 0),
+            data_dict.get("in_queue", 0),
+            data_dict.get("processed", 0),
+            data_dict.get("cancelled", 0),
+        ]
+        return JSONResponse({"series_data": series_data})
+
+    return JSONResponse({"series_data": [0, 0]})
 
 
 ############################################
