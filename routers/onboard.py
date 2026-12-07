@@ -245,6 +245,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                 stage_order,
                 onboarding_id,
                 next_stage_id,
+                next_stage_order,
                 submission_ref,  # <--- Pass submission_ref here
             )
         else:
