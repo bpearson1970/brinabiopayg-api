@@ -14,6 +14,7 @@ from core.config import (
     SECTION_CATALOG,
     ONBOARD_SUBMISSIONS_DIR,
 )
+from services.odoo_client import odoo
 
 router = APIRouter(tags=["Onboarding & Receipts"])
 templates = Jinja2Templates(directory="templates")
