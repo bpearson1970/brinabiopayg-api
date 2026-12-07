@@ -12,19 +12,6 @@
   },
   "20": {
     "stage_name": "Submission Pre-Confirmation Review",
-    "actions": [
-      {
-        "id": "verify_tax_id",
-        "label": "Verify EIN / Tax ID",
-        "description": "Checks EIN format against registry",
-        "auto_allowed": true
-      },
-      {
-        "id": "manual_manager_signoff",
-        "label": "Manager Sign-off",
-        "description": "Requires portal manager review",
-        "auto_allowed": false
-      }
-    ]
+    "actions": []  
   }
 }
