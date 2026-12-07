@@ -204,7 +204,6 @@ async def handle_stage_change_log(payload: dict):
         )
 
         print(f"[STAGE LOG SUCCESS] Log #{log_id} created: '{log_name}' | Action: '{stage_desc}'", flush=True)
-        return log_id
 
         # Print the exact fields for our inspection step:
         print("=" * 60, flush=True)
@@ -215,6 +214,8 @@ async def handle_stage_change_log(payload: dict):
         print(f"  Stage Order   : {stage_order}", flush=True)
         print(f"  Stage Auto?   : {stage_auto}", flush=True)
         print("=" * 60, flush=True)
+
+        return log_id
     
     except Exception as e:
         print(f"[STAGE LOG ERROR] Failed to create stage log: {e}", flush=True)
