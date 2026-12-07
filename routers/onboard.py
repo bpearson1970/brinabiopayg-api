@@ -177,7 +177,7 @@ async def handle_stage_change_log(payload: dict):
 
         # 2. Format x_name: "{Stage Name} - {Submission Reference}"
         if submission_ref:
-            log_name = f"Stage[{x_order}] {stage_name} - {submission_ref}"
+            log_name = f"Stage[{stage_order}] {stage_name} - {submission_ref}"
         else:
             log_name = stage_name
     
