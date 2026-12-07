@@ -169,14 +169,32 @@ async def handle_stage_change_log(payload: dict):
 
         stage_name = "Stage"
         stage_desc = ""
+        next_stage_id = None
+        
         if stage_records:
             st = stage_records[0]
             stage_name = st.get("x_name") or st.get("display_name") or "Stage"
             stage_desc = st.get("x_description") or ""
             stage_order = st.get("x_order") or "0"
             stage_auto = bool(st.get("x_auto", False)) if stage_records else False
-            stage_next = st.get("x_next_stage") or "0"
 
+            #ID of x_next_stage
+            next_raw = st.get("x_next_stage")
+            if next_raw:
+                next_stage_id = next_raw[0] if isinstance(next_raw, (list, tuple)) else next_raw
+
+        # Fetch the next stage's x_order & x_name if next_stage_id exists
+        if next_stage_id:
+            next_records = odoo.execute_kw(
+                "x_payg_onboarding_stages",
+                "read",
+                [[next_stage_id], ["x_order", "x_name", "display_name"]],
+            )
+            if next_records:
+                nst = next_records[0]
+                next_stage_order = nst.get("x_order")
+                next_stage_name = nst.get("x_name") or nst.get("display_name")
+        
         if stage_auto:
             auto = "Automatic"
         else:
@@ -214,7 +232,7 @@ async def handle_stage_change_log(payload: dict):
         print(f"  Stage Name    : {stage_name}", flush=True)
         print(f"  Stage Order   : {stage_order}", flush=True)
         print(f"  Stage Auto?   : {stage_auto}", flush=True)
-        print(f"  Next Stage    : {stage_next}", flush=True)
+        print(f"  Next Stage Order   : {next_stage_order} [id={next_stage_id]", flush=True)
         print("=" * 60, flush=True)
 
         # 5. KICK OFF AUTO ACTIONS IF stage_auto IS TRUE
@@ -230,6 +248,8 @@ async def handle_stage_change_log(payload: dict):
             "onboarding_id": onboarding_id,
             "stage_order": stage_order,
             "stage_auto": stage_auto,
+            "next_stage order": next_stage_order,
+            "next_stage_id": next_stage_id,
         }
     
     except Exception as e:
