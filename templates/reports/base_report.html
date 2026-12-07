@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 25mm 15mm 25mm 15mm;
+      @top-left {
+        content: "BrinaBio PAYG Onboarding Application";
+        font-size: 8pt;
+        color: #777;
+        font-family: Arial, sans-serif;
+      }
+      @top-right {
+        content: "Submission Ref: {{ record.x_name }}";
+        font-size: 8pt;
+        color: #777;
+        font-family: Arial, sans-serif;
+      }
+      @bottom-left {
+        content: "Internal Use Only • Brina Medical (US) LLC";
+        font-size: 8pt;
+        color: #777;
+        font-family: Arial, sans-serif;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-size: 8pt;
+        color: #777;
+        font-family: Arial, sans-serif;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 10pt;
+      color: #333;
+      margin: 0;
+      padding: 0;
+    }
+
+    .payg-section {
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      page-break-inside: avoid;
+    }
+
+    .payg-section-title {
+      font-size: 12pt;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .payg-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .payg-table tr {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .payg-table td {
+      padding: 5px 4px;
+      vertical-align: top;
+    }
+
+    .payg-table-label {
+      width: 32%;
+      font-weight: 600;
+      color: #444;
+    }
+  </style>
+</head>
+<body>
+  {% block content %}{% endblock %}
+</body>
+</html>
