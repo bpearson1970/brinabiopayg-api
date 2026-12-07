@@ -17,51 +17,70 @@ def load_stage_actions() -> dict:
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
-def run_generate_submission_pdf(onboarding_id: int):
-    """Generates the PDF report and attaches it back to the Odoo record."""
-    try:
-        print(f"[ACTION: PDF] Starting PDF generation for #{onboarding_id}...", flush=True)
-        pdf_bytes = generate_onboarding_submission_pdf(onboarding_id, odoo)
-        filename = f"PAYG_Submission_{onboarding_id}.pdf"
-        attach_submission_pdf_to_odoo(onboarding_id, pdf_bytes, filename, odoo)
-        print(f"[ACTION: PDF SUCCESS] Attached {filename} to #{onboarding_id}", flush=True)
-        return {"status": "success", "filename": filename}
-    except Exception as e:
-        print(f"[ACTION: PDF ERROR] Failed for #{onboarding_id}: {e}", flush=True)
-        return {"status": "error", "error": str(e)}
+def run_generate_submission_pdf(onboarding_id: int, submission_ref: str = None):
+    print(f"[ACTION: PDF] Generating submission PDF for #{onboarding_id}...", flush=True)
+    
+    # 1. Fallback to read x_name from Odoo if submission_ref wasn't passed in
+    if not submission_ref:
+        rec = odoo.execute_kw("x_payg_onboarding", "read", [[onboarding_id], ["x_name"]])
+        submission_ref = rec[0].get("x_name") if rec and rec[0].get("x_name") else str(onboarding_id)
 
-# Central map linking action ID in JSON to Python handler
-ACTION_MAP = {
-    "generate_submission_pdf": run_generate_submission_pdf,
-}
+    # 2. Name the file with the submission reference
+    filename = f"PAYG_Onboarding_{submission_ref}.pdf"
 
-def execute_stage_actions(stage_order: int | str, onboarding_id: int):
-    """
-    Looks up actions for the given stage order from JSON and executes
-    any actions where auto_allowed == True.
-    """
+    # 3. Generate and attach
+    pdf_bytes = generate_onboarding_submission_pdf(onboarding_id, odoo)
+    attach_submission_pdf_to_odoo(onboarding_id, pdf_bytes, filename, odoo)
+    
+    print(f"[ACTION: PDF SUCCESS] Attached {filename} to #{onboarding_id}", flush=True)
+    return True
+
+def execute_stage_actions_and_advance(
+    stage_id: int, 
+    stage_order: int | str, 
+    onboarding_id: int, 
+    next_stage_id: int | None,
+    submission_ref: str = None
+):
     actions_catalog = load_stage_actions()
     stage_key = str(stage_order)
-    stage_config = actions_catalog.get(stage_key)
-
-    if not stage_config:
-        print(f"[STAGE ACTIONS] No actions configured for stage order '{stage_key}'", flush=True)
-        return
-
+    stage_config = actions_catalog.get(stage_key, {})
     actions = stage_config.get("actions", [])
-    print(f"[STAGE ACTIONS] Found {len(actions)} action(s) for stage [{stage_key}]", flush=True)
 
+    all_succeeded = True
     for action in actions:
-        action_id = action.get("id")
-        auto_allowed = action.get("auto_allowed", False)
+        if action.get("auto_allowed", False):
+            action_id = action.get("id")
+            
+            try:
+                if action_id == "generate_submission_pdf":
+                    run_generate_submission_pdf(onboarding_id, submission_ref)
+                else:
+                    handler = ACTION_MAP.get(action_id)
+                    if handler:
+                        handler(onboarding_id)
+            except Exception as e:
+                print(f"[ACTION ERROR] Action '{action_id}' failed: {e}", flush=True)
+                all_succeeded = False
+                break
 
-        if not auto_allowed:
-            print(f"  ↪ Skipping '{action_id}' (manual only / auto_allowed=False)", flush=True)
-            continue
+    # Advance stage if auto allowed and everything succeeded
+    if all_succeeded and next_stage_id:
+        # Loop safety guard
+        current = odoo.execute_kw(
+            "x_payg_onboarding", 
+            "read", 
+            [[onboarding_id], ["x_stage_id"]]
+        )
+        current_stage = current[0]["x_stage_id"][0] if current and current[0].get("x_stage_id") else None
 
-        handler = ACTION_MAP.get(action_id)
-        if handler:
-            print(f"  ⚡ Executing auto action: '{action_id}'", flush=True)
-            handler(onboarding_id)
+        if current_stage != next_stage_id:
+            print(f"[WORKFLOW ADVANCE] Moving #{onboarding_id} from stage {stage_id} to next stage {next_stage_id}", flush=True)
+            odoo.execute_kw(
+                "x_payg_onboarding",
+                "write",
+                [[onboarding_id], {"x_stage_id": next_stage_id}]
+            )
         else:
-            print(f"  ⚠ No handler registered in ACTION_MAP for '{action_id}'", flush=True)
+            print(f"[WORKFLOW GUARD] Record #{onboarding_id} is already at stage {next_stage_id}. Halting.", flush=True)
+
