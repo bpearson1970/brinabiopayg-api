@@ -13,6 +13,7 @@ from core.config import CONFIG_DIR, ONBOARD_RECEIPTS_DIR
 # Load field mappings
 # --------------------------------------------------
 FIELD_MAP_FILE = os.path.join(CONFIG_DIR, "field_map.json")
+PARAMETER_FILE = os.path.join(CONFIG_DIR, "global_parameters.json")
 
 def load_field_map():
     with open(FIELD_MAP_FILE, "r", encoding="utf-8") as f:
