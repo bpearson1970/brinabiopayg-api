@@ -75,7 +75,7 @@ def execute_stage_actions_and_advance(
         current_stage = current[0]["x_stage_id"][0] if current and current[0].get("x_stage_id") else None
 
         if current_stage != next_stage_id:
-            print(f"[WORKFLOW ADVANCE] Moving #{onboarding_id} from stage {stage_id} to next stage {next_stage_id}", flush=True)
+            print(f"[WORKFLOW ADVANCE] Moving {submission_ref} [ID# {onboarding_id}] from Stage {stage_order} to next Stage {next_stage_id}", flush=True)
             odoo.execute_kw(
                 "x_payg_onboarding",
                 "write",
