@@ -32,9 +32,9 @@ def get_submission_received_stage_order(default: int = 10) -> int:
     return params.get("onboarding", {}).get("submission_received_stage_order", default)
 
 def get_submission_pre_confirmation_review_stage_order(default: int = 20) -> int:
-    """Retrieves onboarding.submission_received_stage_order with a fallback default."""
+    """Retrieves onboarding.review_submission_stage_order with a fallback default."""
     params = load_global_parameters()
-    return params.get("onboarding", {}).get("submission_received_stage_order", default)
+    return params.get("onboarding", {}).get("review_submission_stage_order", default)
 
 # --------------------------------------------------
 # Load field mappings
