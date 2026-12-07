@@ -62,16 +62,24 @@ def generate_onboarding_submission_pdf(onboarding_id: int, odoo_client) -> bytes
     )
 
 def attach_submission_pdf_to_odoo(onboarding_id: int, pdf_bytes: bytes, filename: str, odoo_client):
-    """Encodes and writes the PDF back to Odoo."""
+    """
+    Saves the PDF binary, filename, and UTC generated datetime
+    directly onto the x_payg_onboarding record.
+    """
     pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
+    
+    # Odoo datetime fields expect string in UTC format: 'YYYY-MM-DD HH:MM:SS'
+    now_utc_str = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+
+    vals = {
+        "x_submission_report_pdf": pdf_b64,
+        "x_submission_report_filename": filename,
+        "x_submission_report_generated": now_utc_str,
+    }
+
     odoo_client.execute_kw(
         "x_payg_onboarding",
         "write",
-        [
-            [onboarding_id],
-            {
-                "x_submission_receipt_pdf": pdf_b64,
-                "x_submission_receipt_filename": filename
-            }
-        ]
+        [[onboarding_id], vals]
     )
+    print(f"[ODOO UPDATE] Saved PDF report to #{onboarding_id} at {now_utc_str}", flush=True)
