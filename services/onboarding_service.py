@@ -10,10 +10,31 @@ from services.odoo_client import odoo
 from core.config import CONFIG_DIR, ONBOARD_RECEIPTS_DIR
 
 # --------------------------------------------------
+# Load On-boarding Parameters
+# --------------------------------------------------
+PARAMETER_FILE = os.path.join(CONFIG_DIR, "global_parameters.json")
+
+def load_global_parameters() -> dict:
+    """Reads and returns the global parameters JSON file."""
+    if not os.path.exists(PARAMETER_FILE):
+        print(f"[CONFIG WARNING] {PARAMETER_FILE} not found, using empty config.", flush=True)
+        return {}
+    try:
+        with open(PARAMETER_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"[CONFIG ERROR] Failed to read {PARAMETER_FILE}: {e}", flush=True)
+        return {}
+
+def get_submission_received_stage_order(default: int = 10) -> int:
+    """Retrieves onboarding.submission_received_stage_order with a fallback default."""
+    params = load_global_parameters()
+    return params.get("onboarding", {}).get("submission_received_stage_order", default)
+
+# --------------------------------------------------
 # Load field mappings
 # --------------------------------------------------
 FIELD_MAP_FILE = os.path.join(CONFIG_DIR, "field_map.json")
-PARAMETER_FILE = os.path.join(CONFIG_DIR, "global_parameters.json")
 
 def load_field_map():
     with open(FIELD_MAP_FILE, "r", encoding="utf-8") as f:
@@ -82,7 +103,20 @@ def build_odoo_values(data, field_map_categories=None):
     
     # 5. Report layout JSON
     vals["x_json_payload"] = build_report_layout_json(data, field_map_categories)
-   
+
+    # 6. Get the stage_id based on the order number from global_parameters.json (returns 10 as default)
+    stage_order = get_submission_received_stage_order()
+    
+    # Look up the stage record in Odoo by its x_order
+    stages = odoo.search_read(
+        "x_payg_onboarding_stages",
+        [("x_order", "=", stage_order)],
+        ["id"],
+        limit=1
+    )
+    stage_id = stages[0]["id"] if stages else False
+    vals["x_stage_id"] = stage_id
+    
     return vals
 
 def build_report_layout_json(data, field_map_categories=None):
