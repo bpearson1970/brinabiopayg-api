@@ -143,5 +143,10 @@
     "version": "5.01",
     "updated": "2026-12-07",
     "update_description": "Generic webhook fix - new /config/odoo_webhooks.json"
-  }      
+  },
+  {
+    "version": "5.01.1 Beta",
+    "updated": "2026-12-07",
+    "update_description": "Beginning the strip of Server Actions from Odoo: 1. Updating on-boarding process 2. Addition of config/global_parameters.json"
+  } 
 ]
