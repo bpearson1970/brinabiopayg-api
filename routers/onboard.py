@@ -174,6 +174,7 @@ async def handle_stage_change_log(payload: dict):
             stage_name = st.get("x_name") or st.get("display_name") or "Stage"
             stage_desc = st.get("x_description") or ""
             stage_order = st.get("x_order") or "X"
+            auto_stage = bool(st.get("x_auto", False)) if stages else False
 
         # 2. Format x_name: "{Stage Name} - {Submission Reference}"
         if submission_ref:
