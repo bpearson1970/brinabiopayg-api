@@ -148,6 +148,7 @@ async def handle_stage_change_log(payload: dict):
     """
     onboarding_id = payload.get("id") or payload.get("_id")
     stage_val = payload.get("x_stage_id")
+    submission_ref = payload.get("x_name")
 
     # Odoo sends many2one as [id, "Name"] or just id
     stage_id = stage_val[0] if isinstance(stage_val, (list, tuple)) else stage_val
@@ -159,6 +160,7 @@ async def handle_stage_change_log(payload: dict):
     log_vals = {
         "x_onboarding_id": onboarding_id,
         "x_stage_id": stage_id,
+        "x_action": "To complete"
     }
 
     try:
