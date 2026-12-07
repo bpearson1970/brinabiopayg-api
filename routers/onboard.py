@@ -139,3 +139,32 @@ async def receipt_pdf(request: Request):
         "filename": f"PAYG_Submission_Receipt_{data['submission_reference']}.pdf",
         "pdf_base64": pdf_base64,
     }
+
+@router.post("/api/v1/onboarding/stage-change-log")
+async def handle_stage_change_log(payload: dict):
+    """
+    Triggered by Odoo Webhook when x_stage_id changes on x_payg_onboarding.
+    Creates an immutable audit log record in x_payg_onboarding_log.
+    """
+    onboarding_id = payload.get("id") or payload.get("_id")
+    stage_val = payload.get("x_stage_id")
+
+    # Odoo sends many2one as [id, "Name"] or just id
+    stage_id = stage_val[0] if isinstance(stage_val, (list, tuple)) else stage_val
+
+    if not onboarding_id or not stage_id:
+        return {"status": "skipped", "reason": "Missing onboarding_id or stage_id"}
+
+    # Create record in x_payg_onboarding_log
+    log_vals = {
+        "x_onboarding_id": onboarding_id,
+        "x_stage_id": stage_id,
+    }
+
+    try:
+        log_id = odoo.execute_kw("x_payg_onboarding_log", "create", [log_vals])
+        print(f"[STAGE LOG] Created log #{log_id} for Onboarding #{onboarding_id} -> Stage {stage_id}", flush=True)
+        return {"status": "success", "log_id": log_id}
+    except Exception as e:
+        print(f"[STAGE LOG ERROR] Failed to create log: {e}", flush=True)
+        return {"status": "error", "detail": str(e)}
