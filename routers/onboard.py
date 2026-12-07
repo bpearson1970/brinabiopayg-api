@@ -2,7 +2,7 @@
 import os
 import json
 import base64
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 from fastapi.templating import Jinja2Templates
 from weasyprint import HTML
 
@@ -142,7 +142,7 @@ async def receipt_pdf(request: Request):
     }
 
 @router.post("/api/v1/onboarding/stage-change-log")
-async def handle_stage_change_log(payload: dict):
+async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTasks):
     """
     Triggered by Odoo Webhook when x_stage_id changes on x_payg_onboarding.
     Creates an immutable audit log record in x_payg_onboarding_log.
@@ -227,11 +227,11 @@ async def handle_stage_change_log(payload: dict):
         # Print the exact fields for our inspection step:
         print("=" * 60, flush=True)
         print("[ONBOARDING STAGE AUDIT]", flush=True)
-        print(f"  Onboarding ID : {onboarding_id}", flush=True)
-        print(f"  Submission Ref: {submission_ref}", flush=True)
-        print(f"  Stage Name    : {stage_name}", flush=True)
-        print(f"  Stage Order   : {stage_order}", flush=True)
-        print(f"  Stage Auto?   : {stage_auto}", flush=True)
+        print(f"  Onboarding ID      : {onboarding_id}", flush=True)
+        print(f"  Submission Ref     : {submission_ref}", flush=True)
+        print(f"  Stage Name         : {stage_name}", flush=True)
+        print(f"  Stage Order        : {stage_order}", flush=True)
+        print(f"  Stage Auto?        : {stage_auto}", flush=True)
         print(f"  Next Stage Order   : {next_stage_order} [id={next_stage_id}]", flush=True)
         print("=" * 60, flush=True)
 
