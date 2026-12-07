@@ -155,19 +155,49 @@ async def handle_stage_change_log(payload: dict):
     stage_id = stage_val[0] if isinstance(stage_val, (list, tuple)) else stage_val
 
     if not onboarding_id or not stage_id:
-        return {"status": "skipped", "reason": "Missing onboarding_id or stage_id"}
-
-    # Create record in x_payg_onboarding_log
-    log_vals = {
-        "x_onboarding_id": onboarding_id,
-        "x_stage_id": stage_id,
-        "x_action": "To complete"
-    }
+        print("[STAGE LOG] Missing onboarding_id or stage_id; skipping log.", flush=True)
+        return None
 
     try:
-        log_id = odoo.execute_kw("x_payg_onboarding_log", "create", [log_vals])
-        print(f"[STAGE LOG] Created log #{log_id} for Onboarding #{onboarding_id} -> Stage {stage_id}", flush=True)
-        return {"status": "success", "log_id": log_id}
+        # 1. Fetch stage record (x_name / display_name and x_description)
+        stage_records = odoo.execute_kw(
+            "x_payg_onboarding_stages",
+            "search_read",
+            [[["id", "=", stage_id]]],
+            {"fields": ["x_name", "x_description"], "limit": 1}
+        )
+
+        stage_name = "Stage"
+        stage_desc = ""
+        if stage_records:
+            st = stage_records[0]
+            stage_name = st.get("x_name") or st.get("display_name") or "Stage"
+            stage_desc = st.get("x_description") or ""
+
+        # 2. Format x_name: "{Stage Name} - {Submission Reference}"
+        if submission_ref:
+            log_name = f"{stage_name} - {submission_ref}"
+        else:
+            log_name = stage_name
+    
+        # 3. Build log values
+        log_vals = {
+            "x_name": log_name,
+            "x_action": stage_desc,
+            "x_onboarding_id": onboarding_id,
+            "x_stage_id": stage_id,
+        }
+
+        # 4. Create record in x_payg_onboarding_log
+        log_id = odoo.execute_kw(
+            "x_payg_onboarding_log",
+            "create",
+            [log_vals]
+        )
+
+        print(f"[STAGE LOG SUCCESS] Log #{log_id} created: '{log_name}' | Action: '{stage_desc}'", flush=True)
+        return log_id
+
     except Exception as e:
-        print(f"[STAGE LOG ERROR] Failed to create log: {e}", flush=True)
-        return {"status": "error", "detail": str(e)}
+        print(f"[STAGE LOG ERROR] Failed to create stage log: {e}", flush=True)
+        return None
