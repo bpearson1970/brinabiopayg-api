@@ -215,7 +215,20 @@ async def handle_stage_change_log(payload: dict):
         print(f"  Stage Auto?   : {stage_auto}", flush=True)
         print("=" * 60, flush=True)
 
-        return log_id
+        # 5. KICK OFF AUTO ACTIONS IF stage_auto IS TRUE
+        if stage_auto:
+            print(f"[WORKFLOW] Stage {stage_order} is AUTO. Dispatching actions...", flush=True)
+            background_tasks.add_task(execute_stage_actions, stage_order, onboarding_id)
+        else:
+            print(f"[WORKFLOW] Stage {stage_order} is MANUAL. Awaiting portal action.", flush=True)
+
+        return {
+            "status": "success",
+            "log_id": log_id,
+            "onboarding_id": onboarding_id,
+            "stage_order": stage_order,
+            "stage_auto": stage_auto,
+        }
     
     except Exception as e:
         print(f"[STAGE LOG ERROR] Failed to create stage log: {e}", flush=True)
