@@ -8,5 +8,10 @@
     "description": "Invitation email to PAYG Portal Users",
     "external_id": "studio_customization.payg_portal_users_x_invitation_email",
     "endpoint_path": "/portal/auth/request-link"
+  },
+  {
+    "description": "Update PAYG Onboarding Log for change in Stage",
+    "external_id": "studio_customization.payg_onboarding_log_write_new_record_on_change",
+    "endpoint_path": "/api/v1/onboarding/stage-change-log"
   }
 ]
