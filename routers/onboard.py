@@ -15,7 +15,7 @@ from core.config import (
     ONBOARD_SUBMISSIONS_DIR,
 )
 from services.odoo_client import odoo
-from services.stage_action_runner import execute_stage_actions
+from services.stage_action_runner import execute_stage_actions_and_advance
 
 router = APIRouter(tags=["Onboarding & Receipts"])
 templates = Jinja2Templates(directory="templates")
@@ -238,8 +238,15 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
 
         # 5. KICK OFF AUTO ACTIONS IF stage_auto IS TRUE
         if stage_auto:
-            print(f"[WORKFLOW] Stage {stage_order} is AUTO. Dispatching actions...", flush=True)
-            background_tasks.add_task(execute_stage_actions, stage_order, onboarding_id)
+            print(f"[WORKFLOW] Dispatching auto actions for Stage {stage_order}...", flush=True)
+            background_tasks.add_task(
+                execute_stage_actions_and_advance,
+                stage_id,
+                stage_order,
+                onboarding_id,
+                next_stage_id,
+                submission_ref,  # <--- Pass submission_ref here
+            )
         else:
             print(f"[WORKFLOW] Stage {stage_order} is MANUAL. Awaiting portal action.", flush=True)
 
