@@ -40,6 +40,7 @@ def execute_stage_actions_and_advance(
     stage_order: int | str, 
     onboarding_id: int, 
     next_stage_id: int | None,
+    next_stage_order: int | str, 
     submission_ref: str = None
 ):
     actions_catalog = load_stage_actions()
@@ -75,7 +76,7 @@ def execute_stage_actions_and_advance(
         current_stage = current[0]["x_stage_id"][0] if current and current[0].get("x_stage_id") else None
 
         if current_stage != next_stage_id:
-            print(f"[WORKFLOW ADVANCE] Moving {submission_ref} [ID# {onboarding_id}] from Stage {stage_order} to next Stage {next_stage_id}", flush=True)
+            print(f"[WORKFLOW ADVANCE] Moving {submission_ref} [ID# {onboarding_id}] from Stage {stage_order} to next Stage {next_stage_order}", flush=True)
             odoo.execute_kw(
                 "x_payg_onboarding",
                 "write",
