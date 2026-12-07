@@ -232,7 +232,7 @@ async def handle_stage_change_log(payload: dict):
         print(f"  Stage Name    : {stage_name}", flush=True)
         print(f"  Stage Order   : {stage_order}", flush=True)
         print(f"  Stage Auto?   : {stage_auto}", flush=True)
-        print(f"  Next Stage Order   : {next_stage_order} [id={next_stage_id]", flush=True)
+        print(f"  Next Stage Order   : {next_stage_order} [id={next_stage_id}]", flush=True)
         print("=" * 60, flush=True)
 
         # 5. KICK OFF AUTO ACTIONS IF stage_auto IS TRUE
