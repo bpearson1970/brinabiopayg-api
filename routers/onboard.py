@@ -164,7 +164,7 @@ async def handle_stage_change_log(payload: dict):
             "x_payg_onboarding_stages",
             "search_read",
             [[["id", "=", stage_id]]],
-            {"fields": ["x_name", "x_description", "x_order", "x_auto"], "limit": 1}
+            {"fields": ["x_name", "x_description", "x_order", "x_auto", "x_next_stage"], "limit": 1}
         )
 
         stage_name = "Stage"
@@ -173,8 +173,9 @@ async def handle_stage_change_log(payload: dict):
             st = stage_records[0]
             stage_name = st.get("x_name") or st.get("display_name") or "Stage"
             stage_desc = st.get("x_description") or ""
-            stage_order = st.get("x_order") or "X"
+            stage_order = st.get("x_order") or "0"
             stage_auto = bool(st.get("x_auto", False)) if stage_records else False
+            stage_next = st.get("x_next_stage") or "0"
 
         if stage_auto:
             auto = "Automatic"
@@ -213,6 +214,7 @@ async def handle_stage_change_log(payload: dict):
         print(f"  Stage Name    : {stage_name}", flush=True)
         print(f"  Stage Order   : {stage_order}", flush=True)
         print(f"  Stage Auto?   : {stage_auto}", flush=True)
+        print(f"  Next Stage    : {stage_next}", flush=True)
         print("=" * 60, flush=True)
 
         # 5. KICK OFF AUTO ACTIONS IF stage_auto IS TRUE
