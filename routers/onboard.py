@@ -193,6 +193,7 @@ async def handle_stage_change_log(payload: dict):
             "x_notes": stage_desc,
             "x_onboarding_id": onboarding_id,
             "x_stage_id": stage_id,
+            "x_action": auto,
         }
 
         # 4. Create record in x_payg_onboarding_log
