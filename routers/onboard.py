@@ -164,7 +164,7 @@ async def handle_stage_change_log(payload: dict):
             "x_payg_onboarding_stages",
             "search_read",
             [[["id", "=", stage_id]]],
-            {"fields": ["x_name", "x_description", "x_order"], "limit": 1}
+            {"fields": ["x_name", "x_description", "x_order", "x_auto"], "limit": 1}
         )
 
         stage_name = "Stage"
@@ -177,14 +177,14 @@ async def handle_stage_change_log(payload: dict):
 
         # 2. Format x_name: "{Stage Name} - {Submission Reference}"
         if submission_ref:
-            log_name = f"Stage[{stage_order}] {stage_name} - {submission_ref}"
+            log_name = f"Stage[{stage_order}]: {stage_name} - {submission_ref}"
         else:
             log_name = stage_name
     
         # 3. Build log values
         log_vals = {
             "x_name": log_name,
-            "x_action": stage_desc,
+            "x_notes": stage_desc,
             "x_onboarding_id": onboarding_id,
             "x_stage_id": stage_id,
         }
