@@ -1,5 +1,6 @@
 {
   "onboarding": {
-    "submission_received_stage_order": 10
+    "submission_received_stage_order": 10,
+    "review_submission_stage_order": 20
   }
 }
