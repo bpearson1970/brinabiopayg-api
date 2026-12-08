@@ -11,7 +11,6 @@ from services.stage_action_runner import get_action_callback_stage
 
 router = APIRouter(prefix="/api/v1/comm", tags=["Client Communications"])
 
-
 def get_valid_comm(token: str) -> Tuple[Optional[dict], Optional[HTMLResponse]]:
     """
     Validates token and checks if the communication record is still open.
@@ -71,7 +70,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
         # Look up stage from stage_actions.json (defaults to 60)
         target_stage_order = get_action_callback_stage(
             action_id="send_submission_confirmation_email",
-            callback_key="confirm",
+            callback_key=action,
             default=60
         )
 
@@ -164,7 +163,7 @@ def handle_comm_feedback_post(
 
     # Look up stage from JSON: changes -> 40, question -> 50
     default_order = 40 if action == "changes" else 50
-    stage_order = get_action_callback_stage(
+    target_stage_order = get_action_callback_stage(
         action_id="send_submission_confirmation_email",
         callback_key=action,
         default=default_order
