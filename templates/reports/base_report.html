@@ -5,11 +5,21 @@
   <style>
     @page {
       size: A4 portrait;
-      /* Top margin reserves space for the 80px header; bottom for the footer */
-      margin: 38mm 15mm 22mm 15mm;
+      /* Margins reserve space: top 38mm, bottom 26mm, left/right 15mm */
+      margin: 38mm 15mm 26mm 15mm;
+
+      /* Dynamic Page Counter: Evaluates on every single page */
+      @bottom-center {
+        content: "Page " counter(page) " of " counter(pages);
+        font-size: 8pt;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        color: #6b7280;
+        vertical-align: middle;
+        padding-top: 14px;
+      }
     }
 
-    /* Fixed Header: repeats at the top of every page in the margin area */
+    /* Fixed Header: repeats at the top of every page */
     .report-header {
       position: fixed;
       top: -32mm;
@@ -19,23 +29,15 @@
       padding-bottom: 8px;
     }
 
-    /* Fixed Footer: repeats at the bottom of every page in the margin area */
+    /* Fixed Footer: spans full width with the top grey rule */
     .report-footer {
       position: fixed;
-      bottom: -16mm;
+      bottom: -18mm;
       left: 0;
       right: 0;
-      height: 12mm;
+      height: 14mm;
       border-top: 1px solid #e5e7eb;
-      padding-top: 6px;
-    }
-
-    /* WeasyPrint native page number counter injection */
-    .page-number::before {
-      content: counter(page);
-    }
-    .page-count::before {
-      content: counter(pages);
+      padding-top: 14px; /* Generous gap below the grey line */
     }
 
     body {
@@ -82,11 +84,9 @@
   {% block extra_styles %}{% endblock %}
 </head>
 <body>
-  <!-- Fixed Header & Footer -->
   {% include "reports/_header.html" %}
   {% include "reports/_footer.html" %}
 
-  <!-- Main Document Content -->
   <div class="report-content">
     {% block content %}{% endblock %}
   </div>
