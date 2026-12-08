@@ -21,7 +21,12 @@
         "id": "send_submission_confirmation_email",
         "label": "Send Submission Confirmation Email",
         "description": "Sends the Submission Confirmation email to the contacts on the submission form, with option buttons for the client to reply",
-        "auto_allowed": true
+        "auto_allowed": true,
+        "callbacks": {
+          "confirm": 60,
+          "changes": 40,
+          "question": 50
+        }
       }  
     ]
   }
