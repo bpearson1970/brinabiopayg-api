@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse
 
 from services.odoo_client import odoo
-from services.odoo_helpers import post_chatter_note, update_onboarding_stage
+from services.odoo_helpers import post_chatter_note, set_onboarding_stage_by_order
 from services.utils import get_client_ip, parse_user_agent, render_feedback
 from services.stage_action_runner import get_action_callback_stage
 
@@ -92,13 +92,8 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
         )
         post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
         
-        # Advance stage to Stage 60 (or whatever is in JSON)
-        update_onboarding_stage(
-            onboarding_id=onboarding_id,
-            stage_order=target_stage_order,
-            action_label="Confirmation of Submission Received",
-            notes=f"Confirmation received from IP address {ip_address} using {user_agent}"
-        )
+        # Advance stage
+        set_onboarding_stage_by_order(onboarding_id, target_stage_order)
 
         return render_feedback(
             title="Details Confirmed",
@@ -181,14 +176,9 @@ def handle_comm_feedback_post(
         else "Request for further information received"
     )
 
-    # Advance stage to 40 or 50 (or whatever is in JSON)
-    update_onboarding_stage(
-        onboarding_id=onboarding_id,
-        stage_order=stage_order,
-        action_label=log_action_label,
-        notes=f"Request received from IP address {ip_address} using {user_agent}"
-    )
-
+    # Advance stage
+    set_onboarding_stage_by_order(onboarding_id, target_stage_order)
+    
     return render_feedback(
         title="Feedback Received",
         heading="Thank You",
