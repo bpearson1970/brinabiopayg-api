@@ -5,6 +5,7 @@ from services.reports.submission_report_pdf import (
     attach_submission_pdf_to_odoo,
 )
 from services.odoo_client import odoo
+from routers.email import send_submission_review
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
@@ -85,3 +86,33 @@ def execute_stage_actions_and_advance(
         else:
             print(f"[WORKFLOW GUARD] Record #{onboarding_id} is already at stage {next_stage_id}. Halting.", flush=True)
 
+def run_send_submission_confirmation_email(onboarding_id: int, submission_ref: str = None):
+    """
+    Directly triggers the submission confirmation email.
+    Used by both automatic stage transitions and manual button clicks.
+    """
+    print(f"[ACTION: EMAIL] Starting confirmation email process for {submission_ref} [ID:#{onboarding_id}]...", flush=True)
+    try:
+        # 1. Fetch required fields from x_payg_onboarding
+        rec = odoo.execute_kw(
+            "x_payg_onboarding",
+            "read",
+            [[onboarding_id], ["x_name", "x_company_name"]],
+        )
+        if not rec:
+            print(f"[ACTION: EMAIL ERROR] Record #{onboarding_id} not found in Odoo", flush=True)
+            return False
+
+        record_data = rec[0]
+        x_name = record_data.get("x_name") or submission_ref
+        x_company_name = record_data.get("x_company_name") or ""
+
+        # 2. Call your existing python service/function directly
+        result = send_submission_review(x_company_name=x_company_name, x_name=x_name)
+        
+        print(f"[ACTION: EMAIL SUCCESS] Confirmation email sent for {x_name} ({x_company_name})", flush=True)
+        return True
+
+    except Exception as e:
+        print(f"[ACTION: EMAIL ERROR] Failed to send email for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
+        return False
