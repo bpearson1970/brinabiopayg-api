@@ -64,6 +64,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     ip_address = get_client_ip(request)
     user_agent = parse_user_agent(request.headers.get("user-agent", ""))
+    platform_info = f"{ip_address} | {user_agent}"
 
     # 1. Immediate Confirm
     if action == "confirm":
@@ -82,7 +83,8 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
                 "x_response_action": action,
                 "x_response_timestamp": now_utc_str,
                 "x_close_reason": "Client Response - Submission confirmed",
-                "x_response_notes": f"Confirmation received from IP address {ip_address} using {user_agent}"
+                "x_response_notes": "Client verified and confirmed submission details via review link.",
+                "x_response_platform": platform_info,
             }]
         )
         chatter_body = (
@@ -147,6 +149,7 @@ def handle_comm_feedback_post(
             "x_response_notes": notes.strip(),
             "x_response_timestamp": now_utc_str,
             "x_close_reason": "Client Response - Refer to notes",
+            "x_response_platform": platform_info,
         }]
     )
 
