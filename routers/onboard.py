@@ -170,36 +170,47 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
 
         stage_name = "Stage"
         stage_desc = ""
-        next_stage_id = None
-        
+        stage_order = "0"
+        stage_auto = False
+        next_stage_id = ""
+        next_stage_order = "None"
+        next_stage_name = "None"
+
         if stage_records:
             st = stage_records[0]
             stage_name = st.get("x_name") or st.get("display_name") or "Stage"
             stage_desc = st.get("x_description") or ""
             stage_order = st.get("x_order") or "0"
-            stage_auto = bool(st.get("x_auto", False)) if stage_records else False
+            stage_auto = bool(st.get("x_auto", False))
 
-            #ID of x_next_stage
+            # ID of x_next_stage (Many2one: [id, "Name"] or False)
             next_raw = st.get("x_next_stage")
             if next_raw:
                 next_stage_id = next_raw[0] if isinstance(next_raw, (list, tuple)) else next_raw
 
         # Fetch the next stage's x_order & x_name if next_stage_id exists
         if next_stage_id:
-            next_records = odoo.execute_kw(
-                "x_payg_onboarding_stages",
-                "read",
-                [[next_stage_id], ["x_order", "x_name", "display_name"]],
-            )
-            if next_records:
-                nst = next_records[0]
-                next_stage_order = nst.get("x_order")
-                next_stage_name = nst.get("x_name") or nst.get("display_name")
-        
-        if stage_auto:
-            auto = "Automatic"
+            try:
+                next_records = odoo.execute_kw(
+                    "x_payg_onboarding_stages",
+                    "read",
+                    [[next_stage_id], ["x_order", "x_name", "display_name"]],
+                )
+                if next_records:
+                    nst = next_records[0]
+                    next_stage_order = str(nst.get("x_order") if nst.get("x_order") is not None else "None")
+                    next_stage_name = nst.get("x_name") or nst.get("display_name") or "None"
+            except Exception as ex:
+                print(f"[NEXT STAGE LOOKUP WARNING] Could not read next stage #{next_stage_id}: {ex}", flush=True)
+                next_stage_id = ""
+                next_stage_order = "None"
+                next_stage_name = "None"
         else:
-            auto = "Manual"
+            next_stage_id = ""
+            next_stage_order = "None"
+            next_stage_name = "None"
+
+        auto = "Automatic" if stage_auto else "Manual"
         
         # 2. Format x_name: "{Stage Name} - {Submission Reference}"
         if submission_ref:
