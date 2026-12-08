@@ -41,7 +41,7 @@ def execute_stage_actions_and_advance(
     stage_order: int | str, 
     onboarding_id: int, 
     next_stage_id: int | None,
-    next_stage_order: int | str, 
+    next_stage_order: int | str = "None", 
     submission_ref: str = None
 ):
     actions_catalog = load_stage_actions()
@@ -53,22 +53,20 @@ def execute_stage_actions_and_advance(
     for action in actions:
         if action.get("auto_allowed", False):
             action_id = action.get("id")
-            
-            try:
-                if action_id == "generate_submission_pdf":
-                    run_generate_submission_pdf(onboarding_id, submission_ref)
-                else:
-                    handler = ACTION_MAP.get(action_id)
-                    if handler:
-                        handler(onboarding_id)
-            except Exception as e:
-                print(f"[ACTION ERROR] Action '{action_id}' failed: {e}", flush=True)
-                all_succeeded = False
-                break
+            handler = ACTION_MAP.get(action_id)
+            if handler:
+                try:
+                    success = handler(onboarding_id=onboarding_id, submission_ref=submission_ref)
+                    if not success:
+                        all_succeeded = False
+                        break
+                except Exception as e:
+                    print(f"[ACTION ERROR] Action '{action_id}' failed: {e}", flush=True)
+                    all_succeeded = False
+                    break
 
     # Advance stage if auto allowed and everything succeeded
     if all_succeeded and next_stage_id:
-        # Loop safety guard
         current = odoo.execute_kw(
             "x_payg_onboarding", 
             "read", 
