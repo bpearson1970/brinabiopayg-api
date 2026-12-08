@@ -235,14 +235,6 @@ def send_submission_review_email_core(onboarding_id: int = None, x_name: str = N
         "x_payg_onboarding", odoo_id, chatter_body, attachment_ids=[attachment_id]
     )
 
-    # 7. Advance stage to order 30 and write to audit log
-    update_onboarding_stage(
-        onboarding_id=odoo_id,
-        stage_order=30,
-        action_label=f"Submission Email Dispatched to {primary_email}",
-        notes=f"Dispatched with {receipt_filename} and {report_filename} attached.",
-    )
-
     return {
         "status": "success",
         "reference": submission_reference,
