@@ -19,14 +19,20 @@ router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates")
 jinja_env = templates.env
 
+##################################
+# SUBMISSION CONFIRMATION EMAIL
+##################################
 
+# 1. The HTTP endpoint for the Webhook:
 @router.post("/send-submission-review")
 async def send_submission_review(request: Request):
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
+    payload = await request.json()
+    x_name = payload.get("x_name")
+    x_company_name = payload.get("x_company_name")
+    return send_submission_review_email_core(x_name=x_name, x_company_name=x_company_name)
 
+# 2. The pure Python worker function for Auto and Manual Stage processing
+def send_submission_review_email_core(x_name: str, x_company_name: str):
     rec_id = body.get("id") or body.get("_id")
     ref = body.get("x_name")
     if not rec_id and not ref:
