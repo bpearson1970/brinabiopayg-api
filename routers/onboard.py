@@ -165,7 +165,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
             "x_payg_onboarding_stages",
             "search_read",
             [[["id", "=", stage_id]]],
-            {"fields": ["x_name", "x_description", "x_order", "x_auto", "x_next_stage"], "limit": 1}
+            {"fields": ["x_name", "x_description", "x_order", "x_auto", "x_next_stage", "x_awaiting_on"], "limit": 1}
         )
 
         stage_name = "Stage"
@@ -175,6 +175,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
         next_stage_id = ""
         next_stage_order = "None"
         next_stage_name = "None"
+        awaiting_on = "None"
 
         if stage_records:
             st = stage_records[0]
@@ -182,6 +183,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
             stage_desc = st.get("x_description") or ""
             stage_order = st.get("x_order") or "0"
             stage_auto = bool(st.get("x_auto", False))
+            awaiting_on = st.get("x_awaiting_on") or "None"
 
             # ID of x_next_stage (Many2one: [id, "Name"] or False)
             next_raw = st.get("x_next_stage")
@@ -225,6 +227,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
             "x_onboarding_id": onboarding_id,
             "x_stage_id": stage_id,
             "x_action": auto,
+            "x_awaiting_on": awaiting_on,
         }
 
         # 4. Create record in x_payg_onboarding_log
@@ -244,7 +247,8 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
         print(f"  Stage Name         : {stage_name}", flush=True)
         print(f"  Stage Order        : {stage_order}", flush=True)
         print(f"  Stage Auto?        : {stage_auto}", flush=True)
-        print(f"  Next Stage Order : {next_stage_order}{f' [id={next_stage_id}]' if next_stage_id else ''}", flush=True)
+        print(f"  Next Stage Order   : {next_stage_order}{f' [id={next_stage_id}]' if next_stage_id else ''}", flush=True)
+        print(f"  Awaiting On        : {awaiting_on}", flush=True)
         print("=" * 60, flush=True)
 
         # 5. KICK OFF AUTO ACTIONS IF stage_auto IS TRUE
