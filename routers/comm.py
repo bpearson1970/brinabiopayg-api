@@ -139,6 +139,7 @@ def handle_comm_feedback_post(
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     ip_address = get_client_ip(request)
     user_agent = parse_user_agent(request.headers.get("user-agent", ""))
+    platform_info = f"{ip_address} | {user_agent}"
 
     odoo.execute_kw(
         "x_payg_onboarding_comm",
