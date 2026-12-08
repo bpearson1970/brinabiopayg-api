@@ -11,6 +11,11 @@ CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
 )
 
+# ============================================================================
+# 1. LOAD STAGE ACTIONS 
+#    /config/stage_actions.json
+# ============================================================================
+
 def load_stage_actions() -> dict:
     if not os.path.exists(CONFIG_PATH):
         print(f"[STAGE ACTION WARNING] Config file not found at: {CONFIG_PATH}", flush=True)
@@ -18,23 +23,21 @@ def load_stage_actions() -> dict:
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
         return json.load(f)
 
-def run_generate_submission_pdf(onboarding_id: int, submission_ref: str = None):
-    print(f"[ACTION: PDF] Generating submission PDF for #{onboarding_id}...", flush=True)
-    
-    # 1. Fallback to read x_name from Odoo if submission_ref wasn't passed in
-    if not submission_ref:
-        rec = odoo.execute_kw("x_payg_onboarding", "read", [[onboarding_id], ["x_name"]])
-        submission_ref = rec[0].get("x_name") if rec and rec[0].get("x_name") else str(onboarding_id)
+# ============================================================================
+# 2. THE ACTION MAP DICTIONARY
+#    Maps the string "id" from stage_actions.json to the Python function above.
+# ============================================================================
 
-    # 2. Name the file with the submission reference
-    filename = f"PAYG_Onboarding_{submission_ref}.pdf"
+ACTION_MAP = {
+    "generate_submission_pdf": run_generate_submission_pdf,
+    "send_submission_confirmation_email": run_send_submission_confirmation_email,
+}
 
-    # 3. Generate and attach
-    pdf_bytes = generate_onboarding_submission_pdf(onboarding_id, odoo)
-    attach_submission_pdf_to_odoo(onboarding_id, pdf_bytes, filename, odoo)
-    
-    print(f"[ACTION: PDF SUCCESS] Attached {filename} to #{onboarding_id}", flush=True)
-    return True
+# ============================================================================
+# 3. THE RUNNER ENGINE
+#    Reads the JSON actions for this stage, looks up each handler in
+#    ACTION_MAP, and runs it.
+# ============================================================================
 
 def execute_stage_actions_and_advance(
     stage_id: int, 
@@ -53,10 +56,16 @@ def execute_stage_actions_and_advance(
     for action in actions:
         if action.get("auto_allowed", False):
             action_id = action.get("id")
+            
+            # --- THIS IS WHERE THE HANDLER IS LOOKED UP AND CALLED ---
             handler = ACTION_MAP.get(action_id)
             if handler:
                 try:
-                    success = handler(onboarding_id=onboarding_id, submission_ref=submission_ref)
+                    success = handler(
+                        onboarding_id=onboarding_id,
+                        submission_ref=submission_ref,
+                        stage_order=stage_order,
+                    )
                     if not success:
                         all_succeeded = False
                         break
@@ -64,8 +73,10 @@ def execute_stage_actions_and_advance(
                     print(f"[ACTION ERROR] Action '{action_id}' failed: {e}", flush=True)
                     all_succeeded = False
                     break
+            else:
+                print(f"[ACTION WARNING] No handler mapped for action '{action_id}' in ACTION_MAP", flush=True)
 
-    # Advance stage if auto allowed and everything succeeded
+    # Advance stage if auto allowed, all actions succeeded, and next stage exists
     if all_succeeded and next_stage_id:
         current = odoo.execute_kw(
             "x_payg_onboarding", 
@@ -84,11 +95,37 @@ def execute_stage_actions_and_advance(
         else:
             print(f"[WORKFLOW GUARD] Record #{onboarding_id} is already at stage {next_stage_id}. Halting.", flush=True)
 
-def run_send_submission_confirmation_email(onboarding_id: int, submission_ref: str = None):
+# ============================================================================
+# 4. ACTION CODE
+#    Each Action needs to be defined in ACTION_MAP to run it.
+# ============================================================================
+
+def run_generate_submission_pdf(onboarding_id: int, **kwargs):
+    submission_ref = kwargs.get("submission_ref")
+    print(f"[ACTION: PDF] Generating submission PDF for #{onboarding_id}...", flush=True)
+    
+    # 1. Fallback to read x_name from Odoo if submission_ref wasn't passed in
+    if not submission_ref:
+        rec = odoo.execute_kw("x_payg_onboarding", "read", [[onboarding_id], ["x_name"]])
+        submission_ref = rec[0].get("x_name") if rec and rec[0].get("x_name") else str(onboarding_id)
+
+    # 2. Name the file with the submission reference
+    filename = f"PAYG_Onboarding_{submission_ref}.pdf"
+
+    # 3. Generate and attach
+    pdf_bytes = generate_onboarding_submission_pdf(onboarding_id, odoo)
+    attach_submission_pdf_to_odoo(onboarding_id, pdf_bytes, filename, odoo)
+    
+    print(f"[ACTION: PDF SUCCESS] Attached {filename} to #{onboarding_id}", flush=True)
+    return True
+
+
+def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
     """
     Directly triggers the submission confirmation email.
     Used by both automatic stage transitions and manual button clicks.
     """
+    submission_ref = kwargs.get("submission_ref")
     print(f"[ACTION: EMAIL] Starting confirmation email process for {submission_ref} [ID:#{onboarding_id}]...", flush=True)
     try:
         # 1. Fetch required fields from x_payg_onboarding
