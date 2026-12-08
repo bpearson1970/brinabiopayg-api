@@ -5,7 +5,7 @@ from services.reports.submission_report_pdf import (
     attach_submission_pdf_to_odoo,
 )
 from services.odoo_client import odoo
-from routers.email import send_submission_review_core
+from routers.email import send_submission_review_email_core
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
