@@ -5,7 +5,7 @@ from services.reports.submission_report_pdf import (
     attach_submission_pdf_to_odoo,
 )
 from services.odoo_client import odoo
-from routers.email import send_submission_review
+from routers.email import send_submission_review_core
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
@@ -108,7 +108,7 @@ def run_send_submission_confirmation_email(onboarding_id: int, submission_ref: s
         x_company_name = record_data.get("x_company_name") or ""
 
         # 2. Call your existing python service/function directly
-        result = send_submission_review(x_company_name=x_company_name, x_name=x_name)
+        result = send_submission_review_core(x_company_name=x_company_name, x_name=x_name)
         
         print(f"[ACTION: EMAIL SUCCESS] Confirmation email sent for {x_name} ({x_company_name})", flush=True)
         return True
