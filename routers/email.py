@@ -39,13 +39,6 @@ def send_submission_review_email_core(onboarding_id: int = None, x_name: str = N
         raise HTTPException(
             status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
         )
-        
-    rec_id = body.get("id") or body.get("_id")
-    ref = body.get("x_name")
-    if not rec_id and not ref:
-        raise HTTPException(
-            status_code=400, detail="Payload must include 'id' or 'x_name'."
-        )
 
     fields_to_read = [
         "id",
@@ -66,7 +59,6 @@ def send_submission_review_email_core(onboarding_id: int = None, x_name: str = N
     domain = (
         [("id", "=", int(onboarding_id))] if onboarding_id else [("x_name", "=", str(x_name).strip())]
     )
-
 
     records = odoo.execute_kw(
         "x_payg_onboarding",
