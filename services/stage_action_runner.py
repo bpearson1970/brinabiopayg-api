@@ -90,6 +90,9 @@ def execute_stage_actions_and_advance(
 #    Each Action needs to be defined in ACTION_MAP (see below) to run it.
 # ============================================================================
 
+#######################################
+# GENERATE PDF
+#######################################
 def run_generate_submission_pdf(onboarding_id: int, **kwargs):
     submission_ref = kwargs.get("submission_ref")
     print(f"[ACTION: PDF] Generating submission PDF for #{onboarding_id}...", flush=True)
@@ -109,7 +112,9 @@ def run_generate_submission_pdf(onboarding_id: int, **kwargs):
     print(f"[ACTION: PDF SUCCESS] Attached {filename} to #{onboarding_id}", flush=True)
     return True
 
-
+##########################################
+# GENERATE SUBMISSION CONFIMRATION EMAIL
+##########################################
 def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
     """
     Directly triggers the submission confirmation email.
