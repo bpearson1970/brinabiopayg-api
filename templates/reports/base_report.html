@@ -5,31 +5,38 @@
   <style>
     @page {
       size: A4 portrait;
-      margin: 25mm 15mm 25mm 15mm;
-      @top-left {
-        content: "BrinaBio PAYG Onboarding Application";
-        font-size: 8pt;
-        color: #777;
-        font-family: Arial, sans-serif;
-      }
-      @top-right {
-        content: "Submission Ref: {{ record.x_name }}";
-        font-size: 8pt;
-        color: #777;
-        font-family: Arial, sans-serif;
-      }
-      @bottom-left {
-        content: "Internal Use Only • Brina Medical (US) LLC";
-        font-size: 8pt;
-        color: #777;
-        font-family: Arial, sans-serif;
-      }
-      @bottom-right {
-        content: "Page " counter(page) " of " counter(pages);
-        font-size: 8pt;
-        color: #777;
-        font-family: Arial, sans-serif;
-      }
+      /* Top margin reserves space for the 80px header; bottom for the footer */
+      margin: 38mm 15mm 22mm 15mm;
+    }
+
+    /* Fixed Header: repeats at the top of every page in the margin area */
+    .report-header {
+      position: fixed;
+      top: -32mm;
+      left: 0;
+      right: 0;
+      height: 28mm;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 8px;
+    }
+
+    /* Fixed Footer: repeats at the bottom of every page in the margin area */
+    .report-footer {
+      position: fixed;
+      bottom: -16mm;
+      left: 0;
+      right: 0;
+      height: 12mm;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 6px;
+    }
+
+    /* WeasyPrint native page number counter injection */
+    .page-number::before {
+      content: counter(page);
+    }
+    .page-count::before {
+      content: counter(pages);
     }
 
     body {
@@ -73,8 +80,16 @@
       color: #444;
     }
   </style>
+  {% block extra_styles %}{% endblock %}
 </head>
 <body>
-  {% block content %}{% endblock %}
+  <!-- Fixed Header & Footer -->
+  {% include "reports/_header.html" %}
+  {% include "reports/_footer.html" %}
+
+  <!-- Main Document Content -->
+  <div class="report-content">
+    {% block content %}{% endblock %}
+  </div>
 </body>
 </html>
