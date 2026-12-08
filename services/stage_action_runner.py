@@ -150,23 +150,21 @@ def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
 #####################################################
 # RESPONSES FROM SUBMISSION CONFIRMATION EMAIL
 #####################################################
-def get_callback_target_stage_order(action_id: str, callback_action: str) -> int | None:
+def get_action_callback_stage(action_id: str, callback_key: str, default: int = None) -> int | None:
     """
-    Looks up the target stage_order for a given callback button from stage_actions.json.
-    Example: get_callback_target_stage_order("send_submission_confirmation_email", "confirm") -> 60
+    Looks up the target stage_order for a given callback key in stage_actions.json.
+    Example: get_action_callback_stage("send_submission_confirmation_email", "confirm") -> 60
     """
     catalog = load_stage_actions()
-    
-    # Search through stages to find the action
-    for stage_key, stage_info in catalog.items():
+    for _, stage_info in catalog.items():
         if not isinstance(stage_info, dict):
             continue
         for act in stage_info.get("actions", []):
             if act.get("id") == action_id:
                 callbacks = act.get("callbacks", {})
-                return callbacks.get(callback_action)
-                
-    return None
+                return callbacks.get(callback_key, default)
+    return default
+
 
 
 # ============================================================================
