@@ -2,7 +2,7 @@
   "MediWeightLoss": {
     "form_id": "43352",
     "group_name": "Medi-WeightLoss",
-    "show_company_name": true,
+    "show_group_name": true,
     "logo": "MediWeightLoss.png",
     "template": "brinapayg_onboard_form_43352.html",
     "active": "0",
@@ -22,7 +22,7 @@
   "Standard": {
     "form_id": "00042",
     "group_name": "No Group Association - Individual",
-    "show_company_name": false,
+    "show_group_name": false,
     "logo": null,
     "template": "brinapayg_onboard_form_00042.html",
     "active": "0",
@@ -42,7 +42,7 @@
   "ProductionTest": {
     "form_id": "99099",
     "group_name": "Production Test",
-    "show_company_name": false,
+    "show_group_name": false,
     "logo": null,
     "template": "brinapayg_onboard_form_99099.html",
     "active": "99",
@@ -62,7 +62,7 @@
     "TestMedicalGroup": {
     "form_id": "10001",
     "group_name": "Test Medical Group",
-    "show_company_name": true,
+    "show_group_name": true,
     "logo": "testmedicallogo.png",
     "template": "brinapayg_onboard_form_10001.html",
     "active": "100",
