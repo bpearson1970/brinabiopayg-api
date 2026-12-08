@@ -7,7 +7,6 @@ from fastapi.templating import Jinja2Templates
 from services.odoo_client import odoo
 from services.odoo_helpers import (
     post_chatter_note,
-    update_onboarding_stage,
     supersede_older_comms,
 )
 from services.mailer import send_email_with_attachments
