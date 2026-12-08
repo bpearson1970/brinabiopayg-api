@@ -56,9 +56,9 @@ async def onboard_form(request: Request, client_code: str):
         name=client_info["template"],
         context={
             "client_code": client_code,
-            "client_id": client_info["client_id"],
-            "company_name": client_info["company_name"],
-            "show_company_name": client_info.get("show_company_name", False),
+            "form_id": client_info["form_id"],
+            "group_name": client_info["group_name"],
+            "show_group_name": client_info.get("show_group_name", False),
             "logo": client_info["logo"],
             "active": client_info["active"],
             "form_sections": form_sections,
