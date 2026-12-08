@@ -24,17 +24,7 @@ def load_stage_actions() -> dict:
         return json.load(f)
 
 # ============================================================================
-# 2. THE ACTION MAP DICTIONARY
-#    Maps the string "id" from stage_actions.json to the Python function above.
-# ============================================================================
-
-ACTION_MAP = {
-    "generate_submission_pdf": run_generate_submission_pdf,
-    "send_submission_confirmation_email": run_send_submission_confirmation_email,
-}
-
-# ============================================================================
-# 3. THE RUNNER ENGINE
+# 2. THE RUNNER ENGINE
 #    Reads the JSON actions for this stage, looks up each handler in
 #    ACTION_MAP, and runs it.
 # ============================================================================
@@ -96,8 +86,8 @@ def execute_stage_actions_and_advance(
             print(f"[WORKFLOW GUARD] Record #{onboarding_id} is already at stage {next_stage_id}. Halting.", flush=True)
 
 # ============================================================================
-# 4. ACTION CODE
-#    Each Action needs to be defined in ACTION_MAP to run it.
+# 3. ACTION CODE
+#    Each Action needs to be defined in ACTION_MAP (see below) to run it.
 # ============================================================================
 
 def run_generate_submission_pdf(onboarding_id: int, **kwargs):
@@ -151,3 +141,13 @@ def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
     except Exception as e:
         print(f"[ACTION: EMAIL ERROR] Failed to send email for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
         return False
+
+# ============================================================================
+# 4. THE ACTION MAP DICTIONARY
+#    Maps the string "id" from stage_actions.json to the Python function above.
+# ============================================================================
+
+ACTION_MAP = {
+    "generate_submission_pdf": run_generate_submission_pdf,
+    "send_submission_confirmation_email": run_send_submission_confirmation_email,
+}
