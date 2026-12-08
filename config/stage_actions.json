@@ -23,5 +23,6 @@
         "description": "Sends the Submission Confirmation email to the contacts on the submission form, with option buttons for the client to reply",
         "auto_allowed": true
       }  
+    ]
   }
 }
