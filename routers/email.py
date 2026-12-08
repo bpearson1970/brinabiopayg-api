@@ -27,12 +27,19 @@ jinja_env = templates.env
 @router.post("/send-submission-review")
 async def send_submission_review(request: Request):
     payload = await request.json()
-    x_name = payload.get("x_name")
-    x_company_name = payload.get("x_company_name")
-    return send_submission_review_email_core(x_name=x_name, x_company_name=x_company_name)
+    return send_submission_review_email_core(
+        onboarding_id=payload.get("id") or payload.get("_id"),
+        x_name=payload.get("x_name"),
+        x_company_name=payload.get("x_company_name")
+    )
 
 # 2. The pure Python worker function for Auto and Manual Stage processing
-def send_submission_review_email_core(x_name: str, x_company_name: str):
+def send_submission_review_email_core(onboarding_id: int = None, x_name: str = None, x_company_name: str = None):
+    if not onboarding_id and not x_name:
+        raise HTTPException(
+            status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
+        )
+        
     rec_id = body.get("id") or body.get("_id")
     ref = body.get("x_name")
     if not rec_id and not ref:
@@ -57,8 +64,9 @@ def send_submission_review_email_core(x_name: str, x_company_name: str):
     ]
 
     domain = (
-        [("id", "=", int(rec_id))] if rec_id else [("x_name", "=", str(ref).strip())]
+        [("id", "=", int(onboarding_id))] if onboarding_id else [("x_name", "=", str(x_name).strip())]
     )
+
 
     records = odoo.execute_kw(
         "x_payg_onboarding",
