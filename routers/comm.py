@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse
 from services.odoo_client import odoo
 from services.odoo_helpers import post_chatter_note, update_onboarding_stage
 from services.utils import get_client_ip, parse_user_agent, render_feedback
+from services.stage_action_runner import get_action_callback_stage
 
 router = APIRouter(prefix="/api/v1/comm", tags=["Client Communications"])
 
@@ -87,7 +88,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
         # Advance stage 40 and write to audit log
         update_onboarding_stage(
             onboarding_id=onboarding_id,
-            stage_order=40,
+            stage_order=target_stage_order,
             action_label="Confirmation of Submission Received",
             notes=f"Confirmation received from IP address {ip_address} using {user_agent}"
         )
@@ -161,10 +162,10 @@ def handle_comm_feedback_post(
 
     # Advance stage 50 (Amendment) or 60 (Question) and write to audit log
     if action == "changes":
-        stage_order = 50
+        stage_order = target_stage_order
         action_label = "Request for amendment received"
     else:
-        stage_order = 60
+        stage_order = target_stage_order
         action_label = "Request for further information received"
 
     update_onboarding_stage(
