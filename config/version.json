@@ -148,5 +148,10 @@
     "version": "5.01.1 Beta",
     "updated": "2026-12-07",
     "update_description": "Beginning the strip of Server Actions from Odoo: 1. Updating on-boarding process 2. Addition of config/global_parameters.json"
+  },
+  {
+    "version": "5.01.2 Beta",
+    "updated": "2026-12-08",
+    "update_description": "1. Transition of PDF Submission Report from Odoo to Render. 2. Automation of stages up to receiving replies from Submission Email. 3. Removal of redundant Odoo Server Actions."
   } 
 ]
