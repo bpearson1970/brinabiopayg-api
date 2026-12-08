@@ -113,7 +113,7 @@ def run_generate_submission_pdf(onboarding_id: int, **kwargs):
     return True
 
 ##########################################
-# GENERATE SUBMISSION CONFIMRATION EMAIL
+# GENERATE SUBMISSION CONFIRMATION EMAIL
 ##########################################
 def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
     """
@@ -146,6 +146,28 @@ def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
     except Exception as e:
         print(f"[ACTION: EMAIL ERROR] Failed to send email for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
         return False
+
+#####################################################
+# RESPONSES FROM SUBMISSION CONFIRMATION EMAIL
+#####################################################
+def get_callback_target_stage_order(action_id: str, callback_action: str) -> int | None:
+    """
+    Looks up the target stage_order for a given callback button from stage_actions.json.
+    Example: get_callback_target_stage_order("send_submission_confirmation_email", "confirm") -> 60
+    """
+    catalog = load_stage_actions()
+    
+    # Search through stages to find the action
+    for stage_key, stage_info in catalog.items():
+        if not isinstance(stage_info, dict):
+            continue
+        for act in stage_info.get("actions", []):
+            if act.get("id") == action_id:
+                callbacks = act.get("callbacks", {})
+                return callbacks.get(callback_action)
+                
+    return None
+
 
 # ============================================================================
 # 4. THE ACTION MAP DICTIONARY
