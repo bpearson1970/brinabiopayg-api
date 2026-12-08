@@ -153,5 +153,10 @@
     "version": "5.01.2 Beta",
     "updated": "2026-12-08",
     "update_description": "1. Transition of PDF Submission Report from Odoo to Render. 2. Automation of stages up to receiving replies from Submission Email. 3. Removal of redundant Odoo Server Actions."
+  },
+  {
+    "version": "5.01.3 Beta",
+    "updated": "2026-12-08",
+    "update_description": "Changed client_id for form_id (json, form and odoo) and changed company_name to group_name."
   } 
 ]
