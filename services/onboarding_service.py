@@ -95,17 +95,8 @@ def build_odoo_values(data, field_map_categories=None):
     stage_id = stages[0]["id"] if stages else False
     vals["x_stage_id"] = stage_id
 
-    # 7. Get the Submission Pre-Confirmation Review stage_id based on the order number from global_parameters.json (returns 20 as default)
+    # 7. Get the Submission Pre-Confirmation Review stage_id based on the order number from global_parameters.json (returns 20 as default) NOT USED
     stage_order = get_param("onboarding", "review_submission_stage_order", 20)
-    
-    stages = odoo.search_read(
-        "x_payg_onboarding_stages",
-        [("x_order", "=", stage_order)],
-        ["x_auto"],
-        limit=1
-    )
-    auto_stage = bool(stages[0].get("x_auto", False)) if stages else False
-    vals["x_preconfrev"] = auto_stage
     
     # 8. Final return
     return vals
