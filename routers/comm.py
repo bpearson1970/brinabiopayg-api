@@ -66,6 +66,13 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
     ip_address = get_client_ip(request)
     user_agent = parse_user_agent(request.headers.get("user-agent", ""))
 
+    # In handle_comm_feedback_post:
+    target_stage_order = get_action_callback_stage(
+        action_id="send_submission_confirmation_email",
+        callback_key=action,
+        default=40 if action == "changes" else 50
+    )
+    
     # 1. Immediate Confirm
     if action == "confirm":
         odoo.execute_kw(
@@ -84,8 +91,8 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
             f"The client verified and confirmed their submission details via the email review link at {now_utc_str} UTC.</p>"
         )
         post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
-
-        # Advance stage 40 and write to audit log
+        
+        # Advance stage and write to audit log
         update_onboarding_stage(
             onboarding_id=onboarding_id,
             stage_order=target_stage_order,
@@ -160,7 +167,7 @@ def handle_comm_feedback_post(
     )
     post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
 
-    # Advance stage 50 (Amendment) or 60 (Question) and write to audit log
+    # Advance stage and write to audit log
     if action == "changes":
         stage_order = target_stage_order
         action_label = "Request for amendment received"
