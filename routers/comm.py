@@ -66,15 +66,15 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
     ip_address = get_client_ip(request)
     user_agent = parse_user_agent(request.headers.get("user-agent", ""))
 
-    # In handle_comm_feedback_post:
-    target_stage_order = get_action_callback_stage(
-        action_id="send_submission_confirmation_email",
-        callback_key=action,
-        default=40 if action == "changes" else 50
-    )
-    
     # 1. Immediate Confirm
     if action == "confirm":
+        # Look up stage from stage_actions.json (defaults to 60)
+        target_stage_order = get_action_callback_stage(
+            action_id="send_submission_confirmation_email",
+            callback_key="confirm",
+            default=60
+        )
+
         odoo.execute_kw(
             "x_payg_onboarding_comm",
             "write",
@@ -92,7 +92,7 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
         )
         post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
         
-        # Advance stage and write to audit log
+        # Advance stage to Stage 60 (or whatever is in JSON)
         update_onboarding_stage(
             onboarding_id=onboarding_id,
             stage_order=target_stage_order,
@@ -167,18 +167,25 @@ def handle_comm_feedback_post(
     )
     post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
 
-    # Advance stage and write to audit log
-    if action == "changes":
-        stage_order = target_stage_order
-        action_label = "Request for amendment received"
-    else:
-        stage_order = target_stage_order
-        action_label = "Request for further information received"
+    # Look up stage from JSON: changes -> 40, question -> 50
+    default_order = 40 if action == "changes" else 50
+    stage_order = get_action_callback_stage(
+        action_id="send_submission_confirmation_email",
+        callback_key=action,
+        default=default_order
+    )
 
+    log_action_label = (
+        "Request for amendment received"
+        if action == "changes"
+        else "Request for further information received"
+    )
+
+    # Advance stage to 40 or 50 (or whatever is in JSON)
     update_onboarding_stage(
         onboarding_id=onboarding_id,
         stage_order=stage_order,
-        action_label=action_label,
+        action_label=log_action_label,
         notes=f"Request received from IP address {ip_address} using {user_agent}"
     )
 
