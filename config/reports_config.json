@@ -1,0 +1,12 @@
+{
+  "onboarding_submission": {
+    "title": "PAYG On-boarding Submission",
+    "template": "reports/submission_report.html",
+    "filename_prefix": "Onboarding_Submission"
+  },
+  "credit_assessment": {
+    "title": "PAYG Credit Assessment Report",
+    "template": "reports/credit_assessment.html",
+    "filename_prefix": "Credit_Assessment"
+  }
+}
