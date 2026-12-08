@@ -5,17 +5,14 @@
   <style>
     @page {
       size: A4 portrait;
-      /* Margins reserve space: top 38mm, bottom 26mm, left/right 15mm */
-      margin: 38mm 15mm 26mm 15mm;
+      /* Top 38mm reserves room for header; bottom 22mm for footer */
+      margin: 38mm 15mm 22mm 15mm;
 
-      /* Dynamic Page Counter: Evaluates on every single page */
+      /* Places the running footer table into the bottom margin across all pages */
       @bottom-center {
-        content: "Page " counter(page) " of " counter(pages);
-        font-size: 8pt;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-        color: #6b7280;
-        vertical-align: middle;
-        padding-top: 14px;
+        content: element(reportFooter);
+        width: 100%;
+        vertical-align: top;
       }
     }
 
@@ -29,15 +26,20 @@
       padding-bottom: 8px;
     }
 
-    /* Fixed Footer: spans full width with the top grey rule */
+    /* Running Footer: pulled into @bottom-center margin box */
     .report-footer {
-      position: fixed;
-      bottom: -18mm;
-      left: 0;
-      right: 0;
-      height: 14mm;
+      position: running(reportFooter);
+      width: 100%;
       border-top: 1px solid #e5e7eb;
-      padding-top: 14px; /* Generous gap below the grey line */
+      padding-top: 12px; /* Gap between the grey line and the footer content */
+    }
+
+    /* Dynamic page counters evaluate per-page inside the margin box */
+    .page-number::before {
+      content: counter(page);
+    }
+    .page-count::before {
+      content: counter(pages);
     }
 
     body {
