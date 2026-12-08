@@ -183,8 +183,22 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
             stage_desc = st.get("x_description") or ""
             stage_order = st.get("x_order") or "0"
             stage_auto = bool(st.get("x_auto", False))
-            awaiting_on = st.get("x_awaiting_on") or "None"
+            raw_awaiting = st.get("x_awaiting_on") or "None"
 
+        #Get the selection list description of x_awaiting_on
+        if raw_awaiting:
+            try:
+                fdef = odoo.execute_kw(
+                    "x_payg_onboarding_stages",
+                    "fields_get",
+                    [["x_awaiting_on"]],
+                    {"attributes": ["selection"]}
+                )
+                sel_dict = dict(fdef.get("x_awaiting_on", {}).get("selection", []))
+                awaiting_on = sel_dict.get(raw_awaiting, raw_awaiting)
+            except Exception:
+                awaiting_on = str(raw_awaiting)
+            
             # ID of x_next_stage (Many2one: [id, "Name"] or False)
             next_raw = st.get("x_next_stage")
             if next_raw:
@@ -248,7 +262,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
         print(f"  Stage Order        : {stage_order}", flush=True)
         print(f"  Stage Auto?        : {stage_auto}", flush=True)
         print(f"  Next Stage Order   : {next_stage_order}{f' [id={next_stage_id}]' if next_stage_id else ''}", flush=True)
-        print(f"  Awaiting On        : {awaiting_on}", flush=True)
+        print(f"  Awaiting On        : {awaiting_on} ({raw_awaiting})", flush=True)
         print("=" * 60, flush=True)
 
         # 5. KICK OFF AUTO ACTIONS IF stage_auto IS TRUE
