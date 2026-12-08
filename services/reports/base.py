@@ -1,7 +1,7 @@
 import os
 from jinja2 import Environment, FileSystemLoader
 from weasyprint import HTML
-from util.doc_helpers import get_html_branding_context
+from utils.doc_helpers import get_html_branding_context
 
 TEMPLATE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../templates"))
 jinja_env = Environment(loader=FileSystemLoader(TEMPLATE_DIR))
