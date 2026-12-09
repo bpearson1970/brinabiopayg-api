@@ -367,7 +367,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                             comm_action = c.get("x_response_action")
                             comm_id = c.get("id")
                             comm_note = c.get("x_response_notes")
-                            comm_text = f"[Comms ID: {comm_id}]: {comm_type} | {comm_action} | '{comm_note}'"
+                            comm_text = f"Comms ID: {comm_id}: {comm_type} | {comm_action} | '{comm_note}'"
                             if comm_text:
                                 initial_comment = comm_text
                     except Exception as ex:
@@ -395,14 +395,21 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                     "x_user": "Auto",
                     "x_comment": initial_comment,
                     "x_closing_action": False,
-                    "x_name": f"{submission_ref}: {action_id}",
+                    "x_name": "New",  # Placeholder,
+                    "x_comm_id": comm_id,
                 }
                 audit_id = odoo.execute_kw(
                     "x_payg_onboarding_actions_audit",
                     "create",
                     [audit_vals]
                 )
-                
+
+                formatted_audit = f"{audit_id:03d}"
+                odoo.execute_kw(
+                    "x_payg_onboarding_actions_audit",
+                    "write",
+                    [[audit_id], {"x_name": f"{action_id} / {formatted_audit}"}]
+                )
                 print(f"[ACTION CREATED] Action #{action_id} '{action_name}' logged with audit #{audit_id}", flush=True)
         
             else:
