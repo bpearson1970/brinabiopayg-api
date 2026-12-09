@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request, HTTPException
 
 from core.config import VERSION_FILE_PATH, EVENT_DIR, LOG_DIR
+from services.odoo_helpers import run_studio_link
 from services.odoo_client import odoo
 
 router = APIRouter(tags=["System, Diagnostics and General"])
