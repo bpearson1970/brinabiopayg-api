@@ -17,12 +17,12 @@ def _get_report_meta(report_key: str = "onboarding_submission") -> dict:
         "filename_prefix": "PAYG_Onboarding_Submission"
     })
 
-def generate_onboarding_submission_pdf(onboarding_id: int, odoo_client) -> bytes:
+def generate_onboarding_submission_pdf(onboarding_id: int, submission_ref: str, odoo_client) -> bytes:
     """Queries Odoo and generates the submission report PDF."""
 
     meta = _get_report_meta("onboarding_submission")
     report_title = meta["title"]
-    filename = f"{meta['filename_prefix']}_{x_name}.pdf"
+    filename = f"{meta['filename_prefix']}_{submission_ref}.pdf"
     
     # 1. Fetch base onboarding record
     records = odoo_client.execute_kw(
@@ -81,11 +81,8 @@ def generate_onboarding_submission_pdf(onboarding_id: int, odoo_client) -> bytes
         }
     )
 
-def attach_submission_pdf_to_odoo(onboarding_id: int, pdf_bytes: bytes, filename: str, odoo_client):
-    """
-    Saves the PDF binary, filename, and UTC generated datetime
-    directly onto the x_payg_onboarding record.
-    """
+    # 4. Saves the PDF binary, filename, and UTC generated datetime directly onto the x_payg_onboarding record.
+
     pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
     
     # Odoo datetime fields expect string in UTC format: 'YYYY-MM-DD HH:MM:SS'
