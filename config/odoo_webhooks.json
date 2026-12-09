@@ -18,5 +18,10 @@
     "description": "Generate PAYG Onboarding Submission Report",
     "external_id": "studio_customization.payg_onboarding_generate_submission_pdf",
     "endpoint_path": "/api/v1/reports/onboarding_submission"
+  },
+  {
+    "description": "Run PAYG Studio Link",
+    "external_id": "studio_customization.payg_studio_linker_webhook",
+    "endpoint_path": "/api/v1/actions/studio_link"
   }
 ]
