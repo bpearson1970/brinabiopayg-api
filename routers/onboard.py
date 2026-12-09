@@ -71,7 +71,7 @@ async def generate_report_webhook(report_key: str, request: Request):
     handler = get_report_handler(report_key)
 
     # Call the resolved handler with whichever arguments your signature expects
-    result = handler(onboarding_id=onboarding_id, submission_ref=submission_ref, odoo)
+    result = handler(onboarding_id=onboarding_id, submission_ref=submission_ref, odoo_client=odoo)
 
     return {
         "status": "success",
