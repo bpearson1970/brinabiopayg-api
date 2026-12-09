@@ -358,11 +358,15 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                             "x_payg_onboarding_comm",
                             "search_read",
                             [[["x_onboarding_id", "=", onboarding_id]]],
-                            {"fields": ["x_message", "x_body", "x_comment", "x_notes", "x_name"], "limit": 1, "order": "id desc"}
+                            {"fields": ["x_name", "x_response_action", "id", "x_response_notes"], "limit": 1, "order": "id desc"}
                         )
                         if latest_comm:
                             c = latest_comm[0]
-                            comm_text = c.get("x_message") or c.get("x_body") or c.get("x_comment") or c.get("x_notes") or c.get("x_name")
+                            comm_description = c.get("x_name")
+                            comm_action = c.get("x_response_action")
+                            comm_id = c.get("id")
+                            comm_note = c.get("x_response_notes")
+                            comm_text = f"[{comm_id}]: {x_name} | {comm_action} | {comm_note}"
                             if comm_text:
                                 initial_comment = comm_text
                     except Exception as ex:
