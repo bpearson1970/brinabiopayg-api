@@ -225,7 +225,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
             "x_payg_onboarding_stages",
             "search_read",
             [[["id", "=", stage_id]]],
-            {"fields": ["x_name", "x_description", "x_order", "x_auto", "x_next_stage", "x_awaiting_on"], "limit": 1}
+            {"fields": ["x_name", "x_description", "x_order", "x_auto", "x_next_stage", "x_awaiting_on", "x_action_from_comm"], "limit": 1}
         )
 
         stage_name = "Stage"
@@ -236,6 +236,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
         next_stage_order = "None"
         next_stage_name = "None"
         awaiting_on = "None"
+        action_from_comm = False
 
         if stage_records:
             st = stage_records[0]
@@ -244,7 +245,8 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
             stage_order = st.get("x_order") or "0"
             stage_auto = bool(st.get("x_auto", False))
             raw_awaiting = st.get("x_awaiting_on") or "None"
-
+            action_from_comm = bool(st.get("x_action_from_comm", False))
+            
         #Get the selection list description of x_awaiting_on
         if raw_awaiting:
             try:
@@ -320,7 +322,8 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
         print(f"  Submission Ref     : {submission_ref}", flush=True)
         print(f"  Stage Name         : {stage_name}", flush=True)
         print(f"  Stage Order        : {stage_order}", flush=True)
-        print(f"  Stage Auto?        : {stage_auto}", flush=True)
+        print(f"  Stage Auto         : {stage_auto}", flush=True)
+        print(f"  Action from Comm   : {action_from_comm}", flush=True)
         print(f"  Next Stage Order   : {next_stage_order}{f' [id={next_stage_id}]' if next_stage_id else ''}", flush=True)
         print(f"  Awaiting On        : {awaiting_on} ({raw_awaiting})", flush=True)
         print("=" * 60, flush=True)
@@ -337,6 +340,50 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                 next_stage_order,
                 submission_ref,  # <--- Pass submission_ref here
             )
+        else:
+            if raw_awaiting == "payg":
+                print(f"[WORKFLOW] Stage {stage_order} is MANUAL (Awaiting PAYG). Creating Action Ticket...", flush=True)
+
+                # Format action name: "{submission_ref}: {log_id:03d}"
+                formatted_log = f"{int(log_id):03d}" if log_id else "000"
+                action_name = f"{submission_ref}: {formatted_log}" if submission_ref else f"ACT-{onboarding_id}-{formatted_log}"
+
+                # Fetch latest comm message if available
+                action_description = f"Stage: {stage_name} [Stage Order# {stage_order}] awaiting PAYG team action"
+                initial_comment = "Action not driven by Communication"
+
+                if action_from_comm
+                    try:
+                        latest_comm = odoo.execute_kw(
+                            "x_payg_onboarding_comm",
+                            "search_read",
+                            [[["x_onboarding_id", "=", onboarding_id]]],
+                            {"fields": ["x_message", "x_body", "x_comment", "x_notes", "x_name"], "limit": 1, "order": "id desc"}
+                        )
+                        if latest_comm:
+                            c = latest_comm[0]
+                            comm_text = c.get("x_message") or c.get("x_body") or c.get("x_comment") or c.get("x_notes") or c.get("x_name")
+                            if comm_text:
+                                initial_comment = comm_text
+                    except Exception as ex:
+                        print(f"[ACTION WARNING] Could not read comms record: {ex}", flush=True)
+
+                # Create Header: x_payg_onboarding_actions
+                action_vals = {
+                    "x_name": action_name,
+                    "x_onboarding_id": int(onboarding_id),
+                    "x_description": action_description,
+                    "x_closed": False,
+                    "x_opened_by": "Auto",
+                }
+                action_id = odoo.execute_kw(
+                    "x_payg_onboarding_actions",
+                    "create",
+                    [action_vals]
+                )
+
+                print(f"[ACTION CREATED] Action #{action_id} '{action_name}'", flush=True)
+        
         else:
             print(f"[WORKFLOW] Stage {stage_order} is MANUAL. Awaiting portal action.", flush=True)
 
