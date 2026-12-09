@@ -7,7 +7,6 @@ from fastapi.templating import Jinja2Templates
 from services.odoo_client import odoo
 from services.odoo_helpers import (
     post_chatter_note,
-    update_onboarding_stage,
     supersede_older_comms,
 )
 from services.mailer import send_email_with_attachments
@@ -19,19 +18,25 @@ router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates")
 jinja_env = templates.env
 
+##################################
+# SUBMISSION CONFIRMATION EMAIL
+##################################
 
+# 1. The HTTP endpoint for the Webhook:
 @router.post("/send-submission-review")
 async def send_submission_review(request: Request):
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
+    payload = await request.json()
+    return send_submission_review_email_core(
+        onboarding_id=payload.get("id") or payload.get("_id"),
+        x_name=payload.get("x_name"),
+        x_company_name=payload.get("x_company_name")
+    )
 
-    rec_id = body.get("id") or body.get("_id")
-    ref = body.get("x_name")
-    if not rec_id and not ref:
+# 2. The pure Python worker function for Auto and Manual Stage processing
+def send_submission_review_email_core(onboarding_id: int = None, x_name: str = None, x_company_name: str = None):
+    if not onboarding_id and not x_name:
         raise HTTPException(
-            status_code=400, detail="Payload must include 'id' or 'x_name'."
+            status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
         )
 
     fields_to_read = [
@@ -51,7 +56,7 @@ async def send_submission_review(request: Request):
     ]
 
     domain = (
-        [("id", "=", int(rec_id))] if rec_id else [("x_name", "=", str(ref).strip())]
+        [("id", "=", int(onboarding_id))] if onboarding_id else [("x_name", "=", str(x_name).strip())]
     )
 
     records = odoo.execute_kw(
@@ -219,14 +224,6 @@ async def send_submission_review(request: Request):
     )
     post_chatter_note(
         "x_payg_onboarding", odoo_id, chatter_body, attachment_ids=[attachment_id]
-    )
-
-    # 7. Advance stage to order 30 and write to audit log
-    update_onboarding_stage(
-        onboarding_id=odoo_id,
-        stage_order=30,
-        action_label=f"Submission Email Dispatched to {primary_email}",
-        notes=f"Dispatched with {receipt_filename} and {report_filename} attached.",
     )
 
     return {

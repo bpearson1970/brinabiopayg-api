@@ -1,0 +1,33 @@
+{
+  "10": {
+    "stage_name": "Submission Received",
+    "actions": [
+      {
+        "id": "generate_submission_pdf",
+        "label": "Generate Submission Summary PDF",
+        "description": "Compiles and attaches the submission receipt PDF to Odoo",
+        "auto_allowed": true
+      }
+    ]
+  },
+  "20": {
+    "stage_name": "Submission Pre-Confirmation Review",
+    "actions": []  
+  },
+  "25": {
+    "stage_name": "Ready to Send Confirmation Email",
+    "actions": [
+      {
+        "id": "send_submission_confirmation_email",
+        "label": "Send Submission Confirmation Email",
+        "description": "Sends the Submission Confirmation email to the contacts on the submission form, with option buttons for the client to reply",
+        "auto_allowed": true,
+        "callbacks": {
+          "confirm": 60,
+          "changes": 40,
+          "question": 50
+        }
+      }  
+    ]
+  }
+}

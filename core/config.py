@@ -1,5 +1,8 @@
 # core/config.py
 import os
+import json
+from functools import lru_cache
+
 
 # Base URL & Security
 API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
@@ -24,6 +27,7 @@ CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
 CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
+PARAMETER_FILE = os.path.join(CONFIG_DIR, "global_parameters.json")
 
 # Storage Directories
 DATA_DIR = os.getenv("DATA_DIR", "/var/data")
@@ -39,3 +43,21 @@ ONBOARD_RECEIPTS_DIR = os.path.join(DATA_DIR, "onboard", "odoo_receipts")  # <--
 
 for directory in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR, ONBOARD_RECEIPTS_DIR]:
     os.makedirs(directory, exist_ok=True)
+
+# Load Global Parameters
+@lru_cache(maxsize=1)
+def load_global_parameters() -> dict:
+    """Reads and caches global parameters JSON in memory."""
+    if not os.path.exists(PARAMETER_FILE):
+        print(f"[CONFIG WARNING] {PARAMETER_FILE} not found.", flush=True)
+        return {}
+    try:
+        with open(PARAMETER_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        print(f"[CONFIG ERROR] Failed to read {PARAMETER_FILE}: {e}", flush=True)
+        return {}
+
+def get_param(section: str, key: str, default=None):
+    """Generic lookup: get_param('onboarding', 'submission_received_stage_order', 10)"""
+    return load_global_parameters().get(section, {}).get(key, default)

@@ -1,0 +1,72 @@
+{% extends "reports/base_report.html" %}
+
+{% block content %}
+  <!-- 1. Submission Summary -->
+  <div class="payg-section" style="background: #f6e4ef;">
+    <div class="payg-section-title" style="color: #d62d8a;">Submission Summary</div>
+    <table class="payg-table">
+      <tr>
+        <td class="payg-table-label">Submission Reference</td>
+        <td>{{ record.x_name or '' }}</td>
+      </tr>
+      <tr>
+        <td class="payg-table-label">Submitted By</td>
+        <td>{{ record.x_submitted_by_name or '' }} ({{ record.x_submitter_type_value or '' }})</td>
+      </tr>
+      <tr>
+        <td class="payg-table-label">Submitted Timestamp</td>
+        <td>{{ record.x_submitted_timestamp or '' }}</td>
+      </tr>
+      <tr>
+        <td class="payg-table-label">Report Generated</td>
+        <td>{{ generated_timestamp }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 2. Dynamic Categories from JSON layout, values from Odoo record -->
+  {% for cat in layout %}
+    {% if not cat.exclude_from_report %}
+      <div class="payg-section" style="background: #edf2f8;">
+        <div class="payg-section-title" style="color: #163a70;">{{ cat.category }}</div>
+        <table class="payg-table">
+          {% for fld in cat.fields %}
+            {% set val = record.get(fld.odoo_field) %}
+            <tr>
+              <td class="payg-table-label">{{ fld.label or fld.odoo_field }}</td>
+              <td>
+                {# If Many2one field, Odoo returns [id, "Name"] or just string #}
+                {% if val is iterable and val is not string %}
+                  {{ val[1] }}
+                {% else %}
+                  {{ val or '' }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </table>
+      </div>
+    {% endif %}
+  {% endfor %}
+
+  <!-- 3. Declaration Section -->
+  <div class="payg-section" style="background: #fff8dc;">
+    <div class="payg-section-title" style="color: #000;">Submission Declaration</div>
+    <div style="font-style: italic; line-height: 1.5; margin-bottom: 10px;">
+      I certify that the information provided in this application is true, complete and accurate to the best of my knowledge. I understand that Brina Medical (US) LLC may rely upon this information in assessing this application and conducting ongoing business activities.
+    </div>
+
+    <div>
+      {% if record.x_signature_image %}
+        <img src="data:image/png;base64,{{ record.x_signature_image }}" style="height: 70px; margin-left: 10px;" />
+      {% endif %}
+      <div style="margin-top: 6px; font-weight: bold;">
+        {{ record.x_submitted_by_name or '' }}
+      </div>
+    </div>
+
+    <div style="font-size: 8pt; color: #666; margin-top: 10px;">
+      Electronically submitted via the BrinaBio PAYG Onboarding Portal
+    </div>
+  </div>
+{% endblock %}

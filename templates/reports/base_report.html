@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <style>
+    @page {
+      size: A4 portrait;
+      /* Top 38mm reserves room for header; bottom 22mm (changed to 17) for footer */
+      margin: 38mm 15mm 17mm 15mm;
+
+      /* Places the running footer table into the bottom margin across all pages */
+      @bottom-center {
+        content: element(reportFooter);
+        width: 100%;
+        vertical-align: top;
+      }
+    }
+
+    /* Fixed Header: repeats at the top of every page */
+    .report-header {
+      position: fixed;
+      top: -32mm;
+      left: 0;
+      right: 0;
+      height: 28mm;
+      padding-bottom: 0px;
+    }
+
+    /* Running Footer: pulled into @bottom-center margin box */
+    .report-footer {
+      position: running(reportFooter);
+      width: 100%;
+      border-top: 1px solid #e5e7eb;
+      padding-top: 12px; /* Gap between the grey line and the footer content */
+    }
+
+    /* Dynamic page counters evaluate per-page inside the margin box */
+    .page-number::before {
+      content: counter(page);
+    }
+    .page-count::before {
+      content: counter(pages);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font-size: 10pt;
+      color: #333;
+      margin: 0;
+      padding: 0;
+    }
+
+    .payg-section {
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      page-break-inside: avoid;
+    }
+
+    .payg-section-title {
+      font-size: 12pt;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .payg-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .payg-table tr {
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .payg-table td {
+      padding: 5px 4px;
+      vertical-align: top;
+    }
+
+    .payg-table-label {
+      width: 32%;
+      font-weight: 600;
+      color: #444;
+    }
+  </style>
+  {% block extra_styles %}{% endblock %}
+</head>
+<body>
+  {% include "reports/_header.html" %}
+  {% include "reports/_footer.html" %}
+
+  <div class="report-content">
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

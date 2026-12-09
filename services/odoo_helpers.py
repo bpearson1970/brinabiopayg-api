@@ -26,56 +26,27 @@ def post_chatter_note(
         print(f"[ODOO ERROR] Failed to post chatter note to {model} #{record_id}: {e}", flush=True)
         return None
 
-
-def update_onboarding_stage(
-    onboarding_id: int,
-    stage_order: int,
-    action_label: str,
-    notes: str = ""
-) -> bool:
+def set_onboarding_stage_by_order(onboarding_id: int, stage_order: int | str):
     """
-    Finds a stage by x_order, updates x_payg_onboarding,
-    and logs the step in x_payg_onboarding_log.
+    Finds the stage in Odoo matching x_order and updates x_stage_id on the onboarding record.
     """
-    try:
-        stages = odoo.execute_kw(
-            "x_payg_onboarding_stages",
-            "search_read",
-            [[["x_order", "=", stage_order]]],
-            {"fields": ["id", "x_name"], "limit": 1}
-        )
-        if not stages:
-            print(f"[ODOO STAGE WARNING] No stage found with x_order={stage_order}", flush=True)
-            return False
-
-        target_stage_id = stages[0]["id"]
-        target_stage_name = stages[0]["x_name"]
-
-        # 1. Update Onboarding Stage
-        odoo.execute_kw(
-            "x_payg_onboarding",
-            "write",
-            [[onboarding_id], {"x_stage_id": target_stage_id}]
-        )
-
-        # 2. Write to Audit Log
-        odoo.execute_kw(
-            "x_payg_onboarding_log",
-            "create",
-            [{
-                "x_onboarding_id": onboarding_id,
-                "x_stage_id": target_stage_id,
-                "x_name": f"Stage: '{target_stage_name}'",
-                "x_action": action_label,
-                "x_notes": notes,
-            }]
-        )
-        print(f"[ODOO STAGE] Record #{onboarding_id} -> '{target_stage_name}' (Order {stage_order})", flush=True)
-        return True
-    except Exception as e:
-        print(f"[ODOO ERROR] Failed to update stage/log for #{onboarding_id}: {e}", flush=True)
+    stages = odoo.execute_kw(
+        "x_payg_onboarding_stages",
+        "search_read",
+        [[("x_order", "=", str(stage_order))]],
+        {"fields": ["id", "x_name"], "limit": 1}
+    )
+    if not stages:
+        print(f"[COMM STAGE WARNING] Stage with order '{stage_order}' not found in Odoo.", flush=True)
         return False
 
+    new_stage_id = stages[0]["id"]
+    odoo.execute_kw(
+        "x_payg_onboarding",
+        "write",
+        [[onboarding_id], {"x_stage_id": new_stage_id}]
+    )
+    return True
 
 def supersede_older_comms(onboarding_id: int, comm_type: str = "Submission Review"):
     """Marks any previous open communication records for this onboarding row as superseded."""
@@ -100,3 +71,107 @@ def supersede_older_comms(onboarding_id: int, comm_type: str = "Submission Revie
             )
     except Exception as e:
         print(f"[COMMS WARN] Could not supersede older comms: {e}", flush=True)
+
+def run_studio_link() -> dict:
+    """
+    Scans all models starting with 'x_payg_' and ensures all manual 'x_' fields
+    have an ir.model.data entry under module 'studio_customization'.
+    """
+    # 1. Find all models starting with 'x_payg_'
+    payg_model_records = odoo.execute_kw(
+        "ir.model",
+        "search_read",
+        [[["model", "=like", "x_payg_%"]]],
+        {"fields": ["model"]}
+    )
+    target_tables = [m["model"] for m in payg_model_records]
+
+    print(f"[STUDIO XMLID SYNC] Scanning {len(target_tables)} models: {', '.join(target_tables)}", flush=True)
+
+    # 2. Check if 'studio' field exists on ir.model.data
+    data_fields = odoo.execute_kw(
+        "ir.model.data",
+        "fields_get",
+        [["studio"]],
+        {"attributes": ["type"]}
+    )
+    has_studio_field = "studio" in data_fields
+
+    created_count = 0
+    skipped_count = 0
+
+    for table_name in target_tables:
+        # Find all manual custom fields on this model
+        custom_fields = odoo.execute_kw(
+            "ir.model.fields",
+            "search_read",
+            [[
+                ["model", "=", table_name],
+                ["state", "=", "manual"],
+                ["name", "=like", "x_%"]
+            ]],
+            {"fields": ["id", "name"]}
+        )
+
+        for f in custom_fields:
+            field_id = f["id"]
+            field_name = f["name"]
+
+            # Check if XML ID already registered in studio_customization
+            existing = odoo.execute_kw(
+                "ir.model.data",
+                "search_count",
+                [[
+                    ["model", "=", "ir.model.fields"],
+                    ["res_id", "=", field_id],
+                    ["module", "=", "studio_customization"]
+                ]]
+            )
+
+            if existing > 0:
+                skipped_count += 1
+                continue
+
+            clean_table_name = table_name.replace(".", "_")
+            xml_name = f"field_{clean_table_name}_{field_name}"
+
+            # Ensure unique XML ID
+            counter = 1
+            base_name = xml_name
+            while True:
+                exists = odoo.execute_kw(
+                    "ir.model.data",
+                    "search_count",
+                    [[
+                        ["module", "=", "studio_customization"],
+                        ["name", "=", xml_name]
+                    ]]
+                )
+                if not exists:
+                    break
+                xml_name = f"{base_name}_{counter}"
+                counter += 1
+
+            data_vals = {
+                "name": xml_name,
+                "module": "studio_customization",
+                "model": "ir.model.fields",
+                "res_id": field_id,
+                "noupdate": False,
+            }
+            if has_studio_field:
+                data_vals["studio"] = True
+
+            odoo.execute_kw("ir.model.data", "create", [data_vals])
+            created_count += 1
+
+    msg = f"Finished: Created {created_count} field XML IDs, skipped {skipped_count} existing."
+    print(f"[STUDIO XMLID SYNC] {msg}", flush=True)
+
+    return {
+        "models_scanned": len(target_tables),
+        "created_count": created_count,
+        "skipped_count": skipped_count,
+        "message": msg
+    }
+

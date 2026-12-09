@@ -350,8 +350,12 @@
         "odoo_field": "x_submitted_timestamp"
       }, 
       {
-        "form_field": "x_client_id",
-        "odoo_field": "x_client_id"
+        "form_field": "x_form_id",
+        "odoo_field": "x_form_id"
+      },
+      {
+        "form_field": "x_group_name",
+        "odoo_field": "x_group_name"
       }, 
       {
         "form_field": "x_active",

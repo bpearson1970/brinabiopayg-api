@@ -5,11 +5,11 @@ from fastapi import APIRouter, Request, Form
 from fastapi.responses import HTMLResponse
 
 from services.odoo_client import odoo
-from services.odoo_helpers import post_chatter_note, update_onboarding_stage
+from services.odoo_helpers import post_chatter_note, set_onboarding_stage_by_order
 from services.utils import get_client_ip, parse_user_agent, render_feedback
+from services.stage_action_runner import get_action_callback_stage
 
 router = APIRouter(prefix="/api/v1/comm", tags=["Client Communications"])
-
 
 def get_valid_comm(token: str) -> Tuple[Optional[dict], Optional[HTMLResponse]]:
     """
@@ -64,9 +64,17 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     ip_address = get_client_ip(request)
     user_agent = parse_user_agent(request.headers.get("user-agent", ""))
+    platform_info = f"{ip_address} | {user_agent}"
 
     # 1. Immediate Confirm
     if action == "confirm":
+        # Look up stage from stage_actions.json (defaults to 60)
+        target_stage_order = get_action_callback_stage(
+            action_id="send_submission_confirmation_email",
+            callback_key=action,
+            default=60
+        )
+
         odoo.execute_kw(
             "x_payg_onboarding_comm",
             "write",
@@ -75,7 +83,8 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
                 "x_response_action": action,
                 "x_response_timestamp": now_utc_str,
                 "x_close_reason": "Client Response - Submission confirmed",
-                "x_response_notes": f"Confirmation received from IP address {ip_address} using {user_agent}"
+                "x_response_notes": "Client verified and confirmed submission details via review link.",
+                "x_response_platform": platform_info,
             }]
         )
         chatter_body = (
@@ -83,14 +92,9 @@ def handle_comm_feedback_get(request: Request, token: str, action: str):
             f"The client verified and confirmed their submission details via the email review link at {now_utc_str} UTC.</p>"
         )
         post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
-
-        # Advance stage 40 and write to audit log
-        update_onboarding_stage(
-            onboarding_id=onboarding_id,
-            stage_order=40,
-            action_label="Confirmation of Submission Received",
-            notes=f"Confirmation received from IP address {ip_address} using {user_agent}"
-        )
+        
+        # Advance stage
+        set_onboarding_stage_by_order(onboarding_id, target_stage_order)
 
         return render_feedback(
             title="Details Confirmed",
@@ -135,6 +139,7 @@ def handle_comm_feedback_post(
     now_utc_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     ip_address = get_client_ip(request)
     user_agent = parse_user_agent(request.headers.get("user-agent", ""))
+    platform_info = f"{ip_address} | {user_agent}"
 
     odoo.execute_kw(
         "x_payg_onboarding_comm",
@@ -145,6 +150,7 @@ def handle_comm_feedback_post(
             "x_response_notes": notes.strip(),
             "x_response_timestamp": now_utc_str,
             "x_close_reason": "Client Response - Refer to notes",
+            "x_response_platform": platform_info,
         }]
     )
 
@@ -159,21 +165,23 @@ def handle_comm_feedback_post(
     )
     post_chatter_note("x_payg_onboarding", onboarding_id, chatter_body)
 
-    # Advance stage 50 (Amendment) or 60 (Question) and write to audit log
-    if action == "changes":
-        stage_order = 50
-        action_label = "Request for amendment received"
-    else:
-        stage_order = 60
-        action_label = "Request for further information received"
-
-    update_onboarding_stage(
-        onboarding_id=onboarding_id,
-        stage_order=stage_order,
-        action_label=action_label,
-        notes=f"Request received from IP address {ip_address} using {user_agent}"
+    # Look up stage from JSON: changes -> 40, question -> 50
+    default_order = 40 if action == "changes" else 50
+    target_stage_order = get_action_callback_stage(
+        action_id="send_submission_confirmation_email",
+        callback_key=action,
+        default=default_order
     )
 
+    log_action_label = (
+        "Request for amendment received"
+        if action == "changes"
+        else "Request for further information received"
+    )
+
+    # Advance stage
+    set_onboarding_stage_by_order(onboarding_id, target_stage_order)
+    
     return render_feedback(
         title="Feedback Received",
         heading="Thank You",

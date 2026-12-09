@@ -143,5 +143,40 @@
     "version": "5.01",
     "updated": "2026-12-07",
     "update_description": "Generic webhook fix - new /config/odoo_webhooks.json"
-  }      
+  },
+  {
+    "version": "5.01.1 Beta",
+    "updated": "2026-12-07",
+    "update_description": "Beginning the strip of Server Actions from Odoo: 1. Updating on-boarding process 2. Addition of config/global_parameters.json"
+  },
+  {
+    "version": "5.01.2 Beta",
+    "updated": "2026-12-08",
+    "update_description": "1. Transition of PDF Submission Report from Odoo to Render. 2. Automation of stages up to receiving replies from Submission Email. 3. Removal of redundant Odoo Server Actions."
+  },
+  {
+    "version": "5.01.3 Beta",
+    "updated": "2026-12-08",
+    "update_description": "Changed client_id for form_id (json, form and odoo) and changed company_name to group_name."
+  },
+  {
+    "version": "5.01.4 Beta",
+    "updated": "2026-12-09",
+    "update_description": "PDF Submission Report can be executed via Webhook in Odoo - Contextual Action"
+  },
+  {
+    "version": "5.01.5 Beta",
+    "updated": "2026-12-09",
+    "update_description": "Webhook created for Studio Linker code - in services/odoo-helper.py / endpoint in routers/general.py"
+  },
+  {
+    "version": "5.01.6 Beta",
+    "updated": "2026-12-09",
+    "update_description": "Actions and audit tables created to manage manual processes"
+  },
+  {
+    "version": "5.1",
+    "updated": "2026-12-09",
+    "update_description": "Production update since 5.0"
+  }
 ]
