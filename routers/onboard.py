@@ -366,7 +366,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                             comm_action = c.get("x_response_action")
                             comm_id = c.get("id")
                             comm_note = c.get("x_response_notes")
-                            comm_text = f"[{comm_id}]: {x_name} | {comm_action} | {comm_note}"
+                            comm_text = f"[{comm_id}]: {comm_description} | {comm_action} | {comm_note}"
                             if comm_text:
                                 initial_comment = comm_text
                     except Exception as ex:
@@ -379,6 +379,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                     "x_description": action_description,
                     "x_closed": False,
                     "x_opened_by": "Auto",
+                    "x_log_id": log_id,
                 }
                 action_id = odoo.execute_kw(
                     "x_payg_onboarding_actions",
