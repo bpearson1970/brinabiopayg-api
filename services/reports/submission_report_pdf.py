@@ -1,7 +1,6 @@
 import json
 import base64
 from datetime import datetime
-from fastapi import HTTPException
 from services.reports.base import render_html_to_pdf
 
 CONFIG_PATH = os.path.abspath(
