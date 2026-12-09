@@ -4,6 +4,7 @@ import os
 from fastapi import HTTPException
 from datetime import datetime
 from services.reports.base import render_html_to_pdf
+from services.odoo_helpers import post_chatter_note
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../../config/reports_config.json")
@@ -100,3 +101,11 @@ def generate_onboarding_submission_pdf(onboarding_id: int, submission_ref: str, 
         [[onboarding_id], vals]
     )
     print(f"[ODOO UPDATE] Saved PDF report to #{onboarding_id} at {now_utc_str}", flush=True)
+
+    # 6. Post chatter note to Odoo record
+    chat_response = post_chatter_note(
+        "x_payg_onboarding",
+        onboarding_int,
+        "Onboarding Submission PDF generated: {filename}"
+    )
+
