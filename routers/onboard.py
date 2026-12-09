@@ -2,6 +2,8 @@
 import os
 import json
 import base64
+import importlib
+
 from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 from fastapi.templating import Jinja2Templates
 from weasyprint import HTML
@@ -15,33 +17,64 @@ from core.config import (
     ONBOARD_SUBMISSIONS_DIR,
 )
 from services.odoo_client import odoo
-from services.reports.submission_report_pdf import generate_onboarding_submission_pdf
 
 router = APIRouter(tags=["Onboarding & Receipts"])
 templates = Jinja2Templates(directory="templates")
 
+CONFIG_PATH = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "../../config/reports_config.json")
+)
+
+def _load_reports_config() -> dict:
+    if not os.path.exists(CONFIG_PATH):
+        raise HTTPException(status_code=500, detail="reports_config.json not found")
+    with open(CONFIG_PATH, "r") as f:
+        return json.load(f)
+
+def get_report_handler(report_key: str):
+    """
+    Resolves the report generator function dynamically from config.
+    Uses 'handler_module' and 'handler_function' if defined in JSON;
+    otherwise falls back to convention: services.reports.{report_key}_pdf.generate_{report_key}_pdf
+    """
+    config = _load_reports_config()
+    meta = config.get(report_key)
+    if not meta:
+        raise HTTPException(status_code=404, detail=f"Report '{report_key}' not defined in config")
+
+    module_name = meta.get("handler_module") or f"services.reports.{report_key}_pdf"
+    function_name = meta.get("handler_function") or f"generate_{report_key}_pdf"
+
+    try:
+        mod = importlib.import_module(module_name)
+        return getattr(mod, function_name)
+    except (ImportError, AttributeError) as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Could not load generator '{function_name}' from '{module_name}': {str(e)}"
+        )
+
 @router.post("/reports/{report_key}")
 async def generate_report_webhook(report_key: str, request: Request):
     """
-    Webhook endpoint triggered from Odoo contextual action.
-    e.g. URL: /api/v1/onboard/reports/onboarding_submission
+    Dynamic webhook endpoint:
+    Resolves the generator function from JSON and executes it.
     """
     payload = await request.json()
     
     # Odoo sends the fields in the payload (e.g. {"_id": 123, "x_name": "202612..."})
     onboarding_id = payload.get("id")
     submission_ref = payload.get("x_name")
-    if not x_name:
-        raise HTTPException(status_code=400, detail="Missing 'x_name' in payload")
+    if not onboarding_id and not submission_ref:
+        raise HTTPException(status_code=400, detail="Missing id or x_name in payload")
 
-    response = generate_onboarding_submission_pdf(
-        onboarding_id,
-        submission_ref,
-        odoo
-    )
+    handler = get_report_handler(report_key)
+
+    # Call the resolved handler with whichever arguments your signature expects
+    result = handler(onboarding_id, submission_ref, odoo)
 
     return {
-        "status": response,
+        "status": "success",
         "report": report_key,
         "ID": onboarding_id,
         "Submission": submission_ref
