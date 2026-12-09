@@ -366,13 +366,13 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                             comm_action = c.get("x_response_action")
                             comm_id = c.get("id")
                             comm_note = c.get("x_response_notes")
-                            comm_text = f"[{comm_id}]: {comm_description} | {comm_action} | {comm_note}"
+                            comm_text = f"[{comm_id}]: {comm_description} | '{comm_action}' | {comm_note}"
                             if comm_text:
                                 initial_comment = comm_text
                     except Exception as ex:
                         print(f"[ACTION WARNING] Could not read comms record: {ex}", flush=True)
 
-                # Create Header: x_payg_onboarding_actions
+                # 1. Create Header: x_payg_onboarding_actions
                 action_vals = {
                     "x_name": action_name,
                     "x_onboarding_id": int(onboarding_id),
@@ -380,6 +380,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                     "x_closed": False,
                     "x_opened_by": "Auto",
                     "x_log_id": log_id,
+                    "x_stage_order_next": next_stage_order
                 }
                 action_id = odoo.execute_kw(
                     "x_payg_onboarding_actions",
@@ -387,7 +388,21 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                     [action_vals]
                 )
 
-                print(f"[ACTION CREATED] Action #{action_id} '{action_name}'", flush=True)
+                # 2. Create Initial Audit Line: x_payg_onboarding_actions_audit
+                audit_vals = {
+                    "x_action_id": action_id,
+                    "x_user": "Auto",
+                    "x_comment": initial_comment,
+                    "x_closing_action": False,
+                    "x_name": f"{submission_ref}: {action_id}",
+                }
+                audit_id = odoo.execute_kw(
+                    "x_payg_onboarding_actions_audit",
+                    "create",
+                    [audit_vals]
+                )
+                
+                print(f"[ACTION CREATED] Action #{action_id} '{action_name}' logged with audit #{audit_id}", flush=True)
         
             else:
                 print(f"[WORKFLOW] Stage {stage_order} is MANUAL. Awaiting portal action.", flush=True)
