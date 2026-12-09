@@ -17,6 +17,7 @@ from core.config import (
     ONBOARD_SUBMISSIONS_DIR,
 )
 from services.odoo_client import odoo
+from services.stage_action_runner import execute_stage_actions_and_advance
 
 router = APIRouter(tags=["Onboarding & Receipts"])
 templates = Jinja2Templates(directory="templates")
