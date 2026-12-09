@@ -22,7 +22,7 @@ router = APIRouter(tags=["Onboarding & Receipts"])
 templates = Jinja2Templates(directory="templates")
 
 CONFIG_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "../../config/reports_config.json")
+    os.path.join(os.path.dirname(__file__), "../config/reports_config.json")
 )
 
 def _load_reports_config() -> dict:
@@ -71,7 +71,7 @@ async def generate_report_webhook(report_key: str, request: Request):
     handler = get_report_handler(report_key)
 
     # Call the resolved handler with whichever arguments your signature expects
-    result = handler(onboarding_id, submission_ref, odoo)
+    result = handler(onboarding_id=onboarding_id, submission_ref=submission_ref, odoo)
 
     return {
         "status": "success",
