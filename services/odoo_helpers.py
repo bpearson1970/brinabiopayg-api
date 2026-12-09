@@ -72,62 +72,106 @@ def supersede_older_comms(onboarding_id: int, comm_type: str = "Submission Revie
     except Exception as e:
         print(f"[COMMS WARN] Could not supersede older comms: {e}", flush=True)
 
-def run_studio_link():
-    ir_model = env["ir.model"]
-    ir_model_data = env["ir.model.data"]
-    ir_model_fields = env["ir.model.fields"]
-    
-    # ------------------------------------------------------------------
-    # Dynamically find all models starting with "x_payg_"
-    # ------------------------------------------------------------------
-    payg_models = ir_model.search([("model", "=like", "x_payg_%")])
-    target_tables = payg_models.mapped("model")
-    
-    log(f"[STUDIO XMLID SYNC] Scanning {len(target_tables)} models: {', '.join(target_tables)}")
-    
+def run_studio_link() -> dict:
+    """
+    Scans all models starting with 'x_payg_' and ensures all manual 'x_' fields
+    have an ir.model.data entry under module 'studio_customization'.
+    """
+    # 1. Find all models starting with 'x_payg_'
+    payg_model_records = odoo.execute_kw(
+        "ir.model",
+        "search_read",
+        [[["model", "=like", "x_payg_%"]]],
+        {"fields": ["model"]}
+    )
+    target_tables = [m["model"] for m in payg_model_records]
+
+    print(f"[STUDIO XMLID SYNC] Scanning {len(target_tables)} models: {', '.join(target_tables)}", flush=True)
+
+    # 2. Check if 'studio' field exists on ir.model.data
+    data_fields = odoo.execute_kw(
+        "ir.model.data",
+        "fields_get",
+        [["studio"]],
+        {"attributes": ["type"]}
+    )
+    has_studio_field = "studio" in data_fields
+
     created_count = 0
     skipped_count = 0
-    
+
     for table_name in target_tables:
-        fields = ir_model_fields.search([
-            ("model", "=", table_name),
-            ("state", "=", "manual"),
-            ("name", "=like", "x_%")
-        ])
-    
-        for f in fields:
-            existing_xml_id = ir_model_data.search([
-                ("model", "=", "ir.model.fields"),
-                ("res_id", "=", f.id),
-                ("module", "=", "studio_customization")
-            ], limit=1)
-    
-            if existing_xml_id:
+        # Find all manual custom fields on this model
+        custom_fields = odoo.execute_kw(
+            "ir.model.fields",
+            "search_read",
+            [[
+                ["model", "=", table_name],
+                ["state", "=", "manual"],
+                ["name", "=like", "x_%"]
+            ]],
+            {"fields": ["id", "name"]}
+        )
+
+        for f in custom_fields:
+            field_id = f["id"]
+            field_name = f["name"]
+
+            # Check if XML ID already registered in studio_customization
+            existing = odoo.execute_kw(
+                "ir.model.data",
+                "search_count",
+                [[
+                    ["model", "=", "ir.model.fields"],
+                    ["res_id", "=", field_id],
+                    ["module", "=", "studio_customization"]
+                ]]
+            )
+
+            if existing > 0:
                 skipped_count += 1
                 continue
-    
+
             clean_table_name = table_name.replace(".", "_")
-            xml_name = f"field_{clean_table_name}_{f.name}"
-    
+            xml_name = f"field_{clean_table_name}_{field_name}"
+
             # Ensure unique XML ID
             counter = 1
             base_name = xml_name
-            while ir_model_data.search([("module", "=", "studio_customization"), ("name", "=", xml_name)], limit=1):
+            while True:
+                exists = odoo.execute_kw(
+                    "ir.model.data",
+                    "search_count",
+                    [[
+                        ["module", "=", "studio_customization"],
+                        ["name", "=", xml_name]
+                    ]]
+                )
+                if not exists:
+                    break
                 xml_name = f"{base_name}_{counter}"
                 counter += 1
-    
+
             data_vals = {
                 "name": xml_name,
                 "module": "studio_customization",
                 "model": "ir.model.fields",
-                "res_id": f.id,
+                "res_id": field_id,
                 "noupdate": False,
             }
-            if "studio" in ir_model_data._fields:
+            if has_studio_field:
                 data_vals["studio"] = True
-    
-            ir_model_data.create(data_vals)
+
+            odoo.execute_kw("ir.model.data", "create", [data_vals])
             created_count += 1
-    
-    log(f"[STUDIO XMLID SYNC] Finished: Created {created_count} field XML IDs, skipped {skipped_count}.")
+
+    msg = f"Finished: Created {created_count} field XML IDs, skipped {skipped_count} existing."
+    print(f"[STUDIO XMLID SYNC] {msg}", flush=True)
+
+    return {
+        "models_scanned": len(target_tables),
+        "created_count": created_count,
+        "skipped_count": skipped_count,
+        "message": msg
+    }
 
