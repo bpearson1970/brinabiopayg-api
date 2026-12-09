@@ -71,7 +71,7 @@ def generate_onboarding_submission_pdf(onboarding_id: int, submission_ref: str, 
     full_record.update(record_summary)
 
     # 4. Render using shared PDF helper
-    return render_html_to_pdf(
+    pdf_bytes = render_html_to_pdf(
         "reports/submission_report.html",
         {
             "record": full_record,
@@ -81,7 +81,7 @@ def generate_onboarding_submission_pdf(onboarding_id: int, submission_ref: str, 
         }
     )
 
-    # 4. Saves the PDF binary, filename, and UTC generated datetime directly onto the x_payg_onboarding record.
+    # 5. Saves the PDF binary, filename, and UTC generated datetime directly onto the x_payg_onboarding record.
 
     pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")
     
