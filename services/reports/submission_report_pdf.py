@@ -1,10 +1,28 @@
 import json
 import base64
 from datetime import datetime
+from fastapi import HTTPException
 from services.reports.base import render_html_to_pdf
+
+CONFIG_PATH = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "../../templates/reports/reports_config.json")
+)
+
+def _get_report_meta(report_key: str = "onboarding_submission") -> dict:
+    with open(CONFIG_PATH, "r") as f:
+        config = json.load(f)
+    return config.get(report_key, {
+        "title": "PAYG On-boarding Submission",
+        "filename_prefix": "PAYG_Onboarding_Submission"
+    })
 
 def generate_onboarding_submission_pdf(onboarding_id: int, odoo_client) -> bytes:
     """Queries Odoo and generates the submission report PDF."""
+
+    meta = _get_report_meta("onboarding_submission")
+    report_title = meta["title"]
+    filename = f"{meta['filename_prefix']}_{x_name}.pdf"
+    
     # 1. Fetch base onboarding record
     records = odoo_client.execute_kw(
         "x_payg_onboarding",
