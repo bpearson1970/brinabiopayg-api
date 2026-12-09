@@ -17,6 +17,6 @@
   {
     "description": "Generate PAYG Onboarding Submission Report",
     "external_id": "studio_customization.payg_onboarding_generate_submission_pdf",
-    "endpoint_path": "/api/v1/reports/onboarding"
+    "endpoint_path": "/api/v1/reports/onboarding_submission"
   }
 ]
