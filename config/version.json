@@ -158,5 +158,10 @@
     "version": "5.01.3 Beta",
     "updated": "2026-12-08",
     "update_description": "Changed client_id for form_id (json, form and odoo) and changed company_name to group_name."
-  } 
+  },
+  {
+    "version": "5.01.4 Beta",
+    "updated": "2026-12-09",
+    "update_description": "PDF Submission Report can be executed via Webhook in Odoo - Contextual Action"
+  }
 ]
