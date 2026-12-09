@@ -72,7 +72,7 @@ def supersede_older_comms(onboarding_id: int, comm_type: str = "Submission Revie
     except Exception as e:
         print(f"[COMMS WARN] Could not supersede older comms: {e}", flush=True)
 
-def run_studio_link()
+def run_studio_link():
     ir_model = env["ir.model"]
     ir_model_data = env["ir.model.data"]
     ir_model_fields = env["ir.model.fields"]
