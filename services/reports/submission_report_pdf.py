@@ -6,7 +6,7 @@ from datetime import datetime
 from services.reports.base import render_html_to_pdf
 
 CONFIG_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "../../templates/reports/reports_config.json")
+    os.path.join(os.path.dirname(__file__), "../../config/reports_config.json")
 )
 
 def _get_report_meta(report_key: str = "onboarding_submission") -> dict:
