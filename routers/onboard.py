@@ -54,7 +54,7 @@ def get_report_handler(report_key: str):
             detail=f"Could not load generator '{function_name}' from '{module_name}': {str(e)}"
         )
 
-@router.post("/reports/{report_key}")
+@router.post("/api/v1/reports/{report_key}")
 async def generate_report_webhook(report_key: str, request: Request):
     """
     Dynamic webhook endpoint:
