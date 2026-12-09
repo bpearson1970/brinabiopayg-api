@@ -351,6 +351,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                 # Fetch latest comm message if available
                 action_description = f"Stage [{stage_order}]: Awaiting PAYG team action - {stage_name}"
                 initial_comment = "Action not driven by Communication"
+                comm_id=""
 
                 if action_from_comm:
                     try:
