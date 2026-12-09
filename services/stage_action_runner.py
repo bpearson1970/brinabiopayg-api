@@ -95,7 +95,7 @@ def execute_stage_actions_and_advance(
 #######################################
 def run_generate_submission_pdf(onboarding_id: int, **kwargs):
     submission_ref = kwargs.get("submission_ref")
-    print(f"[ACTION: PDF] Generating submission PDF for #{onboarding_id}...", flush=True)
+    print(f"[ACTION: PDF] Generating submission PDF for {submission_ref} [ID #{onboarding_id}] ...", flush=True)
     
     # 1. Fallback to read x_name from Odoo if submission_ref wasn't passed in
     if not submission_ref:
@@ -106,10 +106,9 @@ def run_generate_submission_pdf(onboarding_id: int, **kwargs):
     filename = f"PAYG_Onboarding_{submission_ref}.pdf"
 
     # 3. Generate and attach
-    pdf_bytes = generate_onboarding_submission_pdf(onboarding_id, odoo)
-    attach_submission_pdf_to_odoo(onboarding_id, pdf_bytes, filename, odoo)
+    pdf_bytes = generate_onboarding_submission_pdf(onboarding_id, submission_ref, odoo)
     
-    print(f"[ACTION: PDF SUCCESS] Attached {filename} to #{onboarding_id}", flush=True)
+    print(f"[ACTION: PDF SUCCESS] Attached {filename} to {submission_ref} [ID #{onboarding_id}]", flush=True)
     return True
 
 ##########################################
