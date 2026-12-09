@@ -352,7 +352,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                 action_description = f"Stage: {stage_name} [Stage Order# {stage_order}] awaiting PAYG team action"
                 initial_comment = "Action not driven by Communication"
 
-                if action_from_comm
+                if action_from_comm:
                     try:
                         latest_comm = odoo.execute_kw(
                             "x_payg_onboarding_comm",
