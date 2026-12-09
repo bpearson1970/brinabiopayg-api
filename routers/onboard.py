@@ -408,7 +408,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                 odoo.execute_kw(
                     "x_payg_onboarding_actions_audit",
                     "write",
-                    [[audit_id], {"x_name": f"{action_id} / {formatted_audit}"}]
+                    [[audit_id], {"x_name": f"{action_name} / {formatted_audit}"}]
                 )
                 print(f"[ACTION CREATED] Action #{action_id} '{action_name}' logged with audit #{audit_id}", flush=True)
         
