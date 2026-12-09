@@ -105,7 +105,7 @@ def generate_onboarding_submission_pdf(onboarding_id: int, submission_ref: str, 
     # 6. Post chatter note to Odoo record
     chat_response = post_chatter_note(
         "x_payg_onboarding",
-        onboarding_int,
+        onboarding_id,
         "Onboarding Submission PDF generated: {filename}"
     )
-
+    print(f"[ODOO MESSAGE] {chat_response}", flush=True)
