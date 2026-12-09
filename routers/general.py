@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Request, HTTPException
 
 from core.config import VERSION_FILE_PATH, EVENT_DIR, LOG_DIR
+from services.odoo_client import odoo
 
-router = APIRouter(tags=["System & Diagnostics"])
+router = APIRouter(tags=["System, Diagnostics and General"])
 
 
 @router.get("/")
@@ -57,3 +58,10 @@ async def receive_log(request: Request):
         json.dump(log_data, f, indent=4)
 
     return {"status": "Log received"}
+
+@router.get("/api/v1/actions/studio_link")
+@router.post("/api/v1/actions/studio_link")
+async def trigger_studio_link_webhook(request: Request):
+    """Odoo or external webhook for creating a studio link for fields created in Odoo outside Studio."""
+    result = run_studio_link()
+    return {"status": "success", **result}
