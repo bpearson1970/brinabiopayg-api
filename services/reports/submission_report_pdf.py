@@ -76,6 +76,7 @@ def generate_onboarding_submission_pdf(onboarding_id: int, odoo_client) -> bytes
         {
             "record": full_record,
             "layout": layout,
+            "report_title": report_title,
             "generated_timestamp": datetime.utcnow().strftime("%d %B %Y at %H:%M:%S GMT")
         }
     )
