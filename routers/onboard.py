@@ -292,7 +292,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
         
         # 2. Format x_name: "{Stage Name} - {Submission Reference}"
         if submission_ref:
-            log_name = f"Stage[{stage_order}]: {stage_name} - {submission_ref}"
+            log_name = f"Stage [{stage_order}]: {submission_ref}"
         else:
             log_name = stage_name
     
@@ -349,7 +349,7 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
                 action_name = f"{submission_ref}: {formatted_log}" if submission_ref else f"ACT-{onboarding_id}-{formatted_log}"
 
                 # Fetch latest comm message if available
-                action_description = f"Stage: {stage_name} [Stage Order# {stage_order}] awaiting PAYG team action"
+                action_description = f"Stage [{stage_order}]: Awaiting PAYG team action - {stage_name}"
                 initial_comment = "Action not driven by Communication"
 
                 if action_from_comm:
