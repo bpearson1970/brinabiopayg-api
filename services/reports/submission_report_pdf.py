@@ -106,6 +106,6 @@ def generate_onboarding_submission_pdf(onboarding_id: int, submission_ref: str, 
     chat_response = post_chatter_note(
         "x_payg_onboarding",
         onboarding_id,
-        f"Onboarding Submission PDF generated: {filename}"
+        f"📄 <b>{report_title}</b> generated: <code>{filename}</code>"
     )
     print(f"[ODOO MESSAGE] {chat_response}", flush=True)
