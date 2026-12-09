@@ -13,5 +13,10 @@
     "description": "Update PAYG Onboarding Log for change in Stage",
     "external_id": "studio_customization.payg_onboarding_log_write_new_record_on_change",
     "endpoint_path": "/api/v1/onboarding/stage-change-log"
+  },
+  {
+    "description": "Generate PAYG Onboarding Submission Report",
+    "external_id": "studio_customization.payg_onboarding_generate_submission_pdf",
+    "endpoint_path": "/api/v1/reports/onboarding"
   }
 ]
