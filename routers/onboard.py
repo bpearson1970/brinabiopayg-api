@@ -384,8 +384,8 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
 
                 print(f"[ACTION CREATED] Action #{action_id} '{action_name}'", flush=True)
         
-        else:
-            print(f"[WORKFLOW] Stage {stage_order} is MANUAL. Awaiting portal action.", flush=True)
+            else:
+                print(f"[WORKFLOW] Stage {stage_order} is MANUAL. Awaiting portal action.", flush=True)
 
         return {
             "status": "success",
