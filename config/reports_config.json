@@ -1,6 +1,6 @@
 {
   "onboarding_submission": {
-    "title": "PAYG On-boarding Submisdsion",
+    "title": "PAYG On-boarding Submission",
     "filename_prefix": "PAYG_Onboarding",
     "handler_module": "services.reports.submission_report_pdf",
     "handler_function": "generate_onboarding_submission_pdf"    
