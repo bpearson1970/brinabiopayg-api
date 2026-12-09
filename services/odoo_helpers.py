@@ -71,3 +71,63 @@ def supersede_older_comms(onboarding_id: int, comm_type: str = "Submission Revie
             )
     except Exception as e:
         print(f"[COMMS WARN] Could not supersede older comms: {e}", flush=True)
+
+def run_studio_link()
+    ir_model = env["ir.model"]
+    ir_model_data = env["ir.model.data"]
+    ir_model_fields = env["ir.model.fields"]
+    
+    # ------------------------------------------------------------------
+    # Dynamically find all models starting with "x_payg_"
+    # ------------------------------------------------------------------
+    payg_models = ir_model.search([("model", "=like", "x_payg_%")])
+    target_tables = payg_models.mapped("model")
+    
+    log(f"[STUDIO XMLID SYNC] Scanning {len(target_tables)} models: {', '.join(target_tables)}")
+    
+    created_count = 0
+    skipped_count = 0
+    
+    for table_name in target_tables:
+        fields = ir_model_fields.search([
+            ("model", "=", table_name),
+            ("state", "=", "manual"),
+            ("name", "=like", "x_%")
+        ])
+    
+        for f in fields:
+            existing_xml_id = ir_model_data.search([
+                ("model", "=", "ir.model.fields"),
+                ("res_id", "=", f.id),
+                ("module", "=", "studio_customization")
+            ], limit=1)
+    
+            if existing_xml_id:
+                skipped_count += 1
+                continue
+    
+            clean_table_name = table_name.replace(".", "_")
+            xml_name = f"field_{clean_table_name}_{f.name}"
+    
+            # Ensure unique XML ID
+            counter = 1
+            base_name = xml_name
+            while ir_model_data.search([("module", "=", "studio_customization"), ("name", "=", xml_name)], limit=1):
+                xml_name = f"{base_name}_{counter}"
+                counter += 1
+    
+            data_vals = {
+                "name": xml_name,
+                "module": "studio_customization",
+                "model": "ir.model.fields",
+                "res_id": f.id,
+                "noupdate": False,
+            }
+            if "studio" in ir_model_data._fields:
+                data_vals["studio"] = True
+    
+            ir_model_data.create(data_vals)
+            created_count += 1
+    
+    log(f"[STUDIO XMLID SYNC] Finished: Created {created_count} field XML IDs, skipped {skipped_count}.")
+
