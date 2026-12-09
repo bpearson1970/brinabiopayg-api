@@ -1,6 +1,7 @@
 import json
 import base64
 import os
+from fastapi import HTTPException
 from datetime import datetime
 from services.reports.base import render_html_to_pdf
 
