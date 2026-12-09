@@ -20,6 +20,53 @@ from services.stage_action_runner import execute_stage_actions_and_advance
 router = APIRouter(tags=["Onboarding & Receipts"])
 templates = Jinja2Templates(directory="templates")
 
+# Config file path relative to this file
+REPORTS_CONFIG_PATH = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "../../templates/reports/reports_config.json")
+)
+
+def _load_report_config(report_key: str) -> dict:
+    if not os.path.exists(REPORTS_CONFIG_PATH):
+        raise HTTPException(status_code=500, detail="Reports configuration file missing")
+    with open(REPORTS_CONFIG_PATH, "r") as f:
+        config = json.load(f)
+    if report_key not in config:
+        raise HTTPException(status_code=404, detail=f"Report '{report_key}' not found in registry")
+    return config[report_key]
+
+@router.post("/reports/{report_key}")
+async def generate_report_webhook(report_key: str, request: Request):
+    """
+    Webhook endpoint triggered from Odoo contextual action.
+    URL: /api/v1/onboard/reports/onboarding_submission
+    """
+    payload = await request.json()
+    
+    # Odoo sends the fields in the payload (e.g. {"_id": 123, "x_name": "202612..."})
+    x_name = payload.get("x_name")
+    if not x_name:
+        raise HTTPException(status_code=400, detail="Missing 'x_name' in payload")
+
+    # 1. Fetch title and template from JSON config
+    report_meta = _load_report_config(report_key)
+
+    # 2. Fetch record using your existing onboard lookup function
+    record_data = get_onboarding_record_by_name(x_name) # your existing fetcher
+
+    # 3. Generate PDF
+    pdf_bytes = render_html_to_pdf(
+        template_path=report_meta["template"],
+        context={
+            "record": record_data,
+            "report_title": report_meta["title"],
+        }
+    )
+
+    # 4. Save/Attach back to Odoo chatter
+    filename = f"{report_meta.get('filename_prefix', 'Report')}_{x_name}.pdf"
+    attach_pdf_to_odoo(x_name, pdf_bytes, filename)
+
+    return {"status": "success", "report": report_key, "file": filename}
 
 @router.get("/onboard")
 async def onboard_status():
