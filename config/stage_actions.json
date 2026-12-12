@@ -12,7 +12,7 @@
         "id": "submission_notification",
         "label": "Email Submission Notification to PAYG Team",
         "description": "Sends email to PAYG team to notify of new submission received",
-        "auto_allowed": false,
+        "auto_allowed": true,
         "notes": "auto_allowed = false, means will skip"
       }
     ]
