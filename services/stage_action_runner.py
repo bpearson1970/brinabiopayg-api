@@ -64,6 +64,7 @@ def execute_stage_actions_and_advance(
                     break
             else:
                 print(f"[ACTION WARNING] No handler mapped for action '{action_id}' in ACTION_MAP", flush=True)
+                all_succeeded = False
 
     # Advance stage if auto allowed, all actions succeeded, and next stage exists
     if all_succeeded and next_stage_id:
