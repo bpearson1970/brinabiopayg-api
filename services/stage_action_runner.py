@@ -5,7 +5,7 @@ from services.reports.submission_report_pdf import (
 )
 from services.odoo_client import odoo
 from routers.email import send_submission_review_email_core
-from core.config import get_parms
+from core.config import get_param
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
@@ -122,7 +122,7 @@ def run_send_submission_notification_email(onboarding_id: int, **kwargs):
     """
     Directly triggers the submission notification email to payg_submissions@brinamedical.com - distribution list
     """
-    notification_email = get_parms("onboarding","submission_notification_email")
+    notification_email = get_param("onboarding","submission_notification_email")
     submission_ref = kwargs.get("submission_ref")
     print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}] to {notification_email} ...", flush=True)
     try:
