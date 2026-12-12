@@ -115,6 +115,40 @@ def run_generate_submission_pdf(onboarding_id: int, **kwargs):
     return True
 
 ##########################################
+# SUBMISSION NOTIFICATION EMAIL
+##########################################
+def run_send_submission_notification_email(onboarding_id: int, **kwargs):
+    """
+    Directly triggers the submission notification email to payg_submissions@brinamedical.com - distribution list
+    """
+    submission_ref = kwargs.get("submission_ref")
+    print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}]...", flush=True)
+    try:
+        # 1. Fetch required fields from x_payg_onboarding
+        rec = odoo.execute_kw(
+            "x_payg_onboarding",
+            "read",
+            [[onboarding_id], ["x_name", "x_company_name"]],
+        )
+        if not rec:
+            print(f"[ACTION: EMAIL ERROR] Record #{onboarding_id} not found in Odoo", flush=True)
+            return False
+
+        record_data = rec[0]
+        x_name = record_data.get("x_name") or submission_ref
+        x_company_name = record_data.get("x_company_name") or ""
+
+        # 2. Call your existing python service/function directly
+        result = send_submission_review_email_core(x_company_name=x_company_name, x_name=x_name)
+        
+        print(f"[ACTION: EMAIL SUCCESS] notification email sent for {x_name} ({x_company_name}) to ", flush=True)
+        return True
+
+    except Exception as e:
+        print(f"[ACTION: EMAIL ERROR] Failed to send notification email for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
+        return False
+
+##########################################
 # GENERATE SUBMISSION CONFIRMATION EMAIL
 ##########################################
 def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
@@ -177,4 +211,5 @@ def get_action_callback_stage(action_id: str, callback_key: str, default: int = 
 ACTION_MAP = {
     "generate_submission_pdf": run_generate_submission_pdf,
     "send_submission_confirmation_email": run_send_submission_confirmation_email,
+    "submission_notification": run_send_submission_notification_email,
 }
