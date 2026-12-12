@@ -8,6 +8,12 @@
         "description": "Compiles and attaches the submission receipt PDF to Odoo",
         "auto_allowed": true
       }
+      {
+        "id": "submission_notification",
+        "label": "Email Submission Notification to PAYG Team",
+        "description": "Sends email to PAYG team to notify of new submission received",
+        "auto_allowed": true
+      }
     ]
   },
   "20": {
