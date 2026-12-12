@@ -7,7 +7,7 @@
         "label": "Generate Submission Summary PDF",
         "description": "Compiles and attaches the submission receipt PDF to Odoo",
         "auto_allowed": true
-      }
+      },
       {
         "id": "submission_notification",
         "label": "Email Submission Notification to PAYG Team",
