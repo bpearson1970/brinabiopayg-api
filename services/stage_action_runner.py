@@ -64,6 +64,7 @@ def execute_stage_actions_and_advance(
                     break
             else:
                 print(f"[ACTION WARNING] No handler mapped for action '{action_id}' in ACTION_MAP", flush=True)
+                #Need this next line to ensure the auto advance halts
                 all_succeeded = False
 
     # Advance stage if auto allowed, all actions succeeded, and next stage exists
@@ -84,6 +85,8 @@ def execute_stage_actions_and_advance(
             )
         else:
             print(f"[WORKFLOW GUARD] Record #{onboarding_id} is already at stage {next_stage_id}. Halting.", flush=True)
+    else:
+        print(f"[WORKFLOW GUARD] Record #{onboarding_id} failed at Stage [{stage_order}] - Workflow has stopped.", flush=True)
 
 # ============================================================================
 # 3. ACTION CODE
