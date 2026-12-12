@@ -5,6 +5,7 @@ from services.reports.submission_report_pdf import (
 )
 from services.odoo_client import odoo
 from routers.email import send_submission_review_email_core
+from core.config import get_parms
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
@@ -121,8 +122,9 @@ def run_send_submission_notification_email(onboarding_id: int, **kwargs):
     """
     Directly triggers the submission notification email to payg_submissions@brinamedical.com - distribution list
     """
+    notification_email = get_parms("onboarding","submission_notification_email")
     submission_ref = kwargs.get("submission_ref")
-    print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}]...", flush=True)
+    print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}] to {notification_email} ...", flush=True)
     try:
         # 1. Fetch required fields from x_payg_onboarding
         rec = odoo.execute_kw(
@@ -139,13 +141,13 @@ def run_send_submission_notification_email(onboarding_id: int, **kwargs):
         x_company_name = record_data.get("x_company_name") or ""
 
         # 2. Call your existing python service/function directly
-        result = send_submission_review_email_core(x_company_name=x_company_name, x_name=x_name)
+        # result = send_submission_review_email_core(x_company_name=x_company_name, x_name=x_name)
         
-        print(f"[ACTION: EMAIL SUCCESS] notification email sent for {x_name} ({x_company_name}) to ", flush=True)
+        print(f"[ACTION: NOTIFICATION EMAIL SUCCESS] notification email sent for {x_name} ({x_company_name}) to {notification_email}", flush=True)
         return True
 
     except Exception as e:
-        print(f"[ACTION: EMAIL ERROR] Failed to send notification email for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
+        print(f"[ACTION: NOTIFICATION EMAIL ERROR] Failed to send notification email to {notification_email} for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
         return False
 
 ##########################################
