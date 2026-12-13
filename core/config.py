@@ -88,7 +88,7 @@ def get_stage_id_by_order(order_value: int) -> int | None:
     matching the given x_order value.
     """
     stages = odoo.execute_kw(
-        STAGE_MODEL,
+        "x_payg_onboarding_stages",
         "search_read",
         [[("x_order", "=", order_value)]],
         {
