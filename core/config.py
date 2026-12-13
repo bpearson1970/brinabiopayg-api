@@ -71,7 +71,7 @@ def run_stage_query (base_table: str, stage_order: int, **kwargs):
 
     base_domain = []
     if stage_id:
-        base_domain.append(("x_stage_id", "=", stage_id))
+        base_domain.append(("id", "=", stage_id))
 
     timeperiod = kwargs.get("timeperiod")
         
@@ -85,7 +85,7 @@ def run_stage_query (base_table: str, stage_order: int, **kwargs):
     )
     return record_count
 
-def get_stage_id_by_order(order_value: int) -> int | None:
+def get_stage_id_by_order(base_table: str, order_value: int):
     """
     Fetches the record ID from x_payg_onboarding_stages
     matching the given x_order value.
