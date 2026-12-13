@@ -84,6 +84,7 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
         group_name=group_name,
         submitted_timestamp=submitted_timestamp,
         submission_reference=submission_reference,
+        email_header_title="We have received another BrinaBio PAYG Program Submission",
     )
     email_subject = f"Notification of Receipt PAYG Onboarding Submission - {company_name} ({submission_reference})"
 
