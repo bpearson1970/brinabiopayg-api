@@ -18,6 +18,84 @@ router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates")
 jinja_env = templates.env
 
+
+##################################
+# SUBMISSION NOTIFICATION EMAIL
+##################################
+def send_notification_submission_email_core(onboarding_id: int = None, x_name: str = None, x_company_name: str = None):
+    if not onboarding_id and not x_name:
+        raise HTTPException(
+            status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
+        )
+
+    fields_to_read = [
+        "id",
+        "x_name",
+        "x_company_name",
+        "x_group_name",
+        "x_submitted_timestamp",
+        "x_submission_receipt_filename",
+        "x_submission_receipt_pdf",
+    ]
+
+    domain = (
+        [("id", "=", int(onboarding_id))] if onboarding_id else [("x_name", "=", str(x_name).strip())]
+    )
+
+    records = odoo.execute_kw(
+        "x_payg_onboarding",
+        "search_read",
+        [domain],
+        {"fields": fields_to_read, "limit": 1},
+    )
+    if not records:
+        raise HTTPException(status_code=404, detail="Record not found in Odoo.")
+
+    rec = records[0]
+        odoo_id = rec["id"]
+        submission_reference = rec.get("x_name")
+        company_name = rec.get("x_company_name")
+        group_name = rec.get("x_group_name")
+        submitted_timestamp = rec.get("x_submitted_timestamp")
+        receipt_filename = rec.get("x_submission_receipt_filename")
+        receipt_pdf_b64 = rec.get("x_submission_receipt_pdf")
+
+    bbpayg_logo_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
+    brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
+
+    attachments = [
+        {
+            "filename": receipt_filename,
+            "content_bytes_b64": receipt_pdf_b64,
+            "content_type": "application/pdf",
+            "is_inline": False,
+        }
+    ]
+
+    # Merge with standard brand assets - logos and signature image
+    attachments.extend(get_email_branding_attachments())
+
+    # 4. Render Email Template
+    email_html = jinja_env.get_template("email_payg_client_submission.html").render(
+        base_url=API_BASE_URL,
+        company_name=company_name,
+        primary_contact_name=primary_contact_name,
+        primary_email=primary_email,
+        secondary_email=secondary_email,
+        submitted_by=submitted_by,
+        submitted_by_name=submitted_by_name,
+        submitter_type=submitter_type,
+        submitted_timestamp=submitted_timestamp,
+        submission_reference=submission_reference,
+        receipt_filename=receipt_filename,
+        report_filename=report_filename,
+        url_confirm=url_confirm,
+        url_amend=url_changes,
+        url_question=url_question,
+    )
+    email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_reference})"
+
+
 ##################################
 # SUBMISSION CONFIRMATION EMAIL
 ##################################
