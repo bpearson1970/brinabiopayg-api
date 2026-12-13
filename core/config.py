@@ -73,7 +73,7 @@ def run_stage_query (base_table: str, stage_order: int, **kwargs):
     if stage_id:
         base_domain.append(("x_stage_id", "=", stage_id))
 
-    timeperiod = timeperiod
+    timeperiod = kwargs.get('timeperiod')
 
     record_count = odoo.execute_kw(
         base_table,
