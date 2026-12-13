@@ -71,11 +71,7 @@
                                 <p style="margin: 0 0 14px 0;">
                                     The Submission Receipt has been attached to this email notification.
                                 </p>
-                                
-                                <p style="margin: 0 0 16px 0;">
-                                    <strong>Submission Statistics</strong>
-                                    24: {{ cutoff_24hours }} &nsbp 7: {{ cutoff_7days }} &nsbp 1: {{ cutoff_1month }}
-                                </p>
+                                {% include "includes/metric_badges_row.html" %}
 
                                 {% include "includes/payg_signoff.html" %}
                             </div>
