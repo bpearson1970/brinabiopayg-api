@@ -27,6 +27,8 @@ def send_notification_submission_email_core(onboarding_id: int = None, **kwargs)
         raise HTTPException(
             status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
         )
+        
+    notification_email = kwargs.get("notification_email")
     
     fields_to_read = [
         "id",
@@ -87,7 +89,7 @@ def send_notification_submission_email_core(onboarding_id: int = None, **kwargs)
 
     # 5. Dispatch email
     send_result = send_email_with_attachments(
-        to_email=primary_email,
+        to_email=notification_email,
         subject=email_subject,
         html_content=email_html,
         attachments=attachments,
@@ -101,7 +103,7 @@ def send_notification_submission_email_core(onboarding_id: int = None, **kwargs)
     return {
         "status": "success",
         "reference": submission_reference,
-        "recipient": primary_email,
+        "recipient": notification_email,
         "attachments": [receipt_filename],
     }
 
