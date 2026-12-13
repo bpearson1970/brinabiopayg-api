@@ -67,11 +67,11 @@ def get_param(section: str, key: str, default=None):
 # Table Queries
 def run_stage_query (base_table: str, stage_order: int, **kwargs):
     # Get the stage_id from x_payg_onboarding_stages based on x_order (stage_order)
-    stage_id = get_stage_id_by_order(base_table=base_table, order_value=stage_order)
+    stage_id = get_stage_id_by_order(base_table="x_payg_onboarding_stages", order_value=stage_order)
 
     base_domain = []
     if stage_id:
-        base_domain.append(("id", "=", stage_id))
+        base_domain.append(("x_stage_id", "=", stage_id))
 
     timeperiod = kwargs.get("timeperiod")
         
