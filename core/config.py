@@ -81,10 +81,10 @@ def run_stage_query (basetable: str, stage_order: int, **kwargs):
         basetable,
         "search_count",
         [base_domain + [("create_date", ">=", timeperiod)]]
-
+    )
     return record_count
 
-def get_stage_id_by_order(order_value: int) -> int | None:
+def get_stage_id_by_order(order_value: int) -> int | None):
     """
     Fetches the record ID from x_payg_onboarding_stages
     matching the given x_order value.
