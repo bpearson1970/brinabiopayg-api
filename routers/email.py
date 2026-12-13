@@ -15,7 +15,7 @@ from utils.doc_helpers import get_email_branding_attachments
 from core.config import API_BASE_URL
 
 router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory="templates/email")
 jinja_env = templates.env
 
 
