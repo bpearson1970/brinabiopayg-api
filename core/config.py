@@ -74,11 +74,14 @@ def run_stage_query (base_table: str, stage_order: int, **kwargs):
         base_domain.append(("x_stage_id", "=", stage_id))
 
     timeperiod = kwargs.get("timeperiod")
-
+        
+    if timeperiod:
+        base_domain.append(("create_date", ">=", timeperiod))
+    
     record_count = odoo.execute_kw(
         base_table,
         "search_count",
-        [base_domain + [("create_date", ">=", timeperiod)]]
+        [base_domain]
     )
     return record_count
 
