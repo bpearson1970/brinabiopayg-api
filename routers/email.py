@@ -76,6 +76,7 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
         timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
     cutoff_1month = run_stage_query(base_table="x_payg_onboarding", stage_order=get_param("onboarding","submission_received_stage_order"),
         timeperiod = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_inception = run_stage_query(base_table="x_payg_onboarding", stage_order=get_param("onboarding","submission_received_stage_order"))
     
     attachments = [
         {
