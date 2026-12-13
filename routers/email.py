@@ -101,6 +101,7 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
         cutoff_24hours=cutoff_24hours,
         cutoff_7days=cutoff_7days,
         cutoff_1month=cutoff_1month,
+        cutoff_inception=cutoff_inception,
     )
     email_subject = f"Notification of Receipt PAYG Onboarding Submission - {company_name} ({submission_reference})"
 
