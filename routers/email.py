@@ -79,21 +79,12 @@ def send_notification_submission_email_core(onboarding_id: int = None, x_name: s
     email_html = jinja_env.get_template("email_payg_client_submission.html").render(
         base_url=API_BASE_URL,
         company_name=company_name,
-        primary_contact_name=primary_contact_name,
-        primary_email=primary_email,
-        secondary_email=secondary_email,
-        submitted_by=submitted_by,
-        submitted_by_name=submitted_by_name,
-        submitter_type=submitter_type,
+        group_name=group_name,
         submitted_timestamp=submitted_timestamp,
         submission_reference=submission_reference,
         receipt_filename=receipt_filename,
-        report_filename=report_filename,
-        url_confirm=url_confirm,
-        url_amend=url_changes,
-        url_question=url_question,
     )
-    email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_reference})"
+    email_subject = f"Notification of Receipt PAYG Onboarding Submission - {company_name} ({submission_reference})"
 
 
 ##################################
