@@ -3,8 +3,6 @@ import os
 import json
 
 from functools import lru_cache
-from datetime import datetime, timezone, timedelta
-from dateutil.relativedelta import relativedelta
 from services.odoo_client import odoo
 
 # Base URL & Security
