@@ -38,14 +38,16 @@
                                         {{ company_name | upper }}
                                     </td>
                                 </tr>
+                                {% if group_name %}
                                 <tr>
                                     <td width="200" style="width: 200px; padding: 4px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
-                                        Submitted By
+                                        Associated Group
                                     </td>
                                     <td style="padding: 4px 0; color: #000000; vertical-align: top;">
-                                        {{ submitted_by }}
+                                        {{ group_name }}
                                     </td>
                                 </tr>
+                                {% endif %}
                                 <tr>
                                     <td width="200" style="width: 200px; padding: 4px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
                                         Submission Date
@@ -71,7 +73,7 @@
                                 </p>
                                 
                                 <p style="margin: 0 0 16px 0;">
-                                    
+                                    <strong>Submission Statistics</strong>
                                 </p>
 
                                 <div style="background-color: #ffffff; border-left: 4px solid #002E9B; padding: 12px 16px; border-radius: 4px; margin: 18px 0; font-size: 14px;">
