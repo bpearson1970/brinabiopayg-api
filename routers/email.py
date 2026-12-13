@@ -69,9 +69,9 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
     # volume statistics based on time period
     now = datetime.now(timezone.utc)
     
-    cutoff_24hours = run_stage_query("x_payg_onboarding", timeperiod = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_7days = run_stage_query("x_payg_onboarding", timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_1month = run_stage_query("x_payg_onboarding", timeperiod = (now - timedelta(months=1)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_24hours = run_stage_query(base_table="x_payg_onboarding", stage_order=10 , timeperiod = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_7days = run_stage_query(base_table="x_payg_onboarding", stage_order=10, timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_1month = run_stage_query(base_table="x_payg_onboarding", stage_order=10, timeperiod = (now - timedelta(months=1)).strftime("%Y-%m-%d %H:%M:%S"))
     
     attachments = [
         {
