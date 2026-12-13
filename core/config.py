@@ -1,8 +1,11 @@
 # core/config.py
 import os
 import json
-from functools import lru_cache
 
+from functools import lru_cache
+from datetime import datetime, timezone, timedelta
+from dateutil.relativedelta import relativedelta
+from services.odoo_client import odoo
 
 # Base URL & Security
 API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
@@ -61,3 +64,41 @@ def load_global_parameters() -> dict:
 def get_param(section: str, key: str, default=None):
     """Generic lookup: get_param('onboarding', 'submission_received_stage_order', 10)"""
     return load_global_parameters().get(section, {}).get(key, default)
+
+
+# Table Queries
+def run_stage_query (basetable: str, stage_order: int, **kwargs):
+    # Get the stage_id from x_payg_onboarding_stages based on x_order (stage_order)
+    stage_id = get_stage_id_by_order(stage_order)
+
+    base_domain = []
+    if stage:
+        base_domain.append(("x_stage_id", "=", stage_id))
+
+    timeperiod = timeperiod
+
+    record_count = odoo.execute_kw(
+        basetable,
+        "search_count",
+        [base_domain + [("create_date", ">=", timeperiod)]]
+
+    return record_count
+
+def get_stage_id_by_order(order_value: int) -> int | None:
+    """
+    Fetches the record ID from x_payg_onboarding_stages
+    matching the given x_order value.
+    """
+    stages = odoo.execute_kw(
+        STAGE_MODEL,
+        "search_read",
+        [[("x_order", "=", order_value)]],
+        {
+            "fields": ["id", "x_name", "x_order"],
+            "limit": 1
+        }
+    )
+
+    if stages:
+        return stages[0]["id"]
+    return None
