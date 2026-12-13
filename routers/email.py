@@ -13,6 +13,7 @@ from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
 from utils.doc_helpers import get_email_branding_attachments
 from core.config import API_BASE_URL
+from core.config import run_stage_query
 
 router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates/email")
@@ -64,6 +65,13 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
 
     bbpayg_logo_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
     brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
+
+    # volume statistics based on time period
+    now = datetime.now(timezone.utc)
+    
+    cutoff_24hours = run_stage_query("x_payg_onboarding", timeperiod = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_7days = run_stage_query("x_payg_onboarding", timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_1month = run_stage_query("x_payg_onboarding", timeperiod = (now - timedelta(months=1)).strftime("%Y-%m-%d %H:%M:%S"))
     
     attachments = [
         {
@@ -85,6 +93,9 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
         submitted_timestamp=submitted_timestamp,
         submission_reference=submission_reference,
         email_header_title="We have received another BrinaBio PAYG Program Submission",
+        cutoff_24hours=cutoff_24hours,
+        cutoff_7days=cutoff_7days,
+        cutoff_1month=cutoff_1month,
     )
     email_subject = f"Notification of Receipt PAYG Onboarding Submission - {company_name} ({submission_reference})"
 
