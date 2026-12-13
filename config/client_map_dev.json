@@ -21,7 +21,7 @@
 
   "Standard": {
     "form_id": "00042",
-    "group_name": "No Group Association - Individual",
+    "group_name": null,
     "show_group_name": false,
     "logo": null,
     "template": "brinapayg_onboard_form_00042.html",
