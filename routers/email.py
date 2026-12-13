@@ -246,6 +246,7 @@ def send_submission_review_email_core(onboarding_id: int = None, x_name: str = N
         url_confirm=url_confirm,
         url_amend=url_changes,
         url_question=url_question,
+        email_header_title="We have received your submission for the BrinaBio PAYG Program",
     )
     email_subject = f"PAYG Onboarding Submission Confirmation - {company_name} ({submission_reference})"
 
