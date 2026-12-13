@@ -5,6 +5,7 @@ from services.reports.submission_report_pdf import (
 )
 from services.odoo_client import odoo
 from routers.email import send_submission_review_email_core
+from routers.email import send_notification_submission_email
 from core.config import get_param
 
 CONFIG_PATH = os.path.abspath(
@@ -141,7 +142,7 @@ def run_send_submission_notification_email(onboarding_id: int, **kwargs):
         x_company_name = record_data.get("x_company_name") or ""
 
         # 2. Call your existing python service/function directly
-        result = send_notification_submission_email_core(onboarding_id=onboarding_id, notification_email=notification_email)
+        result = send_notification_submission_email(onboarding_id=onboarding_id, notification_email=notification_email)
         
         print(f"[ACTION: NOTIFICATION EMAIL SUCCESS] notification email sent for {x_name} ({x_company_name}) to {notification_email}", flush=True)
         return True
