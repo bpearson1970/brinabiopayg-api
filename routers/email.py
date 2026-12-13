@@ -76,16 +76,34 @@ def send_notification_submission_email_core(onboarding_id: int = None, x_name: s
     attachments.extend(get_email_branding_attachments())
 
     # 4. Render Email Template
-    email_html = jinja_env.get_template("email_payg_client_submission.html").render(
+    email_html = jinja_env.get_template("email_payg_submission_notification.html").render(
         base_url=API_BASE_URL,
         company_name=company_name,
         group_name=group_name,
         submitted_timestamp=submitted_timestamp,
         submission_reference=submission_reference,
-        receipt_filename=receipt_filename,
     )
     email_subject = f"Notification of Receipt PAYG Onboarding Submission - {company_name} ({submission_reference})"
 
+    # 5. Dispatch email
+    send_result = send_email_with_attachments(
+        to_email=primary_email,
+        subject=email_subject,
+        html_content=email_html,
+        attachments=attachments,
+    )
+    if not send_result.get("success"):
+        raise HTTPException(
+            status_code=500,
+            detail=f"Email dispatch failed: {send_result.get('error')}",
+        )
+
+    return {
+        "status": "success",
+        "reference": submission_reference,
+        "recipient": primary_email,
+        "attachments": [receipt_filename],
+    }
 
 ##################################
 # SUBMISSION CONFIRMATION EMAIL
