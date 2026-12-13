@@ -141,7 +141,7 @@ def run_send_submission_notification_email(onboarding_id: int, **kwargs):
         x_company_name = record_data.get("x_company_name") or ""
 
         # 2. Call your existing python service/function directly
-        # result = send_notification_submission_email_core(onboarding_id=onboarding_id, x_company_name=x_company_name, x_name=x_name)
+        result = send_notification_submission_email_core(onboarding_id=onboarding_id, x_company_name=x_company_name, x_name=x_name, x_email=notification_email)
         
         print(f"[ACTION: NOTIFICATION EMAIL SUCCESS] notification email sent for {x_name} ({x_company_name}) to {notification_email}", flush=True)
         return True
