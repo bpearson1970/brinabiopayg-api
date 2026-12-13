@@ -11,3 +11,4 @@ python-multipart
 opentelemetry-api<1.46.0
 pyotp
 qrcode[pil]
+python-dateutil>=2.8.2
