@@ -22,7 +22,7 @@ jinja_env = templates.env
 ##################################
 # SUBMISSION NOTIFICATION EMAIL
 ##################################
-def send_notification_submission_email_core(onboarding_id: int = None, **kwargs):
+def send_notification_submission_email(onboarding_id: int = None, **kwargs):
     if not onboarding_id:
         raise HTTPException(
             status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
