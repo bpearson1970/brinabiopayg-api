@@ -70,7 +70,7 @@ def run_stage_query (base_table: str, stage_order: int, **kwargs):
     stage_id = get_stage_id_by_order(stage_order)
 
     base_domain = []
-    if stage:
+    if stage_id:
         base_domain.append(("x_stage_id", "=", stage_id))
 
     timeperiod = timeperiod
