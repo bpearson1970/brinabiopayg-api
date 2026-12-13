@@ -52,17 +52,17 @@ def send_notification_submission_email_core(onboarding_id: int = None, x_name: s
         raise HTTPException(status_code=404, detail="Record not found in Odoo.")
 
     rec = records[0]
-        odoo_id = rec["id"]
-        submission_reference = rec.get("x_name")
-        company_name = rec.get("x_company_name")
-        group_name = rec.get("x_group_name")
-        submitted_timestamp = rec.get("x_submitted_timestamp")
-        receipt_filename = rec.get("x_submission_receipt_filename")
-        receipt_pdf_b64 = rec.get("x_submission_receipt_pdf")
+    odoo_id = rec["id"]
+    submission_reference = rec.get("x_name")
+    company_name = rec.get("x_company_name")
+    group_name = rec.get("x_group_name")
+    submitted_timestamp = rec.get("x_submitted_timestamp")
+    receipt_filename = rec.get("x_submission_receipt_filename")
+    receipt_pdf_b64 = rec.get("x_submission_receipt_pdf")
 
     bbpayg_logo_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
     brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
-
+    
     attachments = [
         {
             "filename": receipt_filename,
