@@ -18,7 +18,7 @@ def run_daily_digest_job():
     print("[DAILY DIGEST] 07:00 GMT Trigger - Executing...", flush=True)
 
     # Provide a minimal mock request object with base_url
-    api_base_url = API_BASE_URL).rstrip("/")
+    api_base_url = API_BASE_URL.rstrip("/")
     mock_request = SimpleNamespace(base_url=f"{api_base_url}/")
 
     try:
