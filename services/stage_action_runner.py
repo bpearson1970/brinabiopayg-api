@@ -45,29 +45,43 @@ def execute_stage_actions_and_advance(
 
     all_succeeded = True
     for action in actions:
-        if action.get("auto_allowed", False):
-            action_id = action.get("id")
+        environmental_control = 1
+        env_var_name = action.get("environmental_control")
+        if env_var_name:
+            env_val = os.getenv(env_var_name, "1")
+            # Safely convert string "1"/"0" to integer 1/0
+            try:
+                environmental_control = int(env_val)
+            except (ValueError, TypeError):
+                environmental_control = 1
+        
+        if environmental_control === 0:
+            print(f"[ACTION SKIPPED] Action '{action_id}' failed: {e}", flush=True)
             
-            # --- THIS IS WHERE THE HANDLER IS LOOKED UP AND CALLED ---
-            handler = ACTION_MAP.get(action_id)
-            if handler:
-                try:
-                    success = handler(
-                        onboarding_id=onboarding_id,
-                        submission_ref=submission_ref,
-                        stage_order=stage_order,
-                    )
-                    if not success:
+        else:
+            if action.get("auto_allowed", False):
+                action_id = action.get("id")
+                
+                # --- THIS IS WHERE THE HANDLER IS LOOKED UP AND CALLED ---
+                handler = ACTION_MAP.get(action_id)
+                if handler:
+                    try:
+                        success = handler(
+                            onboarding_id=onboarding_id,
+                            submission_ref=submission_ref,
+                            stage_order=stage_order,
+                        )
+                        if not success:
+                            all_succeeded = False
+                            break
+                    except Exception as e:
+                        print(f"[ACTION ERROR] Action '{action_id}' failed: {e}", flush=True)
                         all_succeeded = False
                         break
-                except Exception as e:
-                    print(f"[ACTION ERROR] Action '{action_id}' failed: {e}", flush=True)
+                else:
+                    print(f"[ACTION WARNING] No handler mapped for action '{action_id}' in ACTION_MAP", flush=True)
+                    #Need this next line to ensure the auto advance halts
                     all_succeeded = False
-                    break
-            else:
-                print(f"[ACTION WARNING] No handler mapped for action '{action_id}' in ACTION_MAP", flush=True)
-                #Need this next line to ensure the auto advance halts
-                all_succeeded = False
 
     # Advance stage if auto allowed, all actions succeeded, and next stage exists
     if all_succeeded and next_stage_id:
