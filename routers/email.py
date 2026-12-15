@@ -1,5 +1,7 @@
 # routers/email.py
 import secrets
+
+from typing import Optional
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.templating import Jinja2Templates
