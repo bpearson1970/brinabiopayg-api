@@ -40,8 +40,9 @@ def daily_notification_email(request: Request):
 
     print(f"[DAILY DIGEST NOTIFICATION] Step 2: Fetching records")
     # 2. Fetch all records received in the last 24 hours
+    cutoff_24h_str = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
     domain = [
-        ("create_date", ">=", cutoff_24hours)
+        ("create_date", ">=", cutoff_24h_str)
     ]
     fields = ["id", "x_name", "x_company_name", "create_date"]  # Adjust field names to your schema
 
