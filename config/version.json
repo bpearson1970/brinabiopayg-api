@@ -184,4 +184,9 @@
     "updated": "2026-12-12",
     "update_description": "Working on updates relating to the portal and auto staging under beta version."
   }
+  {
+    "version": "5.1.2 Beta",
+    "updated": "2026-12-15",
+    "update_description": "Email alerts for new on-boarding submissions (sent to new environmental variable DAILY_EMAIL_ALERT_ADDRESS to control between Dev and Prod via Webhook"
+  }
 ]
