@@ -430,7 +430,10 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
         print(f"[STAGE LOG ERROR] Failed to create stage log: {e}", flush=True)
         return None
 
-@router.get("/{onboarding_id}/download")
+###############################################
+## DAILY DIGEST LINK TO DOWNLOAD SUBMISSION 
+###############################################
+@router.get("/onboarding/{onboarding_id}/download")
 def download_submission_summary(onboarding_id: int):
     # 1. Query the record from Odoo for the binary PDF and reference name
     fields = ["id", "x_name", "x_submission_report_pdf"]
