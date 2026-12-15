@@ -101,8 +101,6 @@ def daily_notification_email(request: Request):
     notification_email = DAILY_EMAIL_ALERT_ADDRESS
 
     print(f"[DAILY DIGEST NOTIFICATION] '{email_header_title} - {report_date}' being sent to {notification_email}", flush=True)
-
-    return
     
     # 5. Dispatch email
     send_result = send_email_with_attachments(
@@ -111,6 +109,20 @@ def daily_notification_email(request: Request):
         html_content=email_html,
         attachments=attachments,
     )
+
+    if not send_result.get("success"):
+        raise HTTPException(
+            status_code=500,
+            detail=f"Email dispatch failed: {send_result.get('error')}",
+        )
+
+    print(f"[DAILY DIGEST NOTIFICATION] Email successfully sent", flush=True)
+    return {
+        "status": "success",
+        "reference": submission_reference,
+        "recipient": notification_email,
+        "attachments": [receipt_filename],
+    }
 
 ##################################
 # SUBMISSION NOTIFICATION EMAIL
