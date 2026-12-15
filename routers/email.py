@@ -4,7 +4,7 @@ from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.templating import Jinja2Templates
 
-from services.odoo_client import odoo, run_stage_query
+from services.odoo_client import odoo
 from services.odoo_helpers import (
     post_chatter_note,
     supersede_older_comms,
