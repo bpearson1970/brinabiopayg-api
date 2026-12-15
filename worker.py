@@ -5,7 +5,7 @@ from datetime import datetime
 import time
 from services.odoo_client import odoo
 from apscheduler.schedulers.background import BackgroundScheduler
-from jobs.daily_digest import run_daily_digest_job
+from jobs.submission_daily_digest import run_daily_digest_job
 
 DEPOSIT_DIR = "/var/data/event_deposit"
 PROCESSED_DIR = "/var/data/event_processed"
