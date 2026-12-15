@@ -25,7 +25,7 @@ jinja_env = templates.env
 ##################################
 # The HTTP endpoint for the Webhook:
 @router.post("/send-daily-notification")
-def daily_notification_email(request: Request):
+def daily_notification_email(request: Optional[Request] = None):
     print(f"[DAILY DIGEST NOTIFICATION] Step 1: Starting Process", flush=True)
     # 1. Volume statistics based on time period
     now = datetime.now(timezone.utc)
