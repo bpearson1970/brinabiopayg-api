@@ -28,6 +28,7 @@ CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
 PARAMETER_FILE = os.path.join(CONFIG_DIR, "global_parameters.json")
+DAILY_EMAIL_ALERT_ADDRESS = os.getenv("DAILY_EMAIL_ALERT_ADDRESS")
 
 # Storage Directories
 DATA_DIR = os.getenv("DATA_DIR", "/var/data")
