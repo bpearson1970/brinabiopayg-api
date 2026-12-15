@@ -45,6 +45,7 @@ def execute_stage_actions_and_advance(
 
     all_succeeded = True
     for action in actions:
+        action_label = action.get("label")
         environmental_control = 1
         env_var_name = action.get("environmental_control")
         if env_var_name:
