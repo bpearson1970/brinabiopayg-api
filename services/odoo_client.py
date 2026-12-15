@@ -141,5 +141,45 @@ class OdooClient:
             print(f"Failed to lookup x_payg_version for '{version_str}': {e}")
             return None
 
+    # Stage Table Queries
+    def run_stage_query (base_table: str, stage_order: int, **kwargs):
+        # Get the stage_id from x_payg_onboarding_stages based on x_order (stage_order)
+        stage_id = get_stage_id_by_order(base_table="x_payg_onboarding_stages", order_value=stage_order)
+    
+        base_domain = []
+        base_domain.append(("x_stage_id", "=", stage_id))
+    
+        timeperiod = kwargs.get("timeperiod")
+            
+        if timeperiod:
+            base_domain.append(("create_date", ">=", timeperiod))
+        
+        record_count = odoo.execute_kw(
+            base_table,
+            "search_count",
+            [base_domain]
+        )
+        return record_count
+    
+    def get_stage_id_by_order(base_table: str, order_value: int):
+        """
+        Fetches the record ID from x_payg_onboarding_stages
+        matching the given x_order value.
+        """
+        stages = odoo.execute_kw(
+            "x_payg_onboarding_stages",
+            "search_read",
+            [[("x_order", "=", order_value)]],
+            {
+                "fields": ["id", "x_name", "x_order"],
+                "limit": 1
+            }
+        )
+    
+        if stages:
+            return stages[0]["id"]
+        return None
+
+
 # Global singleton instance
 odoo = OdooClient()
