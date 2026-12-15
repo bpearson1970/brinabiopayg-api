@@ -36,7 +36,7 @@ def daily_notification_email(request: Request):
         timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
     cutoff_1month = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
         timeperiod = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_inception = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order")),
+    cutoff_inception = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"))
 
     print(f"[DAILY DIGEST NOTIFICATION] Step 2: Fetching records")
     # 2. Fetch all records received in the last 24 hours
