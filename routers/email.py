@@ -223,7 +223,7 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
         "status": "success",
         "reference": submission_reference,
         "recipient": notification_email,
-        "attachments": [receipt_filename],
+        "attachments": [submission_filename],
     }
 
 ##################################
