@@ -1,8 +1,9 @@
 import os
 import requests
-from core.config import
+from core.config import (
   SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY,
   API_BASE_URL
+)
 
 def run_daily_digest_job():
     # 1. Check the environmental control toggle
