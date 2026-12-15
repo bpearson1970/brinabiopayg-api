@@ -79,7 +79,7 @@ def daily_notification_email(request: Request):
             "reference": r.get("x_name", f"ONB-{r['id']}"),
             "company_name": r.get("x_company_name") or "N/A",
             "submission_time": display_date,
-            "download_url": f"{base_url}/portal/onboarding/{r['id']}/download"
+            "download_url": f"{base_url}/api/v1/onboarding/{r['id']}/download"
         })
 
     # 4. Render Email Template
