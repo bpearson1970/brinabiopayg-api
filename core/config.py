@@ -3,7 +3,6 @@ import os
 import json
 
 from functools import lru_cache
-from services.odoo_client import odoo
 
 # Base URL & Security
 API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
