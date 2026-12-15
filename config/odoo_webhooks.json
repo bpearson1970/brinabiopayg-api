@@ -26,7 +26,7 @@
   },
   {
     "description": "PAYG Onboarding Submissions Daily Digest Email",
-    "external_id": "payg_onboarding_submissions_daily_digest_webhook",
+    "external_id": "studio_customization.payg_onboarding_submissions_daily_digest_webhook",
     "endpoint_path": "/api/v1/email/send-daily-notification"
   }  
 ]
