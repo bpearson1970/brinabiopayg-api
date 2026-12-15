@@ -8,6 +8,7 @@ from services.odoo_client import odoo
 from services.odoo_helpers import (
     post_chatter_note,
     supersede_older_comms,
+    run_stage_query,
 )
 from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
