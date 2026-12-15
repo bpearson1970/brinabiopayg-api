@@ -4,7 +4,7 @@ from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.templating import Jinja2Templates
 
-from services.odoo_client import odoo
+from services.odoo_client import odoo, run_stage_query
 from services.odoo_helpers import (
     post_chatter_note,
     supersede_older_comms,
@@ -13,7 +13,6 @@ from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
 from utils.doc_helpers import get_email_branding_attachments
 from core.config import API_BASE_URL
-from core.config import run_stage_query
 from core.config import get_param
 
 router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
