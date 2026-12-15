@@ -4,6 +4,8 @@ import shutil
 from datetime import datetime
 import time
 from services.odoo_client import odoo
+from apscheduler.schedulers.blocking import BlockingScheduler
+from jobs.daily_digest import run_daily_digest_job
 
 DEPOSIT_DIR = "/var/data/event_deposit"
 PROCESSED_DIR = "/var/data/event_processed"
@@ -11,6 +13,23 @@ ERROR_DIR = "/var/data/event_error"
 
 SCHEMA_VERSION = os.getenv("SCHEMA_VERSION", "1.0")
 
+############################
+## SUBMISSIONS DAILY DIGEST
+############################
+scheduler = BlockingScheduler(timezone="UTC")
+
+# 07:00 UTC / GMT every day
+scheduler.add_job(
+    run_daily_digest_job,
+    "cron",
+    hour=7,
+    minute=0,
+    misfire_grace_time=3600
+)
+
+if __name__ == "__main__":
+    print("[WORKER] Started scheduler. Daily digest set for 07:00 GMT.", flush=True)
+    scheduler.start()
 
 def sanitize_filename(name: str) -> str:
     """
