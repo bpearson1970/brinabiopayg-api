@@ -4,8 +4,6 @@ import shutil
 from datetime import datetime
 import time
 from services.odoo_client import odoo
-from apscheduler.schedulers.background import BackgroundScheduler
-from jobs.submission_daily_digest import run_daily_digest_job
 
 DEPOSIT_DIR = "/var/data/event_deposit"
 PROCESSED_DIR = "/var/data/event_processed"
@@ -110,36 +108,6 @@ def process_event_file(filename: str):
     dst_path = os.path.join(PROCESSED_DIR, clean_name)
     shutil.move(src_path, dst_path)
     return {"status": "ok", "message": "Event created"}
-
-
-def main():
-    # 1. Start the Daily Digest scheduler in the background
-    scheduler = BackgroundScheduler(timezone="UTC")
-    scheduler.add_job(
-        run_daily_digest_job,
-        "cron",
-        hour=7,
-        minute=0,
-        misfire_grace_time=3600
-    )
-    scheduler.start()
-    print("[WORKER] Started background scheduler. Daily digest set for 07:00 GMT.", flush=True)
-
-    # --- TEMPORARY TEST LINE: fires the function right now on startup ---
-    run_daily_digest_job()
-    
-    # 2. Main loop: process incoming deposit event files
-    while True:
-        try:
-            if os.path.exists(DEPOSIT_DIR):
-                files = os.listdir(DEPOSIT_DIR)
-                for filename in files:
-                    result = process_event_file(filename)
-                    print(result)
-        except Exception as e:
-            print(f"[WORKER ERROR] File loop exception: {e}", flush=True)
-
-        time.sleep(1)
 
 
 if __name__ == "__main__":
