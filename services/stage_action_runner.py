@@ -55,7 +55,7 @@ def execute_stage_actions_and_advance(
             except (ValueError, TypeError):
                 environmental_control = 1
         
-        if environmental_control === 0:
+        if environmental_control=0:
             print(f"[ACTION SKIPPED] Action '{action_id}' failed: {e}", flush=True)
             
         else:
