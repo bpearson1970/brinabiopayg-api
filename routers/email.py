@@ -25,10 +25,10 @@ jinja_env = templates.env
 ##################################
 # The HTTP endpoint for the Webhook:
 @router.post("/send-daily-notification")
-def daily_notification_email(onboarding_id: int = None, **kwargs):
+def daily_notification_email(onboarding_id: int = None):
     if not onboarding_id:
         raise HTTPException(
-            status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
+            status_code=400, detail="Must include 'id'."
         )
 
     # 1. Volume statistics based on time period
