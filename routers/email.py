@@ -13,7 +13,7 @@ from services.odoo_helpers import (
 from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
 from utils.doc_helpers import get_email_branding_attachments
-from core.config import API_BASE_URL, get_param
+from core.config import API_BASE_URL, get_param, DAILY_EMAIL_ALERT_ADDRESS
 
 router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates/email")
@@ -96,9 +96,9 @@ def daily_notification_email(onboarding_id: int = None, **kwargs):
     )
 
     email_subject = f"{email_header_title} - {report_date}"
-    notification_email = "x"
+    notification_email = DAILY_EMAIL_ALERT_ADDRESS
 
-    print(f"[DAILY DIGEST NOTIFICATION] '{email_header_title} - {report_date}' being sent to {notification_email}"
+    print(f"[DAILY DIGEST NOTIFICATION] '{email_header_title} - {report_date}' being sent to {notification_email}")
 
     # 5. Dispatch email
     send_result = send_email_with_attachments(
