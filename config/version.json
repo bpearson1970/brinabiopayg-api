@@ -188,5 +188,10 @@
     "version": "5.1.2 Beta",
     "updated": "2026-12-15",
     "update_description": "Email alerts for new on-boarding submissions (sent to new environmental variable DAILY_EMAIL_ALERT_ADDRESS to control between Dev and Prod via Webhook"
+  },
+  {
+    "version": "5.1.3 Beta",
+    "updated": "2026-12-15",
+    "update_description": "Daily Digest email (sent to environmental variable DAILY_EMAIL_ALERT_ADDRESS - set up Webhook to directly send"
   }
 ]
