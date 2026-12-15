@@ -125,6 +125,9 @@ def main():
     scheduler.start()
     print("[WORKER] Started background scheduler. Daily digest set for 07:00 GMT.", flush=True)
 
+    # --- TEMPORARY TEST LINE: fires the function right now on startup ---
+    run_daily_digest_job()
+    
     # 2. Main loop: process incoming deposit event files
     while True:
         try:
