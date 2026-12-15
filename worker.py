@@ -4,7 +4,7 @@ import shutil
 from datetime import datetime
 import time
 from services.odoo_client import odoo
-from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.schedulers.background import BackgroundScheduler
 from jobs.daily_digest import run_daily_digest_job
 
 DEPOSIT_DIR = "/var/data/event_deposit"
@@ -13,23 +13,6 @@ ERROR_DIR = "/var/data/event_error"
 
 SCHEMA_VERSION = os.getenv("SCHEMA_VERSION", "1.0")
 
-############################
-## SUBMISSIONS DAILY DIGEST
-############################
-scheduler = BlockingScheduler(timezone="UTC")
-
-# 07:00 UTC / GMT every day
-scheduler.add_job(
-    run_daily_digest_job,
-    "cron",
-    hour=7,
-    minute=0,
-    misfire_grace_time=3600
-)
-
-if __name__ == "__main__":
-    print("[WORKER] Started scheduler. Daily digest set for 07:00 GMT.", flush=True)
-    scheduler.start()
 
 def sanitize_filename(name: str) -> str:
     """
@@ -128,15 +111,33 @@ def process_event_file(filename: str):
     shutil.move(src_path, dst_path)
     return {"status": "ok", "message": "Event created"}
 
-def main():
-    while True:
-        files = os.listdir(DEPOSIT_DIR)
 
-        for filename in files:
-            result = process_event_file(filename)
-            print(result)
+def main():
+    # 1. Start the Daily Digest scheduler in the background
+    scheduler = BackgroundScheduler(timezone="UTC")
+    scheduler.add_job(
+        run_daily_digest_job,
+        "cron",
+        hour=7,
+        minute=0,
+        misfire_grace_time=3600
+    )
+    scheduler.start()
+    print("[WORKER] Started background scheduler. Daily digest set for 07:00 GMT.", flush=True)
+
+    # 2. Main loop: process incoming deposit event files
+    while True:
+        try:
+            if os.path.exists(DEPOSIT_DIR):
+                files = os.listdir(DEPOSIT_DIR)
+                for filename in files:
+                    result = process_event_file(filename)
+                    print(result)
+        except Exception as e:
+            print(f"[WORKER ERROR] File loop exception: {e}", flush=True)
 
         time.sleep(1)
+
 
 if __name__ == "__main__":
     main()
