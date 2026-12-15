@@ -139,8 +139,8 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
         "x_company_name",
         "x_group_name",
         "x_submitted_timestamp",
-        "x_submission_receipt_filename",
-        "x_submission_receipt_pdf",
+        "x_submission_report_filename",
+        "x_submission_report_pdf",
     ]
 
     domain = (
