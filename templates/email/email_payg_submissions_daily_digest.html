@@ -1,21 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
-<style>
-  body { margin: 0; padding: 25px 10px; background-color: #F9DBEB; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; color: #222222; }
-    .section-title { font-size: 16px; font-weight: 600; margin: 20px 0 12px 0; color: #333; }
-    .records-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
-    .records-table th { background: #f1f4f8; color: #495057; text-align: left; padding: 10px 12px; border-bottom: 2px solid #dee2e6; }
-    .records-table td { padding: 12px; border-bottom: 1px solid #eef2f5; vertical-align: middle; }
-    .btn-download { display: inline-block; background: #0d6efd; color: #ffffff !important; text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 4px; }
-    .empty-state { text-align: center; padding: 30px; color: #6c757d; background: #fafafa; border-radius: 6px; border: 1px dashed #ddd; }
-  </style>  
-</style>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BrinaBio PAYG Submissions Daily Digest</title>
 </head>
-<body>
+<body style="margin: 0; padding: 25px 10px; background-color: #F9DBEB; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; color: #222222;">
     <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
         <tr>
             <td align="center">
@@ -48,13 +38,14 @@
                     </tr>
                     <!-- Submissions List -->
                     <tr>
-                        <div class="section-title">
+                        <div style="margin: 0; padding: 25px 10px; background-color: #F9DBEB; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; color: #222222;">
+                          
                           Submissions Received in Last 24 Hours ({{ total_today }})
                         </div>
                   
                         {% if records and records|length > 0 %}
-                        <table class="records-table">
-                          <thead>
+                        <table style="width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px;">
+                          <thead style="background: #f1f4f8; color: #495057; text-align: left; padding: 10px 12px; border-bottom: 2px solid #dee2e6;">
                             <tr>
                               <th>Reference</th>
                               <th>Company</th>
@@ -62,21 +53,21 @@
                               <th align="center">Action</th>
                             </tr>
                           </thead>
-                          <tbody>
+                          <tbody style="padding: 12px; border-bottom: 1px solid #eef2f5; vertical-align: middle;">
                             {% for r in records %}
                             <tr>
                               <td><strong>{{ r.reference }}</strong></td>
                               <td>{{ r.company_name }}</td>
                               <td style="color: #6c757d;">{{ r.submission_time }}</td>
                               <td align="center">
-                                <a href="{{ r.download_url }}" class="btn-download" target="_blank">Download</a>
+                                <a href="{{ r.download_url }}" style="display: inline-block; background: #0d6efd; color: #ffffff !important; text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 4px;" target="_blank">Download</a>
                               </td>
                             </tr>
                             {% endfor %}
                           </tbody>
                         </table>
                         {% else %}
-                        <div class="empty-state">
+                        <div style="text-align: center; padding: 30px; color: #6c757d; background: #fafafa; border-radius: 6px; border: 1px dashed #ddd;">
                           No new submissions received in the last 24 hours.
                         </div>
                         {% endif %}
