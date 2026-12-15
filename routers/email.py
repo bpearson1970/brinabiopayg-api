@@ -31,6 +31,7 @@ def daily_notification_email(onboarding_id: int = None):
             status_code=400, detail="Must include 'id'."
         )
 
+    print(f"[DAILY DIGEST NOTIFICATION] Step 1: Starting Process")
     # 1. Volume statistics based on time period
     now = datetime.now(timezone.utc)
 
@@ -42,6 +43,7 @@ def daily_notification_email(onboarding_id: int = None):
         timeperiod = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))
     cutoff_inception = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order")),
 
+    print(f"[DAILY DIGEST NOTIFICATION] Step 2: Fetching records")
     # 2. Fetch all records received in the last 24 hours
     domain = [
         ("create_date", ">=", cutoff_24h)
@@ -61,6 +63,7 @@ def daily_notification_email(onboarding_id: int = None):
     # Merge with standard brand assets - logos and signature image
     attachments.extend(get_email_branding_attachments())
 
+    print(f"[DAILY DIGEST NOTIFICATION] Step 3: Formatting data")
     # 3. Format create_date for clean display
     base_url=API_BASE_URL
     formatted_records = []
