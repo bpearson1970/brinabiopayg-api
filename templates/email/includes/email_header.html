@@ -1,0 +1,24 @@
+<!-- templates/email/includes/email_header.html -->
+<!-- SECTION 1: HEADER CARD (SIDE-BY-SIDE) -->
+
+<tr>
+    <td style="background-color: #ffffff; border-radius: 8px; padding: 24px 28px; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+            <tr>
+                <!-- Logo on the Left -->
+                <td align="left" valign="middle" style="width: 170px; padding-right: 20px;">
+                    <img src="cid:brinabio_logo" alt="BrinaBio PAYG" width="165" style="display: block; border: 0; outline: none; text-decoration: none; max-width: 165px; height: auto;">
+                </td>
+                <!-- Title on the Right -->
+                <td align="left" valign="middle" style="border-left: 2px solid #F0F2F5; padding-left: 20px;">
+                    <div style="color: #002E9B; font-size: 20px; font-weight: 800; line-height: 1.35;">
+                        {{ email_header_title }}
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </td>
+</tr>
+
+<!-- SPACER -->
+<tr><td height="14" style="font-size: 14px; line-height: 14px;">&nbsp;</td></tr>

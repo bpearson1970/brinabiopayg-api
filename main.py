@@ -13,6 +13,9 @@ from routers.email import router as email_router
 from routers.comm import router as comm_router
 from routers.portal_auth import router as portal_auth_router
 
+from apscheduler.schedulers.background import BackgroundScheduler
+from jobs.submission_daily_digest import run_daily_digest_job
+
 # --------------------------------------------------
 # APP INITIALIZATION
 # --------------------------------------------------
@@ -65,3 +68,19 @@ app.include_router(portal_auth_router)
 def portal_dashboard_alias(request: Request):
     from routers.portal_auth import show_dashboard
     return show_dashboard(request)
+
+# --------------------------------------------------
+# SCHEDULING FOR PAYG SUBMISSIONS DAILY DIGEST
+# --------------------------------------------------
+@app.on_event("startup")
+def start_scheduler():
+    scheduler = BackgroundScheduler(timezone="UTC")
+    scheduler.add_job(
+        run_daily_digest_job,
+        "cron",
+        hour=7,
+        minute=0,
+        misfire_grace_time=3600
+    )
+    scheduler.start()
+    print("[SCHEDULER] Daily digest scheduled for 07:00 GMT (UTC)", flush=True)

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrinaBio PAYG Submissions Daily Digest</title>
+</head>
+<body style="margin: 0; padding: 25px 10px; background-color: #F9DBEB; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; color: #222222;">
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+            <td align="center">
+                
+                <!-- Main Container (650px) -->
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="650" style="max-width: 650px; width: 100%;">
+                    
+                    <!-- SECTION 1: HEADER -->
+                    {% include "includes/email_header.html" %}
+
+                    <!-- SPACER -->
+                    <tr><td height="16" style="font-size: 16px; line-height: 16px;">&nbsp;</td></tr>
+
+                    <!-- SECTION 2: MAIN CONTENT CARD (Metrics & Badges) -->
+                    <tr>
+                        <td style="background-color: #eef7ff; border: 1px solid #c7dff5; border-radius: 8px; padding: 28px 30px;">
+                            
+                            <!-- Greeting & Intro -->
+                            <p style="margin: 0 0 12px 0; font-weight: bold; font-size: 16px; color: #000000;">
+                                Dear PAYG Submissions Team,
+                            </p>
+                            <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.5; color: #333333;">
+                                Please see below the daily statistics for PAYG onboarding submissions.
+                            </p>
+                            
+                            <!-- 4 Badges Row -->
+                            <div style="margin-bottom: 25px;">
+                                {% include "includes/metric_badges_row.html" %}
+                            </div>
+
+                            <!-- Section Divider -->
+                            <div style="border-top: 1px solid #c7dff5; margin: 25px 0 20px 0;"></div>
+
+                            <!-- Submissions List Heading -->
+                            <p style="margin: 0 0 14px 0; font-size: 16px; font-weight: bold; color: #0056b3;">
+                                Submissions Received in Last 24 Hours ({{ total_today }})
+                            </p>
+                  
+                            <!-- Records Table or Empty State -->
+                            {% if records and records|length > 0 %}
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; border-collapse: collapse; background-color: #ffffff; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); font-size: 13px;">
+                                <thead>
+                                    <tr style="background-color: #f1f4f8; border-bottom: 2px solid #dee2e6; color: #495057;">
+                                        <th align="left" style="padding: 10px 12px; font-weight: 600;">Reference</th>
+                                        <th align="left" style="padding: 10px 12px; font-weight: 600;">Company</th>
+                                        <th align="left" style="padding: 10px 12px; font-weight: 600;">Received (GMT)</th>
+                                        <th align="center" style="padding: 10px 12px; font-weight: 600;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for r in records %}
+                                    <tr style="border-bottom: 1px solid #eef2f5;">
+                                        <td style="padding: 10px 12px; color: #212529;"><strong>{{ r.reference }}</strong></td>
+                                        <td style="padding: 10px 12px; color: #495057;">{{ r.company_name }}</td>
+                                        <td style="padding: 10px 12px; color: #6c757d;">{{ r.submission_time }}</td>
+                                        <td align="center" style="padding: 10px 12px;">
+                                            <a href="{{ r.download_url }}" style="display: inline-block; background-color: #0d6efd; color: #ffffff !important; text-decoration: none; font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 4px;" target="_blank">Download</a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            {% else %}
+                            <div style="text-align: center; padding: 24px; color: #6c757d; background-color: #ffffff; border-radius: 6px; border: 1px dashed #c7dff5; font-size: 14px;">
+                                No new submissions received in the last 24 hours.
+                            </div>
+                            {% endif %}
+
+                            <!-- Sign-off inside the card -->
+                            <div style="margin-top: 25px; padding-top: 15px;">
+                                {% include "includes/payg_signoff.html" %}
+                            </div>
+
+                        </td>
+                    </tr>
+
+                    <!-- SPACER -->
+                    <tr><td height="16" style="font-size: 16px; line-height: 16px;">&nbsp;</td></tr>
+
+                    <!-- SECTION 3: POWERED BY CARD -->
+                    <tr>
+                        <td style="background-color: #ffffff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+                                {% include "includes/powered_by.html" %}
+                            </table>
+                        </td>
+                    </tr>
+
+                </table>
+                <!-- End Main Container -->
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

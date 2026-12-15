@@ -20,8 +20,9 @@
   },
 
   "Standard": {
+    "description": "Used for testing - minimal input required",
     "form_id": "00042",
-    "group_name": "No Group Association - Individual",
+    "group_name": null,
     "show_group_name": false,
     "logo": null,
     "template": "brinapayg_onboard_form_00042.html",
@@ -97,5 +98,27 @@
       "credit_bureau": "standard",
       "submission": "standard"
     }     
+  },
+  
+    "Standard02": {
+      "description": "Entity will only Operational data being requested",
+      "form_id": "30002",
+      "group_name": null,
+      "show_group_name": false,
+      "logo": null,
+      "template": "brinapayg_onboard_form_30002.html",
+      "active": "1",
+      "active_comment": "0 means Inactive, 1 means Active, 100 means Test Mode, Any other number is a passcode to activate",
+      "sections": {
+        "entity": "corporate",
+        "contacts": "standard",
+        "operations": "standard",
+        "financials": "none",
+        "banking": "none",
+        "insurances": "none",
+        "credit_bureau": "none",
+        "submission": "standard"
+    }     
   }
+
 }

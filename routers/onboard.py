@@ -4,7 +4,7 @@ import json
 import base64
 import importlib
 
-from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Request, HTTPException, BackgroundTasks, Response
 from fastapi.templating import Jinja2Templates
 from weasyprint import HTML
 
@@ -429,3 +429,55 @@ async def handle_stage_change_log(payload: dict, background_tasks: BackgroundTas
     except Exception as e:
         print(f"[STAGE LOG ERROR] Failed to create stage log: {e}", flush=True)
         return None
+
+###############################################
+## DAILY DIGEST LINK TO DOWNLOAD SUBMISSION 
+###############################################
+@router.get("/onboarding/{onboarding_id}/download")
+def download_submission_summary(onboarding_id: int):
+    # 1. Query the record from Odoo for the binary PDF and reference name
+    fields = ["id", "x_name", "x_submission_report_pdf"]
+    
+    try:
+        records = odoo.execute_kw(
+            "x_payg_onboarding",
+            "search_read",
+            [[("id", "=", onboarding_id)]],
+            {"fields": fields, "limit": 1}
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Odoo error: {str(e)}")
+
+    if not records:
+        raise HTTPException(status_code=404, detail="Onboarding submission not found")
+
+    record = records[0]
+    pdf_base64 = record.get("x_submission_report_pdf")
+
+    # 2. Check if the PDF file exists on this record
+    if not pdf_base64:
+        raise HTTPException(
+            status_code=404, 
+            detail="No submission summary PDF attached to this record."
+        )
+
+    # 3. Decode base64 bytes
+    try:
+        pdf_bytes = base64.b64decode(pdf_base64)
+    except Exception:
+        raise HTTPException(status_code=500, detail="Failed to decode PDF content.")
+
+    # 4. Set clean filename (e.g., "Submission_20261215130819_464453.pdf")
+    ref_name = record.get("x_name") or f"ONB_{onboarding_id}"
+    filename = f"Submission_{ref_name}.pdf"
+
+    # 5. Return as a PDF download
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            # Use 'attachment' to force instant download, or 'inline' to open in browser tab
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Length": str(len(pdf_bytes)),
+        }
+    )

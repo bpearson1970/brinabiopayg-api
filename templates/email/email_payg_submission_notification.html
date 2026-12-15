@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BrinaBio PAYG Program Submission</title>
+</head>
+<body style="margin: 0; padding: 25px 10px; background-color: #F9DBEB; font-family: Arial, Helvetica, sans-serif; -webkit-font-smoothing: antialiased; color: #222222;">
+
+    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+            <td align="center">
+                
+                <!-- Main Container (650px) -->
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="650" style="max-width: 650px; width: 100%;">
+                    
+                    {% include "includes/email_header.html" %}
+
+                    <!-- SECTION 2: MAIN CONTENT CARD -->
+                    <tr>
+                        <td style="background-color: #eef7ff; border: 1px solid #c7dff5; border-radius: 8px; padding: 28px 30px;">
+                            
+                            <!-- Key-Value Summary Table -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; font-size: 15px; margin-bottom: 25px; border-bottom: 1px solid #d3e5f7; padding-bottom: 20px;">
+                                <tr>
+                                    <td width="200" style="width: 200px; padding: 4px 0; color: #002E9B; font-weight: bold; vertical-align: top; nowrap">
+                                        Submission Reference
+                                    </td>
+                                    <td style="padding: 4px 0; color: #000000; font-weight: bold; vertical-align: top;">
+                                        {{ submission_reference }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td width="200" style="width: 200px; padding: 4px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
+                                        Company Name
+                                    </td>
+                                    <td style="padding: 4px 0; color: #000000; font-weight: bold; vertical-align: top;">
+                                        {{ company_name | upper }}
+                                    </td>
+                                </tr>
+                                {% if group_name and group_name != "None" %}
+                                <tr>
+                                    <td width="200" style="width: 200px; padding: 4px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
+                                        Associated Group
+                                    </td>
+                                    <td style="padding: 4px 0; color: #000000; vertical-align: top;">
+                                        {{ group_name }}
+                                    </td>
+                                </tr>
+                                {% endif %}
+                                <tr>
+                                    <td width="200" style="width: 200px; padding: 4px 0; color: #002E9B; font-weight: bold; vertical-align: top;">
+                                        Submission Date
+                                    </td>
+                                    <td style="padding: 4px 0; color: #000000; vertical-align: top; nowrap">
+                                        {{ submitted_timestamp }}
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Body Letter in Black -->
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%; font-size: 15px; margin-bottom: 25px; border-bottom: 1px solid #d3e5f7; padding-bottom: 20px;">
+                                <tr style="color: #000000; font-size: 15px; line-height: 1.65;">
+                                    <p style="margin: 0 0 16px 0; font-weight: bold; font-size: 16px;">
+                                        Dear PAYG Submissions Team,
+                                    </p>
+                                    
+                                    <p style="margin: 0 0 14px 0;">
+                                        We have received a new PAYG On-boarding Submission.
+                                    </p>
+                                    
+                                    <p style="margin: 0 0 14px 0;">
+                                        The Submission Receipt has been attached to this email notification.
+                                    </p>
+                                </tr>
+                            </table>
+                            <div style="color: #000000; font-size: 15px; line-height: 1.65;">
+                                <p style="margin: 0 0 16px 0; font-weight: bold; font-size: 16px; color: #003DB8;">
+                                    Submission Received Statistics
+                                </p>
+                                {% include "includes/metric_badges_row.html" %}
+
+                                {% include "includes/payg_signoff.html" %}
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- SPACER -->
+                    <tr><td height="14" style="font-size: 14px; line-height: 14px;">&nbsp;</td></tr>
+
+                    <!-- SECTION 3: POWERED BY CARD -->
+                    <tr>
+                        <td style="background-color: #ffffff; border-radius: 8px; padding: 24px 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.04);">
+                            <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="width: 100%;">
+                                {% include "includes/powered_by.html" %}
+                            </table>
+                        </td>
+                    </tr>
+
+                </table>
+                <!-- End Main Container -->
+
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

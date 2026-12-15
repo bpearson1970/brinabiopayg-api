@@ -303,13 +303,13 @@
                       <table class="drilldown-table">
                         <thead>
                           <tr>
-                            ${isAdmin ? '<th style="width: 70px; text-align: center;">Action</th>' : ''}
                             <th>Submission Reference</th>
                             <th>Company Name</th>
                             <th>Processing Stage</th>
                             <th>Awaiting On</th>
                             <th>Created On</th>
                             <th>Last Update</th>
+                            ${isAdmin ? '<th style="width: 70px; text-align: center;">Action</th>' : ''}
                           </tr>
                         </thead>
                         <tbody>
@@ -324,13 +324,13 @@
 
                       tableHtml += `
                         <tr>
-                          ${editCell}
                           <td><strong>${r.submission_ref}</strong></td>
                           <td>${r.company_name}</td>
                           <td><span class="badge-tag">${r.processing_stage}</span></td>
                           <td>${r.awaiting_on}</td>
                           <td>${r.created_on}</td>
                           <td>${r.last_update}</td>
+                          ${editCell}
                         </tr>
                       `;
                     });

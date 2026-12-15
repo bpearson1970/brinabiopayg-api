@@ -1,8 +1,8 @@
 # core/config.py
 import os
 import json
-from functools import lru_cache
 
+from functools import lru_cache
 
 # Base URL & Security
 API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
@@ -28,6 +28,8 @@ CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
 PARAMETER_FILE = os.path.join(CONFIG_DIR, "global_parameters.json")
+DAILY_EMAIL_ALERT_ADDRESS = os.getenv("DAILY_EMAIL_ALERT_ADDRESS")
+SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY = os.getenv("SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY", "0")
 
 # Storage Directories
 DATA_DIR = os.getenv("DATA_DIR", "/var/data")
@@ -61,3 +63,4 @@ def load_global_parameters() -> dict:
 def get_param(section: str, key: str, default=None):
     """Generic lookup: get_param('onboarding', 'submission_received_stage_order', 10)"""
     return load_global_parameters().get(section, {}).get(key, default)
+
