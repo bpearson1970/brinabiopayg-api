@@ -83,7 +83,7 @@ def daily_notification_email(onboarding_id: int = None, **kwargs):
         })
 
     # 4. Render Email Template
-    email_html = jinja_env.get_template("email_daily_digest.html").render(
+    email_html = jinja_env.get_template("email_payg_submissions_daily_digest.html").render(
         base_url=API_BASE_URL,
         report_date=now.strftime("%A, %d %B %Y"),
         records=formatted_records,
@@ -100,6 +100,8 @@ def daily_notification_email(onboarding_id: int = None, **kwargs):
 
     print(f"[DAILY DIGEST NOTIFICATION] '{email_header_title} - {report_date}' being sent to {notification_email}")
 
+    return
+    
     # 5. Dispatch email
     send_result = send_email_with_attachments(
         to_email=notification_email,
