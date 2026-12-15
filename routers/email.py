@@ -57,6 +57,7 @@ def daily_notification_email(request: Request):
     brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
 
     # Merge with standard brand assets - logos and signature image
+    attachments = []
     attachments.extend(get_email_branding_attachments())
 
     print(f"[DAILY DIGEST NOTIFICATION] Step 3: Formatting data")
