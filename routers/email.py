@@ -119,9 +119,7 @@ def daily_notification_email(request: Request):
     print(f"[DAILY DIGEST NOTIFICATION] Email successfully sent", flush=True)
     return {
         "status": "success",
-        "reference": submission_reference,
         "recipient": notification_email,
-        "attachments": [receipt_filename],
     }
 
 ##################################
