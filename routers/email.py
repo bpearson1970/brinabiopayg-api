@@ -83,12 +83,14 @@ def daily_notification_email(request: Request):
         })
 
     # 4. Render Email Template
+    email_header_title="BrinaBio PAYG Daily Onboarding Digest"
+    report_date=now.strftime("%A, %d %B %Y")
     email_html = jinja_env.get_template("email_payg_submissions_daily_digest.html").render(
         base_url=API_BASE_URL,
-        report_date=now.strftime("%A, %d %B %Y"),
+        report_date=report_date,
         records=formatted_records,
         total_today=len(formatted_records),       
-        email_header_title="BrinaBio PAYG Daily Onboarding Digest",
+        email_header_title= email_header_title,
         cutoff_24hours=cutoff_24hours,
         cutoff_7days=cutoff_7days,
         cutoff_1month=cutoff_1month,
