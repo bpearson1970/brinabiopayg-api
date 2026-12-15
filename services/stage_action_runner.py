@@ -6,7 +6,7 @@ from services.reports.submission_report_pdf import (
 from services.odoo_client import odoo
 from routers.email import send_submission_review_email_core
 from routers.email import send_notification_submission_email
-from core.config import DAILY_EMAIL_ALERT_ADDRESS
+from core.config import DAILY_EMAIL_ALERT_ADDRESS, get_param
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
