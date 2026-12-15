@@ -55,8 +55,9 @@ def execute_stage_actions_and_advance(
             except (ValueError, TypeError):
                 environmental_control = 1
         
-        if environmental_control=0:
-            print(f"[ACTION SKIPPED] Action '{action_id}' failed: {e}", flush=True)
+        if environmental_control == 0:
+            print(f"[ACTION SKIPPED] Action '{action_label}' | {env_var_name} set to '{env_val}'", flush=True)
+            continue
             
         else:
             if action.get("auto_allowed", False):
