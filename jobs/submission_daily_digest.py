@@ -3,7 +3,7 @@ import requests
 from core.config import (
   SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY
 )
-from routers.email import submissions_daily_digest
+from routers.email import daily_notification_email
 
 def run_daily_digest_job():
     # 1. Check the environmental control toggle
