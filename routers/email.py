@@ -21,6 +21,94 @@ jinja_env = templates.env
 
 
 ##################################
+# DAILY NOTIFICATION EMAIL
+##################################
+# The HTTP endpoint for the Webhook:
+@router.post("/send-daily-notification")
+def daily_notification_email(onboarding_id: int = None, **kwargs):
+    if not onboarding_id:
+        raise HTTPException(
+            status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
+        )
+
+    # 1. Volume statistics based on time period
+    now = datetime.now(timezone.utc)
+
+    cutoff_24hours = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
+        timeperiod = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_7days = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
+        timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_1month = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
+        timeperiod = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))
+    cutoff_inception = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order")),
+
+    # 2. Fetch all records received in the last 24 hours
+    domain = [
+        ("create_date", ">=", cutoff_24h)
+    ]
+    fields = ["id", "x_name", "x_company_name", "create_date"]  # Adjust field names to your schema
+
+    records = odoo.execute_kw(
+        "x_payg_onboarding",
+        "search_read",
+        [domain],
+        {"fields": fields, "order": "create_date desc"}
+    )    
+
+    bbpayg_logo_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
+    brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
+
+    # Merge with standard brand assets - logos and signature image
+    attachments.extend(get_email_branding_attachments())
+
+    # 3. Format create_date for clean display
+    base_url=API_BASE_URL
+    formatted_records = []
+    for r in (records or []):
+        raw_date = r.get("create_date")
+        display_date = ""
+        if raw_date:
+            try:
+                dt = datetime.strptime(raw_date, "%Y-%m-%d %H:%M:%S")
+                display_date = dt.strftime("%d %b %Y %H:%M GMT")
+            except Exception:
+                display_date = str(raw_date)
+
+        formatted_records.append({
+            "id": r["id"],
+            "reference": r.get("x_name", f"ONB-{r['id']}"),
+            "company_name": r.get("x_company_name") or "N/A",
+            "submission_time": display_date,
+            "download_url": f"{base_url}/portal/onboarding/{r['id']}/download"
+        })
+
+    # 4. Render Email Template
+    email_html = jinja_env.get_template("email_daily_digest.html").render(
+        base_url=API_BASE_URL,
+        report_date=now.strftime("%A, %d %B %Y"),
+        records=formatted_records,
+        total_today=len(formatted_records),       
+        email_header_title="BrinaBio PAYG Daily Onboarding Digest",
+        cutoff_24hours=cutoff_24hours,
+        cutoff_7days=cutoff_7days,
+        cutoff_1month=cutoff_1month,
+        cutoff_inception=cutoff_inception,
+    )
+
+    email_subject = f"{email_header_title} - {report_date}"
+    notification_email = "x"
+
+    print(f"[DAILY DIGEST NOTIFICATION] '{email_header_title} - {report_date}' being sent to {notification_email}"
+
+    # 5. Dispatch email
+    send_result = send_email_with_attachments(
+        to_email=notification_email,
+        subject=email_subject,
+        html_content=email_html,
+        attachments=attachments,
+    )
+
+##################################
 # SUBMISSION NOTIFICATION EMAIL
 ##################################
 def send_notification_submission_email(onboarding_id: int = None, **kwargs):
@@ -60,8 +148,8 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
     company_name = rec.get("x_company_name")
     group_name = rec.get("x_group_name")
     submitted_timestamp = rec.get("x_submitted_timestamp")
-    receipt_filename = rec.get("x_submission_receipt_filename")
-    receipt_pdf_b64 = rec.get("x_submission_receipt_pdf")
+    submission_filename = rec.get("x_submission_report_filename")
+    submission_pdf_b64 = rec.get("x_submission_report_pdf")
 
     bbpayg_logo_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
     brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
@@ -79,8 +167,8 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
     
     attachments = [
         {
-            "filename": receipt_filename,
-            "content_bytes_b64": receipt_pdf_b64,
+            "filename": submission_filename,
+            "content_bytes_b64": submission_pdf_b64,
             "content_type": "application/pdf",
             "is_inline": False,
         }
