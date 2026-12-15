@@ -26,7 +26,7 @@ jinja_env = templates.env
 # The HTTP endpoint for the Webhook:
 @router.post("/send-daily-notification")
 def daily_notification_email(request: Request):
-    print(f"[DAILY DIGEST NOTIFICATION] Step 1: Starting Process")
+    print(f"[DAILY DIGEST NOTIFICATION] Step 1: Starting Process", flush=True)
     # 1. Volume statistics based on time period
     now = datetime.now(timezone.utc)
 
@@ -38,7 +38,7 @@ def daily_notification_email(request: Request):
         timeperiod = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))
     cutoff_inception = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"))
 
-    print(f"[DAILY DIGEST NOTIFICATION] Step 2: Fetching records")
+    print(f"[DAILY DIGEST NOTIFICATION] Step 2: Fetching records", flush=True)
     # 2. Fetch all records received in the last 24 hours
     cutoff_24h_str = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
     domain = [
@@ -60,7 +60,7 @@ def daily_notification_email(request: Request):
     attachments = []
     attachments.extend(get_email_branding_attachments())
 
-    print(f"[DAILY DIGEST NOTIFICATION] Step 3: Formatting data")
+    print(f"[DAILY DIGEST NOTIFICATION] Step 3: Formatting data", flush=True)
     # 3. Format create_date for clean display
     base_url=API_BASE_URL
     formatted_records = []
@@ -100,7 +100,7 @@ def daily_notification_email(request: Request):
     email_subject = f"{email_header_title} - {report_date}"
     notification_email = DAILY_EMAIL_ALERT_ADDRESS
 
-    print(f"[DAILY DIGEST NOTIFICATION] '{email_header_title} - {report_date}' being sent to {notification_email}")
+    print(f"[DAILY DIGEST NOTIFICATION] '{email_header_title} - {report_date}' being sent to {notification_email}", flush=True)
 
     return
     
