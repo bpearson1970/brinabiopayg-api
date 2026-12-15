@@ -1,7 +1,6 @@
 # routers/email.py
 import secrets
 
-from typing import Optional
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.templating import Jinja2Templates
@@ -26,8 +25,8 @@ jinja_env = templates.env
 # DAILY NOTIFICATION EMAIL
 ##################################
 # The HTTP endpoint for the Webhook:
-@router.post("/send-daily-notification")
-def daily_notification_email(request: Optional[Request] = None):
+@router.post("/send-daily-notification", response_model=None)
+async def daily_notification_email(request: Request):
     print(f"[DAILY DIGEST NOTIFICATION] Step 1: Starting Process", flush=True)
     # 1. Volume statistics based on time period
     now = datetime.now(timezone.utc)
