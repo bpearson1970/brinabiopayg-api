@@ -4,7 +4,7 @@ import json
 import base64
 import importlib
 
-from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Request, HTTPException, BackgroundTasks, Response
 from fastapi.templating import Jinja2Templates
 from weasyprint import HTML
 
