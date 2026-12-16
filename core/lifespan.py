@@ -118,6 +118,7 @@ async def lifespan(app: FastAPI):
         "cron",
         hour=daily_digest_hour,
         minute=daily_digest_minute,
+        second=0,
         misfire_grace_time=3600,
         id="payg_submission_daily_digest"
     )
