@@ -198,5 +198,10 @@
     "version": "5.2",
     "updated": "2026-12-15",
     "update_description": "Production update since 5.1"
+  },
+  {
+    "version": "5.2.01 Beta",
+    "updated": "2026-12-16",
+    "update_description": "Beta version post 5.2 release"
   }
 ]
