@@ -8,7 +8,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
-from core.config import API_BASE_URL
+from core.config import API_BASE_URL, get_param
 from jobs.submission_daily_digest import run_daily_digest_job
 
 def sync_odoo_webhook_urls():
@@ -108,18 +108,20 @@ async def lifespan(app: FastAPI):
         print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
 
     # 4. Start Background Scheduler for Daily Digest
+    daily_digest_hour = get_param("payg_daily_digest_hour")
+    daily_digest_minute = get_param("payg_daily_digest_minute")
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(
         run_daily_digest_job,
         "cron",
-        hour=12,
-        minute=48,
+        hour=daily_digest_hour,
+        minute=daily_digest_minute,
         misfire_grace_time=3600,
         id="payg_submission_daily_digest"
     )
     scheduler.start()
     app.state.scheduler = scheduler
-    print("[SCHEDULER] Daily digest scheduled for 07:00 GMT (UTC)", flush=True)
+    print(f"[SCHEDULER] Daily digest scheduled for {daily_digest_hour}:{daily_digest_minute} GMT (UTC)", flush=True)
 
     yield
 
