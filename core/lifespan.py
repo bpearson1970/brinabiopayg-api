@@ -108,9 +108,9 @@ async def lifespan(app: FastAPI):
         print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
 
     # 4. Start Background Scheduler for Daily Digest
-    daily_digest_hour = get_param("onboarding", "payg_daily_digest_email_hour")
+    daily_digest_hour = get_param("onboarding", "payg_daily_digest_email_hour_gmt")
     hour_string = str(daily_digest_hour).strip().zfill(2)
-    daily_digest_minute = get_param("onboarding", "payg_daily_digest_email_minute")
+    daily_digest_minute = get_param("onboarding", "payg_daily_digest_email_minute_gmt")
     minute_string = str(daily_digest_minute).strip().zfill(2)
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(
