@@ -112,8 +112,8 @@ async def lifespan(app: FastAPI):
     scheduler.add_job(
         run_daily_digest_job,
         "cron",
-        hour=7,
-        minute=0,
+        hour=12,
+        minute=48,
         misfire_grace_time=3600,
         id="payg_submission_daily_digest"
     )
