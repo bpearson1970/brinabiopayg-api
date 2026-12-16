@@ -2,7 +2,7 @@
   "onboarding": {
     "submission_received_stage_order": 10,
     "review_submission_stage_order": 20,
-    "payg_daily_digest_email_hour": 13,
-    "payg_daily_digest_email_minute": 4
+    "payg_daily_digest_email_hour_gmt": 7,
+    "payg_daily_digest_email_minute_gmt": 0
   }
 }
