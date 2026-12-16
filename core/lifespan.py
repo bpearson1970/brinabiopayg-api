@@ -109,7 +109,9 @@ async def lifespan(app: FastAPI):
 
     # 4. Start Background Scheduler for Daily Digest
     daily_digest_hour = get_param("onboarding", "payg_daily_digest_email_hour")
+    hour_string = str(daily_digest_hour).strip().zfill(2)
     daily_digest_minute = get_param("onboarding", "payg_daily_digest_email_minute")
+    minute_string = str(daily_digest_minute).strip().zfill(2)
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(
         run_daily_digest_job,
@@ -121,7 +123,7 @@ async def lifespan(app: FastAPI):
     )
     scheduler.start()
     app.state.scheduler = scheduler
-    print(f"[SCHEDULER] Daily digest scheduled for {daily_digest_hour}:{daily_digest_minute} GMT (UTC)", flush=True)
+    print(f"[SCHEDULER] Daily digest scheduled for {hour_string}:{minute_string} GMT (UTC)", flush=True)
 
     yield
 
