@@ -2,20 +2,20 @@
 
 import os
 import json
-
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from apscheduler.schedulers.background import BackgroundScheduler
 
 from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
-from core.config import API_BASE_URL
+from core.config import API_BASE_URL, get_param
+from jobs.submission_daily_digest import run_daily_digest_job
 
 def sync_odoo_webhook_urls():
     """
     Finds Server Actions via their External ID (module.name) from a JSON config
     and updates their webhook URL to match the current API base URL.
     """
-
     config_path = "config/odoo_webhooks.json"
     if not os.path.exists(config_path):
         print(f"[WEBHOOK SYNC] Config file not found at {config_path}", flush=True)
@@ -28,7 +28,7 @@ def sync_odoo_webhook_urls():
         print(f"[WEBHOOK SYNC ERROR] Failed to load {config_path}: {e}", flush=True)
         return
 
-     # Resolve API_BASE_URL from environment
+    # Resolve API_BASE_URL from environment
     api_base_url = os.getenv("API_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "https://brinabiopayg-api-dev.onrender.com"
     base_url = api_base_url.rstrip("/")
     if not base_url:
@@ -107,4 +107,27 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
 
+    # 4. Start Background Scheduler for Daily Digest
+    daily_digest_hour = get_param("onboarding", "payg_daily_digest_email_hour_gmt")
+    hour_string = str(daily_digest_hour).strip().zfill(2)
+    daily_digest_minute = get_param("onboarding", "payg_daily_digest_email_minute_gmt")
+    minute_string = str(daily_digest_minute).strip().zfill(2)
+    scheduler = BackgroundScheduler(timezone="UTC")
+    scheduler.add_job(
+        run_daily_digest_job,
+        "cron",
+        hour=daily_digest_hour,
+        minute=daily_digest_minute,
+        second=0,
+        misfire_grace_time=3600,
+        id="payg_submission_daily_digest"
+    )
+    scheduler.start()
+    app.state.scheduler = scheduler
+    print(f"[SCHEDULER] Daily digest scheduled for {hour_string}:{minute_string} GMT (UTC)", flush=True)
+
     yield
+
+    # Shutdown logic
+    print("[SCHEDULER] Shutting down background scheduler...", flush=True)
+    scheduler.shutdown()
