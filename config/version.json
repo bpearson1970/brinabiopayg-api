@@ -208,5 +208,10 @@
     "version": "5.2.1",
     "updated": "2026-12-16",
     "update_description": "Production update to fix up daily digest email scheduler"
+  },
+  {
+    "version": "5.2.2",
+    "updated": "2026-12-18",
+    "update_description": "Production update to incorporate forms tagged to MCH"
   }
 ]
