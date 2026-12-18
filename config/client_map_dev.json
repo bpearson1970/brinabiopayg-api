@@ -18,7 +18,7 @@
       "submission": "standard"
     }     
   },
-
+  
   "MCH": {
     "form_id": "35000",
     "group_name": "Medical Central Health",
@@ -38,7 +38,6 @@
         "submission": "standard"
     }     
   },
-  
   "Standard": {
     "description": "Used for testing - minimal input required",
     "form_id": "00042",
