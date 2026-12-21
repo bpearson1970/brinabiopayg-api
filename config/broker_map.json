@@ -1,7 +1,7 @@
 {
   "MCH": {
     "broker_name": "Management Central Health ",
-    "recipient_emails": ["odoo@brinamedical.com"],
+    "recipient_emails": ["mch_payg@brinamedical.com"],
     "form_ids": ["35000","35001"],
     "daily_digest": "1",
     "active": "1"
