@@ -213,3 +213,26 @@ def get_stage_id_by_order(base_table: str, order_value: int):
     if stages:
         return stages[0]["id"]
     return None
+
+def count_onboarding_submissions(form_ids: list = None, since_datetime: str = None) -> int:
+    """
+    Counts submissions directly in x_payg_onboarding by create_date.
+    - If form_ids is passed, filters for those form IDs.
+    - If since_datetime is passed, filters create_date >= since_datetime.
+    """
+    domain = []
+    
+    if form_ids:
+        # Ensure all form_ids are strings
+        clean_ids = [str(fid).strip() for fid in form_ids if str(fid).strip()]
+        if clean_ids:
+            domain.append(("x_form_id", "in", clean_ids))
+
+    if since_datetime:
+        domain.append(("create_date", ">=", since_datetime))
+
+    return odoo.execute_kw(
+        "x_payg_onboarding",
+        "search_count",
+        [domain]
+    )
