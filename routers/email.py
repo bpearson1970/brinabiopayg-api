@@ -135,33 +135,52 @@ async def daily_notification_email(request: Request):
     # Step 5: Dispatch Broker-Specific Daily Digests
     # ------------------------------------------------------------------
     broker_results = []
+    print(f"[BROKER DIGEST DEBUG] BROKER_MAP_FILE resolved to: '{BROKER_MAP_FILE}'", flush=True)
     if os.path.exists(BROKER_MAP_FILE):
         try:
             with open(BROKER_MAP_FILE, "r", encoding="utf-8") as bf:
                 broker_map = json.load(bf)
+            print(f"[BROKER DIGEST DEBUG] Loaded {len(broker_map)} broker entries from file.", flush=True)
         except Exception as e:
             print(f"[BROKER DIGEST ERROR] Failed to load {BROKER_MAP_FILE}: {e}", flush=True)
             broker_map = {}
 
         for broker_key, broker_cfg in broker_map.items():
-            # Check toggles: active and daily_digest must be '1'
-            if str(broker_cfg.get("active", "1")).strip() != "1":
-                continue
-            if str(broker_cfg.get("daily_digest", "0")).strip() != "1":
-                continue
-
+            active_val = str(broker_cfg.get("active", "1")).strip()
+            digest_val = str(broker_cfg.get("daily_digest", "0")).strip()
             broker_name = broker_cfg.get("broker_name", broker_key)
             recipients = broker_cfg.get("recipient_emails", [])
             allowed_forms = {str(fid).strip() for fid in broker_cfg.get("form_ids", []) if str(fid).strip()}
 
-            if not recipients or not allowed_forms:
+            print(
+                f"[BROKER DIGEST DEBUG] Broker '{broker_name}': active={active_val}, daily_digest={digest_val}, "
+                f"recipients={recipients}, allowed_forms={allowed_forms}",
+                flush=True
+            )
+
+            if active_val != "1":
+                print(f"[BROKER DIGEST DEBUG] Skipping '{broker_name}': active != '1'", flush=True)
+                continue
+            if digest_val != "1":
+                print(f"[BROKER DIGEST DEBUG] Skipping '{broker_name}': daily_digest != '1'", flush=True)
+                continue
+            if not recipients:
+                print(f"[BROKER DIGEST DEBUG] Skipping '{broker_name}': no recipient_emails defined", flush=True)
+                continue
+            if not allowed_forms:
+                print(f"[BROKER DIGEST DEBUG] Skipping '{broker_name}': no form_ids defined", flush=True)
                 continue
 
-            # Filter submissions belonging to this broker
+            # Log incoming form_ids in submissions to check for exact match
+            incoming_forms = [rec["form_id"] for rec in formatted_records]
+            print(f"[BROKER DIGEST DEBUG] Today's submission form_ids: {incoming_forms}", flush=True)
+
             broker_records = [
                 rec for rec in formatted_records
                 if rec["form_id"] in allowed_forms
             ]
+
+            print(f"[BROKER DIGEST DEBUG] '{broker_name}' matched {len(broker_records)} records out of {len(formatted_records)}", flush=True)
 
             broker_header_title = f"{broker_name} - Daily Onboarding Digest"
             broker_html = digest_template.render(
@@ -172,7 +191,6 @@ async def daily_notification_email(request: Request):
                 email_header_title=broker_header_title,
                 is_broker=True,
                 broker_name=broker_name,
-                # Statistics remain empty/hidden for brokers
                 cutoff_24hours=None,
                 cutoff_7days=None,
                 cutoff_1month=None,
@@ -181,11 +199,10 @@ async def daily_notification_email(request: Request):
 
             broker_subject = f"BrinaBio PAYG Submissions Digest - {report_date}"
 
-            # If recipient_emails is a list, send or join into comma-separated string
             to_addr = recipients[0] if isinstance(recipients, list) else recipients
             cc_addrs = recipients[1:] if isinstance(recipients, list) and len(recipients) > 1 else None
 
-            print(f"[BROKER DIGEST] Sending to {broker_name} ({len(broker_records)} records) -> {recipients}", flush=True)
+            print(f"[BROKER DIGEST] Sending to {broker_name} ({len(broker_records)} records) -> {to_addr} (CC: {cc_addrs})", flush=True)
             b_result = send_email_with_attachments(
                 to_email=to_addr,
                 subject=broker_subject,
@@ -193,21 +210,13 @@ async def daily_notification_email(request: Request):
                 attachments=attachments,
                 cc_email=",".join(cc_addrs) if cc_addrs else None,
             )
+            print(f"[BROKER DIGEST] Dispatch result for {broker_name}: {b_result}", flush=True)
             broker_results.append({
                 "broker": broker_name,
                 "sent": b_result.get("success", False),
                 "count": len(broker_records)
             })
-    else:
-        print(f"[BROKER DIGEST] Config file {BROKER_MAP_FILE} not found; skipped broker loop.", flush=True)
-
-    print(f"[DAILY DIGEST NOTIFICATION] All daily digests completed successfully", flush=True)
-    return {
-        "status": "success",
-        "master_recipient": internal_recipient,
-        "broker_digests": broker_results,
-    }
-
+           
 ##################################
 # SUBMISSION NOTIFICATION EMAIL
 ##################################
