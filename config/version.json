@@ -213,5 +213,10 @@
     "version": "5.2.2",
     "updated": "2026-12-18",
     "update_description": "Production update to incorporate forms tagged to MCH"
+  },
+  {
+    "version": "5.2.2.01 Beta",
+    "updated": "2026-12-21",
+    "update_description": "Run broker daily digest reports based on broker_map.json and x_form_id on x_payg_onboarding"
   }
 ]
