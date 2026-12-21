@@ -35,29 +35,20 @@ async def daily_notification_email(request: Request):
     now = datetime.now(timezone.utc)
     report_date = now.strftime("%A, %d %B %Y")
 
-    # 1. Volume statistics based on time period
-    submission_stage_order = get_param("onboarding", "submission_received_stage_order")
-    cutoff_24hours = run_stage_query(
-        base_table="x_payg_onboarding_log",
-        stage_order=submission_stage_order,
-        timeperiod=(now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+    # 1. Master volume statistics across all submissions
+    cutoff_24hours = count_onboarding_submissions(
+        since_datetime=(now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
     )
-    cutoff_7days = run_stage_query(
-        base_table="x_payg_onboarding_log",
-        stage_order=submission_stage_order,
-        timeperiod=(now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+    cutoff_7days = count_onboarding_submissions(
+        since_datetime=(now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
     )
-    cutoff_1month = run_stage_query(
-        base_table="x_payg_onboarding_log",
-        stage_order=submission_stage_order,
-        timeperiod=(now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+    cutoff_1month = count_onboarding_submissions(
+        since_datetime=(now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
     )
-    cutoff_inception = run_stage_query(
-        base_table="x_payg_onboarding_log",
-        stage_order=submission_stage_order
-    )
+    cutoff_inception = count_onboarding_submissions()
 
     print(f"[DAILY DIGEST NOTIFICATION] Step 2: Fetching records", flush=True)
+    
     # 2. Fetch all records received in the last 24 hours (including x_form_id)
     cutoff_24h_str = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
     domain = [("create_date", ">=", cutoff_24h_str)]
