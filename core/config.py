@@ -25,6 +25,8 @@ CONFIG_DIR = os.path.join(BASE_DIR, "config")
 # Config Files
 CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
 CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
+BROKER_MAP_FILENAME = os.getenv("BROKER_MAP_FILE", "broker_map.json")
+BROKER_MAP_FILE = os.path.join(CONFIG_DIR, BROKER_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
 PARAMETER_FILE = os.path.join(CONFIG_DIR, "global_parameters.json")

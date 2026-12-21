@@ -4,6 +4,7 @@ import asyncio
 from types import SimpleNamespace
 from core.config import SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY, API_BASE_URL
 from routers.email import daily_notification_email
+from datetime import datetime, timezone
 
 def run_daily_digest_job():
     env_control = str(SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY).strip().lower()
@@ -14,8 +15,9 @@ def run_daily_digest_job():
             flush=True
         )
         return
-
-    print("[DAILY DIGEST] 07:00 GMT Trigger - Executing...", flush=True)
+        
+    current_gmt = datetime.now(timezone.utc).strftime("%H:%M")
+    print(f"[DAILY DIGEST] {current_gmt} GMT Trigger - Executing...", flush=True)
 
     # Provide a minimal mock request object with base_url
     api_base_url = API_BASE_URL.rstrip("/")

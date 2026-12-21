@@ -19,23 +19,31 @@
                     <!-- SPACER -->
                     <tr><td height="16" style="font-size: 16px; line-height: 16px;">&nbsp;</td></tr>
 
-                    <!-- SECTION 2: MAIN CONTENT CARD (Metrics & Badges) -->
+                    <!-- SECTION 2: MAIN CONTENT CARD -->
                     <tr>
                         <td style="background-color: #eef7ff; border: 1px solid #c7dff5; border-radius: 8px; padding: 28px 30px;">
                             
                             <!-- Greeting & Intro -->
+                            {% if is_broker %}
+                            <p style="margin: 0 0 12px 0; font-weight: bold; font-size: 16px; color: #000000;">
+                                Dear {{ broker_name }} Team,
+                            </p>
+                            <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.5; color: #333333;">
+                                Please see below your daily activity digest for BrinaBio PAYG onboarding submissions.
+                            </p>
+                            {% else %}
                             <p style="margin: 0 0 12px 0; font-weight: bold; font-size: 16px; color: #000000;">
                                 Dear PAYG Submissions Team,
                             </p>
                             <p style="margin: 0 0 20px 0; font-size: 15px; line-height: 1.5; color: #333333;">
                                 Please see below the daily statistics for PAYG onboarding submissions.
                             </p>
+                            {% endif %}
                             
                             <!-- 4 Badges Row -->
                             <div style="margin-bottom: 25px;">
                                 {% include "includes/metric_badges_row.html" %}
                             </div>
-
                             <!-- Section Divider -->
                             <div style="border-top: 1px solid #c7dff5; margin: 25px 0 20px 0;"></div>
 
@@ -70,7 +78,11 @@
                             </table>
                             {% else %}
                             <div style="text-align: center; padding: 24px; color: #6c757d; background-color: #ffffff; border-radius: 6px; border: 1px dashed #c7dff5; font-size: 14px;">
+                                {% if is_broker %}
+                                No new submissions received for your accounts in the last 24 hours.
+                                {% else %}
                                 No new submissions received in the last 24 hours.
+                                {% endif %}
                             </div>
                             {% endif %}
 
