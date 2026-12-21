@@ -1,5 +1,7 @@
 # routers/email.py
 import secrets
+import json
+import os
 
 from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, Request, HTTPException
@@ -14,7 +16,7 @@ from services.odoo_helpers import (
 from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
 from utils.doc_helpers import get_email_branding_attachments
-from core.config import API_BASE_URL, get_param, DAILY_EMAIL_ALERT_ADDRESS
+from core.config import API_BASE_URL, get_param, DAILY_EMAIL_ALERT_ADDRESS, BROKER_MAP_FILE
 
 router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates/email")
@@ -24,46 +26,54 @@ jinja_env = templates.env
 ##################################
 # DAILY NOTIFICATION EMAIL
 ##################################
-# The HTTP endpoint for the Webhook:
+# The HTTP endpoint for the Webhook / Scheduler:
 @router.post("/send-daily-notification", response_model=None)
 async def daily_notification_email(request: Request):
     print(f"[DAILY DIGEST NOTIFICATION] Step 1: Starting Process", flush=True)
-    # 1. Volume statistics based on time period
-    now = datetime.now(timezone.utc)
 
-    cutoff_24hours = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
-        timeperiod = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_7days = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
-        timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_1month = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
-        timeperiod = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_inception = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"))
+    now = datetime.now(timezone.utc)
+    report_date = now.strftime("%A, %d %B %Y")
+
+    # 1. Volume statistics based on time period
+    submission_stage_order = get_param("onboarding", "submission_received_stage_order")
+    cutoff_24hours = run_stage_query(
+        base_table="x_payg_onboarding_log",
+        stage_order=submission_stage_order,
+        timeperiod=(now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+    )
+    cutoff_7days = run_stage_query(
+        base_table="x_payg_onboarding_log",
+        stage_order=submission_stage_order,
+        timeperiod=(now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+    )
+    cutoff_1month = run_stage_query(
+        base_table="x_payg_onboarding_log",
+        stage_order=submission_stage_order,
+        timeperiod=(now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+    )
+    cutoff_inception = run_stage_query(
+        base_table="x_payg_onboarding_log",
+        stage_order=submission_stage_order
+    )
 
     print(f"[DAILY DIGEST NOTIFICATION] Step 2: Fetching records", flush=True)
-    # 2. Fetch all records received in the last 24 hours
+    # 2. Fetch all records received in the last 24 hours (including x_form_id)
     cutoff_24h_str = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
-    domain = [
-        ("create_date", ">=", cutoff_24h_str)
-    ]
-    fields = ["id", "x_name", "x_company_name", "create_date"]  # Adjust field names to your schema
+    domain = [("create_date", ">=", cutoff_24h_str)]
+    fields = ["id", "x_name", "x_company_name", "create_date", "x_form_id"]
 
     records = odoo.execute_kw(
         "x_payg_onboarding",
         "search_read",
         [domain],
         {"fields": fields, "order": "create_date desc"}
-    )    
+    )
 
-    bbpayg_logo_b64 = load_image_b64("static/images/BrinaBioPAYG.png")
-    brina_medical_b64 = load_image_b64("static/images/BrinaMedical.png")
-
-    # Merge with standard brand assets - logos and signature image
-    attachments = []
-    attachments.extend(get_email_branding_attachments())
+    attachments = get_email_branding_attachments()
 
     print(f"[DAILY DIGEST NOTIFICATION] Step 3: Formatting data", flush=True)
-    # 3. Format create_date for clean display
-    base_url=API_BASE_URL
+    # 3. Format create_date and extract x_form_id
+    base_url = API_BASE_URL
     formatted_records = []
     for r in (records or []):
         raw_date = r.get("create_date")
@@ -79,48 +89,123 @@ async def daily_notification_email(request: Request):
             "id": r["id"],
             "reference": r.get("x_name", f"ONB-{r['id']}"),
             "company_name": r.get("x_company_name") or "N/A",
+            "form_id": str(r.get("x_form_id") or "").strip(),
             "submission_time": display_date,
             "download_url": f"{base_url}/onboarding/{r['id']}/download"
         })
 
-    # 4. Render Email Template
-    email_header_title="BrinaBio PAYG Daily Onboarding Digest"
-    report_date=now.strftime("%A, %d %B %Y")
-    email_html = jinja_env.get_template("email_payg_submissions_daily_digest.html").render(
-        base_url=API_BASE_URL,
+    digest_template = jinja_env.get_template("email_payg_submissions_daily_digest.html")
+
+    # ------------------------------------------------------------------
+    # Step 4: Dispatch Internal Master Daily Digest
+    # ------------------------------------------------------------------
+    internal_header_title = "BrinaBio PAYG Daily Onboarding Digest"
+    internal_html = digest_template.render(
+        base_url=base_url,
         report_date=report_date,
         records=formatted_records,
-        total_today=len(formatted_records),       
-        email_header_title= email_header_title,
+        total_today=len(formatted_records),
+        email_header_title=internal_header_title,
         cutoff_24hours=cutoff_24hours,
         cutoff_7days=cutoff_7days,
         cutoff_1month=cutoff_1month,
         cutoff_inception=cutoff_inception,
+        is_broker=False,
+        broker_name=None,
     )
 
-    email_subject = f"{email_header_title} - {report_date}"
-    notification_email = DAILY_EMAIL_ALERT_ADDRESS
+    internal_subject = f"{internal_header_title} - {report_date}"
+    internal_recipient = DAILY_EMAIL_ALERT_ADDRESS
 
-    print(f"[DAILY DIGEST NOTIFICATION] '{email_header_title} - {report_date}' being sent to {notification_email}", flush=True)
-    
-    # 5. Dispatch email
+    print(f"[DAILY DIGEST NOTIFICATION] Sending Master Digest to {internal_recipient}", flush=True)
     send_result = send_email_with_attachments(
-        to_email=notification_email,
-        subject=email_subject,
-        html_content=email_html,
+        to_email=internal_recipient,
+        subject=internal_subject,
+        html_content=internal_html,
         attachments=attachments,
     )
 
     if not send_result.get("success"):
         raise HTTPException(
             status_code=500,
-            detail=f"Email dispatch failed: {send_result.get('error')}",
+            detail=f"Master Email dispatch failed: {send_result.get('error')}",
         )
 
-    print(f"[DAILY DIGEST NOTIFICATION] Email successfully sent", flush=True)
+    # ------------------------------------------------------------------
+    # Step 5: Dispatch Broker-Specific Daily Digests
+    # ------------------------------------------------------------------
+    broker_results = []
+    if os.path.exists(BROKER_MAP_FILE):
+        try:
+            with open(BROKER_MAP_FILE, "r", encoding="utf-8") as bf:
+                broker_map = json.load(bf)
+        except Exception as e:
+            print(f"[BROKER DIGEST ERROR] Failed to load {BROKER_MAP_FILE}: {e}", flush=True)
+            broker_map = {}
+
+        for broker_key, broker_cfg in broker_map.items():
+            # Check toggles: active and daily_digest must be '1'
+            if str(broker_cfg.get("active", "1")).strip() != "1":
+                continue
+            if str(broker_cfg.get("daily_digest", "0")).strip() != "1":
+                continue
+
+            broker_name = broker_cfg.get("broker_name", broker_key)
+            recipients = broker_cfg.get("recipient_emails", [])
+            allowed_forms = {str(fid).strip() for fid in broker_cfg.get("form_ids", []) if str(fid).strip()}
+
+            if not recipients or not allowed_forms:
+                continue
+
+            # Filter submissions belonging to this broker
+            broker_records = [
+                rec for rec in formatted_records
+                if rec["form_id"] in allowed_forms
+            ]
+
+            broker_header_title = f"{broker_name} - Daily Onboarding Digest"
+            broker_html = digest_template.render(
+                base_url=base_url,
+                report_date=report_date,
+                records=broker_records,
+                total_today=len(broker_records),
+                email_header_title=broker_header_title,
+                is_broker=True,
+                broker_name=broker_name,
+                # Statistics remain empty/hidden for brokers
+                cutoff_24hours=None,
+                cutoff_7days=None,
+                cutoff_1month=None,
+                cutoff_inception=None,
+            )
+
+            broker_subject = f"BrinaBio PAYG Submissions Digest - {report_date}"
+
+            # If recipient_emails is a list, send or join into comma-separated string
+            to_addr = recipients[0] if isinstance(recipients, list) else recipients
+            cc_addrs = recipients[1:] if isinstance(recipients, list) and len(recipients) > 1 else None
+
+            print(f"[BROKER DIGEST] Sending to {broker_name} ({len(broker_records)} records) -> {recipients}", flush=True)
+            b_result = send_email_with_attachments(
+                to_email=to_addr,
+                subject=broker_subject,
+                html_content=broker_html,
+                attachments=attachments,
+                cc_email=",".join(cc_addrs) if cc_addrs else None,
+            )
+            broker_results.append({
+                "broker": broker_name,
+                "sent": b_result.get("success", False),
+                "count": len(broker_records)
+            })
+    else:
+        print(f"[BROKER DIGEST] Config file {BROKER_MAP_FILE} not found; skipped broker loop.", flush=True)
+
+    print(f"[DAILY DIGEST NOTIFICATION] All daily digests completed successfully", flush=True)
     return {
         "status": "success",
-        "recipient": notification_email,
+        "master_recipient": internal_recipient,
+        "broker_digests": broker_results,
     }
 
 ##################################
