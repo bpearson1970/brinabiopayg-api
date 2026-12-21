@@ -15,6 +15,7 @@ from services.odoo_helpers import (
 )
 from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
+from services.odoo_helpers import count_onboarding_submissions
 from utils.doc_helpers import get_email_branding_attachments
 from core.config import API_BASE_URL, get_param, DAILY_EMAIL_ALERT_ADDRESS, BROKER_MAP_FILE
 
@@ -182,6 +183,23 @@ async def daily_notification_email(request: Request):
 
             print(f"[BROKER DIGEST DEBUG] '{broker_name}' matched {len(broker_records)} records out of {len(formatted_records)}", flush=True)
 
+            # Calculate 4 metric counts for this specific broker
+            b_cutoff_24h = count_onboarding_submissions(
+                form_ids=list(allowed_forms),
+                since_datetime=(now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+            )
+            b_cutoff_7d = count_onboarding_submissions(
+                form_ids=list(allowed_forms),
+                since_datetime=(now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+            )
+            b_cutoff_30d = count_onboarding_submissions(
+                form_ids=list(allowed_forms),
+                since_datetime=(now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+            )
+            b_cutoff_inception = count_onboarding_submissions(
+                form_ids=list(allowed_forms)
+            )
+
             broker_header_title = f"{broker_name} - Daily Onboarding Digest"
             broker_html = digest_template.render(
                 base_url=base_url,
@@ -191,12 +209,11 @@ async def daily_notification_email(request: Request):
                 email_header_title=broker_header_title,
                 is_broker=True,
                 broker_name=broker_name,
-                cutoff_24hours=None,
-                cutoff_7days=None,
-                cutoff_1month=None,
-                cutoff_inception=None,
+                cutoff_24hours=b_cutoff_24h,
+                cutoff_7days=b_cutoff_7d,
+                cutoff_1month=b_cutoff_30d,
+                cutoff_inception=b_cutoff_inception,
             )
-
             broker_subject = f"BrinaBio PAYG Submissions Digest - {report_date}"
 
             to_addr = recipients[0] if isinstance(recipients, list) else recipients
