@@ -8,7 +8,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
-from core.config import API_BASE_URL, get_param
+from core.config import BASE_URL, get_param
 from services.odoo_helpers import load_all_odoo_params
 from jobs.submission_daily_digest import run_daily_digest_job
 
@@ -30,7 +30,7 @@ def sync_odoo_webhook_urls():
         return
 
     # Resolve API_BASE_URL from environment
-    base_url = api_base_url.rstrip("/")
+    base_url = BASE_URL
     if not base_url:
         print("[WEBHOOK SYNC] No BASE_URL defined; skipping webhook sync.", flush=True)
         return
