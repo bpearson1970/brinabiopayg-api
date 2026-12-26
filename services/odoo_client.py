@@ -141,21 +141,5 @@ class OdooClient:
             print(f"Failed to lookup x_payg_version for '{version_str}': {e}")
             return None
 
-def get_system_param(key: str, default: str = None) -> str:
-    """
-    Retrieves a parameter value from ir.config_parameter using odoo.search_read().
-    """
-    records = odoo.search_read(
-        model="ir.config_parameter",
-        domain=[["key", "=", key]],
-        fields=["key", "value"],
-        limit=1
-    )
-    
-    if records and records[0].get("value") is not None:
-        return records[0]["value"]
-        
-    return default
-
 # Global singleton instance
 odoo = OdooClient()
