@@ -2,7 +2,7 @@ import os
 import inspect
 import asyncio
 from types import SimpleNamespace
-from core.config import SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY, API_BASE_URL
+from core.config import SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY, BASE_URL
 from routers.email import daily_notification_email
 from datetime import datetime, timezone
 
@@ -20,7 +20,7 @@ def run_daily_digest_job():
     print(f"[DAILY DIGEST] {current_gmt} GMT Trigger - Executing...", flush=True)
 
     # Provide a minimal mock request object with base_url
-    api_base_url = API_BASE_URL.rstrip("/")
+    base_url = BASE_URL.rstrip("/")
     mock_request = SimpleNamespace(base_url=f"{api_base_url}/")
 
     try:
