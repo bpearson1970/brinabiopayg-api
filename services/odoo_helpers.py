@@ -256,7 +256,7 @@ def get_system_param(key: str, default: str = None) -> str:
 # In-memory store for Odoo system parameters
 ODOO_CONFIG: Dict[str, Any] = {}
 
-def load_all_odoo_params(prefix: str = "brinabio.") -> Dict[str, str]:
+def load_all_odoo_params(prefix: str = "payg.") -> Dict[str, str]:
     """
     Fetches all parameters matching the prefix using odoo.search_read
     and caches them in ODOO_CONFIG.
