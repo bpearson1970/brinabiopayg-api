@@ -9,6 +9,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
 from core.config import API_BASE_URL, get_param
+from services.odoo_helpers import load_all_odoo_params
 from jobs.submission_daily_digest import run_daily_digest_job
 
 def sync_odoo_webhook_urls():
@@ -107,7 +108,11 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
 
-    # 4. Start Background Scheduler for Daily Digest
+    # 4. Fetch all PAYG params from Odoo
+    print("[SERVER LIFESPAN] Initializing application...", flush=True)
+    load_all_odoo_params(prefix="payg.")
+    
+    # 5. Start Background Scheduler for Daily Digest
     daily_digest_hour = get_param("onboarding", "payg_daily_digest_email_hour_gmt")
     hour_string = str(daily_digest_hour).strip().zfill(2)
     daily_digest_minute = get_param("onboarding", "payg_daily_digest_email_minute_gmt")
@@ -131,3 +136,4 @@ async def lifespan(app: FastAPI):
     # Shutdown logic
     print("[SCHEDULER] Shutting down background scheduler...", flush=True)
     scheduler.shutdown()
+    print("[SERVER LIFESPAN] Shutting down...", flush=True)
