@@ -18,7 +18,7 @@ from core.config import (
     PORTAL_COOKIE_NAME,
     PORTAL_TOKEN_EXPIRY_HOURS,
     PORTAL_SESSION_SECRET,
-    API_BASE_URL,
+    BASE_URL,
     PORTAL_TOTP_ISSUER,
 )
 from services.mailer import send_email_with_attachments
@@ -180,7 +180,7 @@ async def request_magic_link(request: Request):
     )
 
     # Build activation link using dynamic API_BASE_URL
-    base_url = API_BASE_URL.rstrip("/")
+    base_url = BASE_URL.rstrip("/")
     login_url = f"{base_url}/portal/auth/verify?token={token}"
     user_name = user.get("x_name") or "Unknown"
     branding_context = get_html_branding_context()
