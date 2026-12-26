@@ -13,7 +13,7 @@ SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
 
 # Portal Authentication Settings
 PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_secret_session", default="not_set")
-print(f"[PORTAL_SECRET_SESSION] value = {PORTAL_SECRET_SESSION}, flush=True)
+print(f"[PORTAL_SECRET_SESSION] value = {PORTAL_SECRET_SESSION}", flush=True)
 PORTAL_COOKIE_NAME = "payg_portal_session"
 PORTAL_TOKEN_EXPIRY_HOURS = int(os.getenv("PORTAL_TOKEN_EXPIRY_HOURS", "24"))
 PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
