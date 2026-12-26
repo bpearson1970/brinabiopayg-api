@@ -3,6 +3,7 @@ import os
 import json
 
 from functools import lru_cache
+from services.odoo_helpers import get_odoo_param
 
 # Environmental Variables
 BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
