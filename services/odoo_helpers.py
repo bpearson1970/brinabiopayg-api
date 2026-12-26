@@ -270,8 +270,11 @@ def load_all_odoo_params(prefix: str = "payg.") -> Dict[str, str]:
             limit=200
         )
         ODOO_CONFIG = {r["key"]: r["value"] for r in (records or [])}
-        print(f"[STARTUP CONFIG] Loaded {len(ODOO_CONFIG)} params from Odoo: {list(ODOO_CONFIG.keys())}", flush=True)
+        print(f"[STARTUP CONFIG] Loaded {len(ODOO_CONFIG)} params from Odoo:", flush=True)
+                for k, v in ODOO_CONFIG.items():
+                    print(f"  • {k} = {v}", flush=True)
         return ODOO_CONFIG
+        
     except Exception as e:
         print(f"[STARTUP CONFIG ERROR] Could not fetch params from Odoo: {e}", flush=True)
         return ODOO_CONFIG
