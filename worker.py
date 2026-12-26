@@ -4,6 +4,7 @@ import shutil
 from datetime import datetime
 import time
 from services.odoo_client import odoo
+from routers.general import get_version
 
 DEPOSIT_DIR = "/var/data/event_deposit"
 PROCESSED_DIR = "/var/data/event_processed"
