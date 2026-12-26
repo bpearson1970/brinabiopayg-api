@@ -17,7 +17,7 @@ from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
 from services.odoo_helpers import count_onboarding_submissions
 from utils.doc_helpers import get_email_branding_attachments
-from core.config import API_BASE_URL, get_param, DAILY_EMAIL_ALERT_ADDRESS, BROKER_MAP_FILE
+from core.config import BASE_URL, get_param, DAILY_EMAIL_ALERT_ADDRESS, BROKER_MAP_FILE
 
 router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates/email")
@@ -65,7 +65,7 @@ async def daily_notification_email(request: Request):
 
     print(f"[DAILY DIGEST NOTIFICATION] Step 3: Formatting data", flush=True)
     # 3. Format create_date and extract x_form_id
-    base_url = API_BASE_URL
+    base_url = BASE_URL
     formatted_records = []
     for r in (records or []):
         raw_date = r.get("create_date")
@@ -296,7 +296,7 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
 
     # 4. Render Email Template
     email_html = jinja_env.get_template("email_payg_submission_notification.html").render(
-        base_url=API_BASE_URL,
+        base_url=BASE_URL,
         company_name=company_name,
         group_name=group_name,
         submitted_timestamp=submitted_timestamp,
@@ -440,13 +440,13 @@ def send_submission_review_email_core(onboarding_id: int = None, x_name: str = N
     # 2. Token & Feedback URLs
     comm_token = secrets.token_urlsafe(32)
     url_confirm = (
-        f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=confirm"
+        f"{BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=confirm"
     )
     url_changes = (
-        f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=changes"
+        f"{BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=changes"
     )
     url_question = (
-        f"{API_BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=question"
+        f"{BASE_URL}/api/v1/comm/feedback?token={comm_token}&action=question"
     )
 
     # 3. Create comms record
@@ -473,7 +473,7 @@ def send_submission_review_email_core(onboarding_id: int = None, x_name: str = N
 
     # 4. Render Email Template
     email_html = jinja_env.get_template("email_payg_client_submission.html").render(
-        base_url=API_BASE_URL,
+        base_url=BASE_URL,
         company_name=company_name,
         primary_contact_name=primary_contact_name,
         primary_email=primary_email,
