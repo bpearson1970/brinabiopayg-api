@@ -10,8 +10,7 @@ DEPOSIT_DIR = "/var/data/event_deposit"
 PROCESSED_DIR = "/var/data/event_processed"
 ERROR_DIR = "/var/data/event_error"
 
-SCHEMA_VERSION = os.getenv("SCHEMA_VERSION", "1.0")
-
+SCHEMA_VERSION = get_version()
 
 def sanitize_filename(name: str) -> str:
     """
