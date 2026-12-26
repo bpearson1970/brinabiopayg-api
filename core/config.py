@@ -4,8 +4,8 @@ import json
 
 from functools import lru_cache
 
-# Base URL & Security
-API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
+# Environmental Variables
+BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
 API_KEY = os.getenv("BRINABIOPAYG_API_KEY", "")
 UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
 
