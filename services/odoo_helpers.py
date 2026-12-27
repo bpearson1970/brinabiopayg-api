@@ -333,7 +333,7 @@ def sync_system_params_from_seed():
                 print(f"[SEED CONFIG] ↻ Force-Overrode in Odoo: {key} = '{seed_val}' (was '{existing_map[key]}')", flush=True)
                 updated_count += 1
 
-        print(f"[SEED CONFIG] Complete for '{APP_ENV}'. Created: {created_count}, Overridden: {updated_count}", flush=True)
+        print(f"[SEED CONFIG] Complete for '{ENVIRONMENT}'. Created: {created_count}, Overridden: {updated_count}", flush=True)
 
     except Exception as e:
         print(f"[SEED CONFIG ERROR] Failed to sync parameters from {seed_path}: {e}", flush=True)
