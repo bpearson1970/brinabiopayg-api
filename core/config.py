@@ -60,6 +60,9 @@ PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_por
 # Processing Stages
 SUBMISSION_RECEIVED_STAGE_ORDER = int(get_odoo_param("payg.submission_received_stage_order", default=10))
 
+# Other
+DAILY_DIGEST_TIME = get_odoo_param("payg.daily_digest_time_gmt", default="7:00")
+
 # ######################################
 # 3. Base & Config Directories and Files
 # ######################################
