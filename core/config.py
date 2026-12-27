@@ -27,7 +27,7 @@ load_all_odoo_params(prefix="payg.")
 
 # Portal Authentication Settings
 PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_session_secret", default="not_set")
-PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12)
+PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
 
 # Base & Config Directories
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
