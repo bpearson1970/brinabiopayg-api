@@ -237,22 +237,6 @@ def count_onboarding_submissions(form_ids: list = None, since_datetime: str = No
         [domain]
     )
 
-def get_system_param(key: str, default: str = None) -> str:
-    """
-    Retrieves a parameter value from ir.config_parameter using odoo.search_read().
-    """
-    records = odoo.search_read(
-        model="ir.config_parameter",
-        domain=[["key", "=", key]],
-        fields=["key", "value"],
-        limit=1
-    )
-    
-    if records and records[0].get("value") is not None:
-        return records[0]["value"]
-        
-    return default
-
 # In-memory store for Odoo system parameters
 ODOO_CONFIG: Dict[str, Any] = {}
 
@@ -281,6 +265,10 @@ def load_all_odoo_params(prefix: str = "payg.") -> Dict[str, str]:
 
 def get_odoo_param(key: str, default: Optional[str] = None) -> Optional[str]:
     """
-    Reads a parameter from the in-memory cache, with a fallback default.
+    Reads a parameter from cache. If cache is empty, loads it first.
     """
+    global ODOO_CONFIG
+    if not ODOO_CONFIG:
+        load_all_odoo_params(prefix="payg.")
+    
     return ODOO_CONFIG.get(key, default)
