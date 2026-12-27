@@ -11,7 +11,6 @@ from core.config import (
     CONFIG_DIR,
     ONBOARD_RECEIPTS_DIR,
     SUBMISSION_RECEIVED_STAGE_ORDER,
-    REVIEW_SUBMISSION_STAGE_ORDER,
 )
 
 # --------------------------------------------------
@@ -100,7 +99,6 @@ def build_odoo_values(data, field_map_categories=None):
     vals["x_stage_id"] = stage_id
 
     # 7. Get the Submission Pre-Confirmation Review stage_id based on the order number from global_parameters.json (returns 20 as default) NOT USED
-    stage_order = REVIEW_SUBMISSION_STAGE_ORDER
     
     # 8. Final return
     return vals
