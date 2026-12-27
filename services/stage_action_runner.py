@@ -4,8 +4,10 @@ from services.reports.submission_report_pdf import (
     generate_onboarding_submission_pdf
 )
 from services.odoo_client import odoo
-from routers.email import send_submission_review_email_core
-from routers.email import send_notification_submission_email
+from routers.email import (
+    send_submission_review_email_core,
+    send_notification_submission_email,
+)
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
