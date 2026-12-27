@@ -93,21 +93,5 @@ ONBOARD_RECEIPTS_DIR = os.path.join(DATA_DIR, "onboard", "odoo_receipts")  # <--
 for directory in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR, ONBOARD_RECEIPTS_DIR]:
     os.makedirs(directory, exist_ok=True)
 
-# Load Global Parameters
-@lru_cache(maxsize=1)
-def load_global_parameters() -> dict:
-    """Reads and caches global parameters JSON in memory."""
-    if not os.path.exists(PARAMETER_FILE):
-        print(f"[CONFIG WARNING] {PARAMETER_FILE} not found.", flush=True)
-        return {}
-    try:
-        with open(PARAMETER_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception as e:
-        print(f"[CONFIG ERROR] Failed to read {PARAMETER_FILE}: {e}", flush=True)
-        return {}
 
-def get_param(section: str, key: str, default=None):
-    """Generic lookup: get_param('onboarding', 'submission_received_stage_order', 10)"""
-    return load_global_parameters().get(section, {}).get(key, default)
 
