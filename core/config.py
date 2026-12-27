@@ -24,6 +24,10 @@ SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
 CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
 BROKER_MAP_FILENAME = os.getenv("BROKER_MAP_FILE", "broker_map.json")
 
+# M365 Render Settings
+M365_TOKEN_FILE = os.getenv("M365_TOKEN_FILE", "m365_token.json")
+RENDER_SECRET_PATH = os.getenv("RENDER_SECRET_PATH", "/etc/secrets")
+
 # ##############################################
 # 2. Immediately populate Odoo configs on import
 # ##############################################
