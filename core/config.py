@@ -5,22 +5,29 @@ import json
 from functools import lru_cache
 from services.odoo_helpers import load_all_odoo_params, get_odoo_param
 
-# Environmental Variables
+# ##########################
+# 1. ENVIRONMENTAL VARIABLES
+# ##########################
+
+# General
 BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
 UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
+
+# Portal
+PORTAL_COOKIE_NAME = "payg_portal_session"
+PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
 
 # API Documentation
 SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
 
+# ##############################################
 # 2. Immediately populate Odoo configs on import
+# ##############################################
 load_all_odoo_params(prefix="payg.")
 
 # Portal Authentication Settings
 PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_session_secret", default="not_set")
-print(f"[PORTAL_SESSION_SECRET] value = {PORTAL_SESSION_SECRET}", flush=True)
-PORTAL_COOKIE_NAME = "payg_portal_session"
-PORTAL_TOKEN_EXPIRY_HOURS = int(os.getenv("PORTAL_TOKEN_EXPIRY_HOURS", "24"))
-PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
+PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12)
 
 # Base & Config Directories
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
