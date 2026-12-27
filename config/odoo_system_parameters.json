@@ -17,21 +17,21 @@
     "payg.portal_session_timeout_minutes": {
       "description": "Portal session timeout (in minutes)",
       "value": 60,
-      "force_override": false
+      "force_override": true
     },
     "payg.portal_token_expiry_hours": {
       "description": "Portal token expiry (in hours)",
-      "value": 24,
+      "value": 12,
       "force_override": true
     },
     "payg.send_internal_submission_notification": {
       "description": "Send internal submission notification (Yes = 1, No = 0)",
       "value": 1,
-      "force_override": false
+      "force_override": true
     },
     "payg.send_submission_daily_digest": {
       "description": "Send PAYG Submission Daily Digest - to both internal and external brokers (Yes = 1, No = 0)",
-      "value": 1,
+      "value": 0,
       "force_override": false
     }
   },
