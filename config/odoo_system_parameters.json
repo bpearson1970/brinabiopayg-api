@@ -5,8 +5,8 @@
       "value": "odoo@brinamedical.com",
       "force_override": true
     },
-    "payg.submission_notification_internal_email_recipient": {
-      "description": "Internal recipient Submission Notification email",
+    "payg.submission_notification_internal_recipient_email": {
+      "description": "Internal recipient of Submission Notification email",
       "value": "odoo@brinamedical.com",
       "force_override": true
     },
@@ -17,7 +17,7 @@
     "payg.portal_session_timeout_minutes": {
       "description": "Portal session timeout (in minutes)",
       "value": 60,
-      "force_override": true
+      "force_override": false
     },
     "payg.portal_token_expiry_hours": {
       "description": "Portal token expiry (in hours)",
