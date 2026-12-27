@@ -106,12 +106,8 @@ async def lifespan(app: FastAPI):
                 app.state.current_version_id = records[0]["id"]
     except Exception as e:
         print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
-
-    # 4. Fetch all PAYG params from Odoo
-    print("[SERVER LIFESPAN] Initializing application...", flush=True)
-    load_all_odoo_params(prefix="payg.")
     
-    # 5. Start Background Scheduler for Daily Digest
+    # 4. Start Background Scheduler for Daily Digest
     daily_digest_hour = get_param("onboarding", "payg_daily_digest_email_hour_gmt")
     hour_string = str(daily_digest_hour).strip().zfill(2)
     daily_digest_minute = get_param("onboarding", "payg_daily_digest_email_minute_gmt")
