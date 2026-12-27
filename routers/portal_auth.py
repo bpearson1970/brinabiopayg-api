@@ -565,7 +565,7 @@ def show_dashboard(request: Request):
             last_login_iso = user["x_last_login"]
 
     # After user validation passes:
-    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_TIMEOUT_MINUTES)
+    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_SESSION_TIMEOUT_MINUTES)
     
     # Extend session in Odoo
     try:
@@ -594,7 +594,7 @@ def show_dashboard(request: Request):
         last_login_iso=last_login_iso,
         app_version=app_version,
         version_date=version_date,
-        timeout_minutes=PORTAL_TIMEOUT_MINUTES,
+        timeout_minutes=PORTAL_SESSION_TIMEOUT_MINUTES,
         **branding
     )
 
