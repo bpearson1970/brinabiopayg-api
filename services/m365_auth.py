@@ -7,7 +7,7 @@ from core.config import
     RENDER_SECRET_PATH,
     M365_TOKEN_FILE
 
-if os.path.exists(RENDER_SECRET_PATH):
+if os.path.exists(os.path.join(RENDER_SECRET_PATH, M365_TOKEN_FILE)):
     TOKEN_CACHE_FILE = RENDER_SECRET_PATH
 else:
     TOKEN_CACHE_FILE = M365_TOKEN_FILE
