@@ -7,8 +7,12 @@ import json
 import os
 from datetime import datetime, timezone
 from services.odoo_client import odoo
-from core.config import CONFIG_DIR, ONBOARD_RECEIPTS_DIR
-from core.config import get_param
+from core.config import (
+    CONFIG_DIR,
+    ONBOARD_RECEIPTS_DIR,
+    SUBMISSION_RECEIVED_STAGE_ORDER,
+    REVIEW_SUBMISSION_STAGE_ORDER,
+)
 
 # --------------------------------------------------
 # Load field mappings
@@ -84,7 +88,7 @@ def build_odoo_values(data, field_map_categories=None):
     vals["x_json_payload"] = build_report_layout_json(data, field_map_categories)
 
     # 6. Get the Submission Received stage_id based on the order number from global_parameters.json (returns 10 as default)
-    stage_order = get_param("onboarding", "submission_received_stage_order", 10)
+    stage_order = SUBMISSION_RECEIVED_STAGE_ORDER
     
     stages = odoo.search_read(
         "x_payg_onboarding_stages",
@@ -96,7 +100,7 @@ def build_odoo_values(data, field_map_categories=None):
     vals["x_stage_id"] = stage_id
 
     # 7. Get the Submission Pre-Confirmation Review stage_id based on the order number from global_parameters.json (returns 20 as default) NOT USED
-    stage_order = get_param("onboarding", "review_submission_stage_order", 20)
+    stage_order = REVIEW_SUBMISSION_STAGE_ORDER
     
     # 8. Final return
     return vals
