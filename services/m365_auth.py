@@ -1,11 +1,7 @@
 import os
 import msal
 
-from core.config import 
-    M365_CLIENT_ID, 
-    M365_TENANT_ID,
-    RENDER_SECRET_PATH,
-    M365_TOKEN_FILE
+from core.config import M365_CLIENT_ID, M365_TENANT_ID, RENDER_SECRET_PATH, M365_TOKEN_FILE
 
 if os.path.exists(os.path.join(RENDER_SECRET_PATH, M365_TOKEN_FILE)):
     TOKEN_CACHE_FILE = RENDER_SECRET_PATH
