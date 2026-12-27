@@ -63,7 +63,7 @@ DAILY_EMAIL_ALERT_ADDRESS = os.getenv("DAILY_EMAIL_ALERT_ADDRESS")
 SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY = os.getenv("SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY", "0")
 
 # Storage Directories
-DATA_DIR = os.getenv("DATA_DIR", "/var/data")
+DATA_DIR = os.getenv("RENDER_DATA_DIRECTORY", "/var/data")
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
 except (PermissionError, OSError):
