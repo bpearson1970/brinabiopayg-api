@@ -1,0 +1,30 @@
+{
+  "dev": {
+    "payg.daily_digest_recipient_email": {
+      "value": "odoo@brinamedical.com",
+      "force_override": true
+    },
+    "payg.submission_notification_emails": {
+      "value": "brent-dev@brinamedical.com",
+      "force_override": false
+    },
+    "payg.daily_digest_time_gmt": {
+      "value": "07:00",
+      "force_override": false
+    }
+  },
+  "prod": {
+    "payg.digest_recipient_emails": {
+      "value": "odoo@brinamedical.com, ops@brinamedical.com",
+      "force_override": false
+    },
+    "payg.submission_notification_emails": {
+      "value": "intake@brinamedical.com, underwriting@brinamedical.com",
+      "force_override": false
+    },
+    "payg.daily_digest_time_gmt": {
+      "value": "07:00",
+      "force_override": false
+    }
+  }
+}
