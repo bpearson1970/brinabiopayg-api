@@ -70,6 +70,11 @@ from services.odoo_helpers import (
 # ##############################################
 # 4. Odoo parameters
 # ##############################################
+
+# Update Odoo parameters from odoo_system_parameters.json
+sync_system_params_from_seed()
+
+# Load the updated parameters
 load_all_odoo_params(prefix="payg.")
 
 # Portal Authentication Settings
