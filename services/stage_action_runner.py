@@ -184,7 +184,7 @@ def run_send_submission_notification_email(onboarding_id: int, **kwargs):
     notification_send = SEND_INTERNAL_SUBMISSION_NOTIFICATION
     if str(notification_send).strip() != "1":
         print(f"[ACTION: NOTIFICATION IS OFF] SEND INTERNAL SUBMISSION_NOTIFICATION = '{notification_send}'", flush=True)
-        return true
+        return True
         
     submission_ref = kwargs.get("submission_ref")
     print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}] ...", flush=True)
