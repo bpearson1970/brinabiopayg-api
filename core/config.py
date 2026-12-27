@@ -34,6 +34,10 @@ PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_session_secret", default="no
 PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
 PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
 
+# M365 Email settings
+M365_CLIENT_ID = get_odoo_param("payg.M365_client_id", default="not_set")
+M365_TENANT_ID = get_odoo_param("payg.M365_tenant_id", default="not_set")
+
 # ######################################
 # 3. Base & Config Directories and Files
 # ######################################
