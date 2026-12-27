@@ -15,7 +15,7 @@ DATA_DIR = os.getenv("RENDER_DATA_DIRECTORY", "/var/data")
 print(f"[ENVIRONMENT DETECTED] Server running in '{ENVIRONMENT.upper()}' mode", flush=True)
 
 # Portal
-PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
+PORTAL_SESSION_SECRET = os.getenv("PORTAL_SESSION_SECRET")
 
 # API Documentation
 SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
