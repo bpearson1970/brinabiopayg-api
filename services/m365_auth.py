@@ -7,13 +7,10 @@ from core.config import
     RENDER_SECRET_PATH,
     M365_TOKEN_FILE
 
-RENDER_SECRET_PATH = "/etc/secrets/m365_token.json"
-LOCAL_TOKEN_PATH = "m365_token.json"
-
 if os.path.exists(RENDER_SECRET_PATH):
     TOKEN_CACHE_FILE = RENDER_SECRET_PATH
 else:
-    TOKEN_CACHE_FILE = os.getenv("M365_TOKEN_CACHE", LOCAL_TOKEN_PATH)
+    TOKEN_CACHE_FILE = M365_TOKEN_FILE
 
 DEFAULT_SCOPES = ["Mail.Send"]
 AUTHORITY = f"https://login.microsoftonline.com/{M365_TENANT_ID}"
