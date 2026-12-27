@@ -48,6 +48,10 @@ M365_TENANT_ID = get_odoo_param("payg.M365_tenant_id", default="not_set")
 DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
 DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
 
+# Odoo Model Names
+VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
+PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
+
 # ######################################
 # 3. Base & Config Directories and Files
 # ######################################
