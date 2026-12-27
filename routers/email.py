@@ -17,7 +17,12 @@ from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
 from services.odoo_helpers import count_onboarding_submissions
 from utils.doc_helpers import get_email_branding_attachments
-from core.config import BASE_URL, get_param, DAILY_EMAIL_ALERT_ADDRESS, BROKER_MAP_FILE
+from core.config import (
+    BASE_URL, 
+    DAILY_EMAIL_ALERT_ADDRESS,
+    BROKER_MAP_FILE,
+    SUBMISSION_RECEIVED_STAGE_ORDER,
+)
 
 router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates/email")
@@ -274,13 +279,13 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
     # volume statistics based on time period
     now = datetime.now(timezone.utc)
     
-    cutoff_24hours = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
+    cutoff_24hours = run_stage_query(base_table="x_payg_onboarding_log", stage_order=SUBMISSION_RECEIVED_STAGE_ORDER,
         timeperiod = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_7days = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
+    cutoff_7days = run_stage_query(base_table="x_payg_onboarding_log", stage_order=SUBMISSION_RECEIVED_STAGE_ORDER),
         timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_1month = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"),
+    cutoff_1month = run_stage_query(base_table="x_payg_onboarding_log", stage_order=SUBMISSION_RECEIVED_STAGE_ORDER,
         timeperiod = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_inception = run_stage_query(base_table="x_payg_onboarding_log", stage_order=get_param("onboarding","submission_received_stage_order"))
+    cutoff_inception = run_stage_query(base_table="x_payg_onboarding_log", stage_order=SUBMISSION_RECEIVED_STAGE_ORDER)
     
     attachments = [
         {
