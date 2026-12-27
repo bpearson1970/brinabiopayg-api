@@ -12,6 +12,7 @@ from services.odoo_helpers import load_all_odoo_params, get_odoo_param
 # General
 BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
 UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
+DATA_DIR = os.getenv("RENDER_DATA_DIRECTORY", "/var/data")
 
 # Portal
 PORTAL_COOKIE_NAME = "payg_portal_session"
@@ -63,7 +64,6 @@ DAILY_EMAIL_ALERT_ADDRESS = os.getenv("DAILY_EMAIL_ALERT_ADDRESS")
 SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY = os.getenv("SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY", "0")
 
 # Storage Directories
-DATA_DIR = os.getenv("RENDER_DATA_DIRECTORY", "/var/data")
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
 except (PermissionError, OSError):
