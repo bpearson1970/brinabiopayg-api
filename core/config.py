@@ -20,11 +20,9 @@ PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
 # API Documentation
 SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
 
-# Dev / Prodn Mapping config files
-CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
-BROKER_MAP_FILENAME = os.getenv("BROKER_MAP_FILE", "broker_map.json")
-
 # M365 Fixed Settings
+M365_CLIENT_ID = os.getenv("M365_CLIENT_ID", "not set")
+M365_TENANT_ID = os.getenv("M365_TENANT_ID", "not set")
 M365_GRAPH_ENDPOINT = os.getenv("M365_GRAPH_ENDPOINT", "https://graph.microsoft.com/v1.0/me/sendMail")
 M365_TOKEN_FILE = os.getenv("M365_TOKEN_FILE", "m365_token.json")
 RENDER_SECRET_PATH = os.getenv("RENDER_SECRET_PATH", "/etc/secrets")
@@ -37,8 +35,6 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_DIR = os.path.join(BASE_DIR, "config")
 
 # Config Files
-CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
-BROKER_MAP_FILE = os.path.join(CONFIG_DIR, BROKER_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
 ODOO_SYSTEM_PARAMETER_JSON = os.path.join(CONFIG_DIR, "odoo_system_parameters.json")
@@ -77,21 +73,21 @@ sync_system_params_from_seed()
 # Load the updated parameters
 load_all_odoo_params(prefix="payg.")
 
-# Portal Authentication Settings
-PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_session_secret", default="not_set")
+# Portal Authentication and Security Settings
 PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
 PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
-
-# M365 Email settings
-M365_CLIENT_ID = get_odoo_param("payg.M365_client_id", default="not_set")
-M365_TENANT_ID = get_odoo_param("payg.M365_tenant_id", default="not_set")
+PORTAL_TOTP_ISSUER = get_odoo_param("payg.portal_totp_issuer", default="not set")
+PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
 
 # Email Default Settings
 DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
 DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
 
-# Portal Settings
-PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
+# Dev / Prodn Mapping config files
+CLIENT_MAP_FILENAME = get_odoo_param("payg.client_map", default="client_map")
+BROKER_MAP_FILENAME = get_odoo_param("payg.broker_map", default="broker_map")
+CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
+BROKER_MAP_FILE = os.path.join(CONFIG_DIR, BROKER_MAP_FILENAME)
 
 # Odoo Model Names
 VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
