@@ -8,6 +8,7 @@ from core.config import (
     VERSION_FILE_PATH, 
     EVENT_DIR, 
     LOG_DIR,
+    load_all_odoo_params,
 )
 
 from services.odoo_helpers import (
