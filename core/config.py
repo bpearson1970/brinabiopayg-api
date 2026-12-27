@@ -2,13 +2,6 @@
 import os
 import json
 
-from functools import lru_cache
-from services.odoo_helpers import (
-    load_all_odoo_params,
-    get_odoo_param,
-    sync_system_params_from_seed,
-)
-
 # ##########################
 # 1. ENVIRONMENTAL VARIABLES
 # ##########################
@@ -22,7 +15,6 @@ DATA_DIR = os.getenv("RENDER_DATA_DIRECTORY", "/var/data")
 print(f"[ENVIRONMENT DETECTED] Server running in '{ENVIRONMENT.upper()}' mode", flush=True)
 
 # Portal
-PORTAL_COOKIE_NAME = "payg_portal_session"
 PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
 
 # API Documentation
@@ -37,42 +29,8 @@ M365_GRAPH_ENDPOINT = os.getenv("M365_GRAPH_ENDPOINT", "https://graph.microsoft.
 M365_TOKEN_FILE = os.getenv("M365_TOKEN_FILE", "m365_token.json")
 RENDER_SECRET_PATH = os.getenv("RENDER_SECRET_PATH", "/etc/secrets")
 
-# ##############################################
-# 2. Immediately populate Odoo configs on import
-# ##############################################
-load_all_odoo_params(prefix="payg.")
-
-# Portal Authentication Settings
-PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_session_secret", default="not_set")
-PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
-PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
-
-# M365 Email settings
-M365_CLIENT_ID = get_odoo_param("payg.M365_client_id", default="not_set")
-M365_TENANT_ID = get_odoo_param("payg.M365_tenant_id", default="not_set")
-
-# Other Email Default Settings
-DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
-DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
-
-# Odoo Model Names
-VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
-PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
-
-# Email Notification Settings
-DAILY_DIGEST_RECIPIENT_EMAIL = get_odoo_param("payg.daily_digest_recipient_email", default="odoo@brinamedical.com")
-SUBMISSION_NOTIFICATION_INTERNAL_RECIPIENT_EMAIL = get_odoo_param("payg.submission_notification_internal_recipient_email", default="odoo@brinamedical.com")
-SEND_INTERNAL_SUBMISSION_NOTIFICATION = int(get_odoo_param("payg.send_internal_submission_notification", default=1))
-SEND_SUBMISSION_DAILY_DIGEST = int(get_odoo_param("payg.send_submission_daily_digest", default=1))
-
-# Processing Stages
-SUBMISSION_RECEIVED_STAGE_ORDER = int(get_odoo_param("payg.submission_received_stage_order", default=10))
-
-# Other
-DAILY_DIGEST_TIME_GMT = get_odoo_param("payg.daily_digest_time_gmt", default="7:00")
-
 # ######################################
-# 3. Base & Config Directories and Files
+# 2. Base & Config Directories and Files
 # ######################################
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -98,6 +56,55 @@ ONBOARD_RECEIPTS_DIR = os.path.join(DATA_DIR, "onboard", "odoo_receipts")  # <--
 
 for directory in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR, ONBOARD_RECEIPTS_DIR]:
     os.makedirs(directory, exist_ok=True)
+
+# #########################################################################################
+# 3. Import from Odoo Helper to dynamically update parameters to set defaults in JSON file
+# #########################################################################################
+
+from services.odoo_helpers import (
+    load_all_odoo_params,
+    get_odoo_param,
+    sync_system_params_from_seed,
+)
+
+# ##############################################
+# 4. Odoo parameters
+# ##############################################
+load_all_odoo_params(prefix="payg.")
+
+# Portal Authentication Settings
+PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_session_secret", default="not_set")
+PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
+PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
+
+# M365 Email settings
+M365_CLIENT_ID = get_odoo_param("payg.M365_client_id", default="not_set")
+M365_TENANT_ID = get_odoo_param("payg.M365_tenant_id", default="not_set")
+
+# Email Default Settings
+DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
+DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
+
+# Portal Settings
+PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
+
+# Odoo Model Names
+VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
+PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
+
+# Email Notification Settings
+DAILY_DIGEST_RECIPIENT_EMAIL = get_odoo_param("payg.daily_digest_recipient_email", default="odoo@brinamedical.com")
+SUBMISSION_NOTIFICATION_INTERNAL_RECIPIENT_EMAIL = get_odoo_param("payg.submission_notification_internal_recipient_email", default="odoo@brinamedical.com")
+SEND_INTERNAL_SUBMISSION_NOTIFICATION = int(get_odoo_param("payg.send_internal_submission_notification", default=1))
+SEND_SUBMISSION_DAILY_DIGEST = int(get_odoo_param("payg.send_submission_daily_digest", default=1))
+
+# Processing Stages
+SUBMISSION_RECEIVED_STAGE_ORDER = int(get_odoo_param("payg.submission_received_stage_order", default=10))
+
+# Other
+DAILY_DIGEST_TIME_GMT = get_odoo_param("payg.daily_digest_time_gmt", default="7:00")
+
+
 
 
 
