@@ -1,29 +1,73 @@
 {
   "dev": {
     "payg.daily_digest_recipient_email": {
+      "description": "Internal recipient of the Daily Digest emails",
       "value": "odoo@brinamedical.com",
       "force_override": true
     },
-    "payg.submission_notification_emails": {
-      "value": "brent-dev@brinamedical.com",
-      "force_override": false
+    "payg.submission_notification_internal_email_recipient": {
+      "description": "Internal recipient Submission Notification email",
+      "value": "odoo@brinamedical.com",
+      "force_override": true
     },
     "payg.daily_digest_time_gmt": {
       "value": "07:00",
+      "force_override": true
+    },
+    "payg.portal_session_timeout_minutes": {
+      "description": "Portal session timeout (in minutes)",
+      "value": 60,
+      "force_override": true
+    },
+    "payg.portal_token_expiry_hours": {
+      "description": "Portal token expiry (in hours)",
+      "value": 24,
+      "force_override": true
+    },
+    "payg.send_internal_submission_notification": {
+      "description": "Send internal submission notification (Yes = 1, No = 0)",
+      "value": 1,
+      "force_override": false
+    },
+    "payg.send_submission_daily_digest": {
+      "description": "Send PAYG Submission Daily Digest - to both internal and external brokers (Yes = 1, No = 0)",
+      "value": 1,
       "force_override": false
     }
   },
   "prod": {
-    "payg.digest_recipient_emails": {
-      "value": "odoo@brinamedical.com, ops@brinamedical.com",
-      "force_override": false
+    "payg.daily_digest_recipient_email": {
+      "description": "Internal recipient of the Daily Digest emails",
+      "value": "payg_submissions@brinamedical.com",
+      "force_override": true
     },
-    "payg.submission_notification_emails": {
-      "value": "intake@brinamedical.com, underwriting@brinamedical.com",
-      "force_override": false
+    "payg.submission_notification_internal_email_recipient": {
+      "description": "Internal recipient Submission Notification email",
+      "value": "payg_submissions@brinamedical.com",
+      "force_override": true
     },
     "payg.daily_digest_time_gmt": {
       "value": "07:00",
+      "force_override": true
+    },
+    "payg.portal_session_timeout_minutes": {
+      "description": "Portal session timeout (in minutes)",
+      "value": 60,
+      "force_override": true
+    },
+    "payg.portal_token_expiry_hours": {
+      "description": "Portal token expiry (in hours)",
+      "value": 24,
+      "force_override": true
+    },
+    "payg.send_internal_submission_notification": {
+      "description": "Send internal submission notification (Yes = 1, No = 0)",
+      "value": 1,
+      "force_override": false
+    },
+    "payg.send_submission_daily_digest": {
+      "description": "Send PAYG Submission Daily Digest - to both internal and external brokers (Yes = 1, No = 0)",
+      "value": 1,
       "force_override": false
     }
   }
