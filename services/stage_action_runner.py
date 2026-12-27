@@ -3,11 +3,15 @@ import json
 from services.reports.submission_report_pdf import (
     generate_onboarding_submission_pdf
 )
+
 from services.odoo_client import odoo
+
 from routers.email import (
     send_submission_review_email_core,
     send_notification_submission_email,
 )
+
+#from core.config import 
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
@@ -169,11 +173,11 @@ def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
         return False
 
 ##########################################
-# SUBMISSION NOTIFICATION EMAIL
+# SUBMISSION NOTIFICATION EMAIL (INTERNAL)
 ##########################################
 def run_send_submission_notification_email(onboarding_id: int, **kwargs):
     """
-    Directly triggers the submission notification email to designated distribution list
+    Directly triggers the submission notification email to designated internal distribution list
     """
     submission_ref = kwargs.get("submission_ref")
     print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}] ...", flush=True)
