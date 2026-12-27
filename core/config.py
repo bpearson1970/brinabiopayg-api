@@ -20,6 +20,10 @@ PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
 # API Documentation
 SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
 
+# Dev / Prodn Mapping config files
+CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
+BROKER_MAP_FILENAME = os.getenv("BROKER_MAP_FILE", "broker_map.json")
+
 # ##############################################
 # 2. Immediately populate Odoo configs on import
 # ##############################################
@@ -28,15 +32,17 @@ load_all_odoo_params(prefix="payg.")
 # Portal Authentication Settings
 PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_session_secret", default="not_set")
 PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
+PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
 
-# Base & Config Directories
+# ######################################
+# 3. Base & Config Directories and Files
+# ######################################
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_DIR = os.path.join(BASE_DIR, "config")
 
 # Config Files
-CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
 CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
-BROKER_MAP_FILENAME = os.getenv("BROKER_MAP_FILE", "broker_map.json")
 BROKER_MAP_FILE = os.path.join(CONFIG_DIR, BROKER_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
