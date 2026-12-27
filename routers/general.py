@@ -73,7 +73,8 @@ async def trigger_studio_link_webhook(request: Request):
     result = run_studio_link()
     return {"status": "success", **result}
 
-@router.post("/reload-config")
+@router.get("/api/v1/actions/reload-config")
+@router.post("/api/v1/actions/reload-config")
 async def reload_odoo_config_webhook(request: Request):
     """
     Reloads all payg. parameters from Odoo into FastAPI memory.
