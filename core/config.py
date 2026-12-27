@@ -3,7 +3,7 @@ import os
 import json
 
 from functools import lru_cache
-from services.odoo_helpers import get_odoo_param
+from services.odoo_helpers import load_all_odoo_params, get_odoo_param
 
 # Environmental Variables
 BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
@@ -11,6 +11,9 @@ UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
 
 # API Documentation
 SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
+
+# 2. Immediately populate Odoo configs on import
+load_all_odoo_params(prefix="payg.")
 
 # Portal Authentication Settings
 PORTAL_SESSION_SECRET = get_odoo_param("payg.portal_session_secret", default="not_set")
