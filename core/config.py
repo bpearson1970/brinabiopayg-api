@@ -3,7 +3,11 @@ import os
 import json
 
 from functools import lru_cache
-from services.odoo_helpers import load_all_odoo_params, get_odoo_param
+from services.odoo_helpers import (
+    load_all_odoo_params,
+    get_odoo_param,
+    sync_system_params_from_seed,
+)
 
 # ##########################
 # 1. ENVIRONMENTAL VARIABLES
