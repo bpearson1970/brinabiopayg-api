@@ -42,6 +42,10 @@ PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout
 M365_CLIENT_ID = get_odoo_param("payg.M365_client_id", default="not_set")
 M365_TENANT_ID = get_odoo_param("payg.M365_tenant_id", default="not_set")
 
+# Other Email Default Settings
+DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
+DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
+
 # ######################################
 # 3. Base & Config Directories and Files
 # ######################################
