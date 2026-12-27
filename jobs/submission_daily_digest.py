@@ -21,7 +21,7 @@ def run_daily_digest_job():
 
     # Provide a minimal mock request object with base_url
     base_url = BASE_URL.rstrip("/")
-    mock_request = SimpleNamespace(base_url=f"{api_base_url}/")
+    mock_request = SimpleNamespace(base_url=f"{base_url}/")
 
     try:
         if inspect.iscoroutinefunction(daily_notification_email):
