@@ -132,6 +132,41 @@ def run_generate_submission_pdf(onboarding_id: int, **kwargs):
     return True
 
 ##########################################
+# GENERATE SUBMISSION CONFIRMATION EMAIL
+##########################################
+def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
+    """
+    Directly triggers the submission confirmation email.
+    Used by both automatic stage transitions and manual button clicks.
+    """
+    submission_ref = kwargs.get("submission_ref")
+    print(f"[ACTION: EMAIL] Starting confirmation email process for {submission_ref} [ID:#{onboarding_id}]...", flush=True)
+    try:
+        # 1. Fetch required fields from x_payg_onboarding
+        rec = odoo.execute_kw(
+            "x_payg_onboarding",
+            "read",
+            [[onboarding_id], ["x_name", "x_company_name"]],
+        )
+        if not rec:
+            print(f"[ACTION: EMAIL ERROR] Record #{onboarding_id} not found in Odoo", flush=True)
+            return False
+
+        record_data = rec[0]
+        x_name = record_data.get("x_name") or submission_ref
+        x_company_name = record_data.get("x_company_name") or ""
+
+        # 2. Call your existing python service/function directly
+        result = send_submission_review_email_core(x_company_name=x_company_name, x_name=x_name)
+        
+        print(f"[ACTION: EMAIL SUCCESS] Confirmation email sent for {x_name} ({x_company_name})", flush=True)
+        return True
+
+    except Exception as e:
+        print(f"[ACTION: EMAIL ERROR] Failed to send email for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
+        return False
+
+##########################################
 # SUBMISSION NOTIFICATION EMAIL
 ##########################################
 def run_send_submission_notification_email(onboarding_id: int, **kwargs):
