@@ -8,7 +8,7 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
-from core.config import BASE_URL, get_param
+from core.config import BASE_URL, DAILY_DIGEST_TIME_GMT
 from services.odoo_helpers import load_all_odoo_params
 from jobs.submission_daily_digest import run_daily_digest_job
 
@@ -108,7 +108,17 @@ async def lifespan(app: FastAPI):
         print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
     
     # 4. Start Background Scheduler for Daily Digest
-    daily_digest_hour = get_param("onboarding", "payg_daily_digest_email_hour_gmt")
+    raw_time = DAILY_DIGEST_TIME_GMT
+    # Parse raw_time into integer hour and minute with safe fallbacks
+    try:
+        time_parts = str(raw_time).strip().split(":")
+        daily_digest_hour = int(time_parts[0])
+        daily_digest_minute = int(time_parts[1]) if len(time_parts) > 1 else 0
+    except Exception as e:
+        print(f"[SCHEDULER WARN] Could not parse digest time '{raw_time}', defaulting to 07:00 GMT: {e}", flush=True)
+        daily_digest_hour = 7
+        daily_digest_minute = 0
+    
     hour_string = str(daily_digest_hour).strip().zfill(2)
     daily_digest_minute = get_param("onboarding", "payg_daily_digest_email_minute_gmt")
     minute_string = str(daily_digest_minute).strip().zfill(2)
