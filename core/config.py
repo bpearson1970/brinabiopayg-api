@@ -55,6 +55,9 @@ DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="no
 VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
 PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
 
+# Notification Settings (distinguish between 'PRODN' and 'DEV')
+
+
 # ######################################
 # 3. Base & Config Directories and Files
 # ######################################
