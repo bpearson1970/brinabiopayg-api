@@ -11,7 +11,7 @@ from routers.email import (
     send_notification_submission_email,
 )
 
-#from core.config import 
+from core.config import SEND_INTERNAL_SUBMISSION_NOTIFICATION
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
@@ -179,6 +179,13 @@ def run_send_submission_notification_email(onboarding_id: int, **kwargs):
     """
     Directly triggers the submission notification email to designated internal distribution list
     """
+
+    # First check if SEND_INTERNAL_SUBMISSION_NOTIFICATION is ON (=1)
+    notification_send = SEND_INTERNAL_SUBMISSION_NOTIFICATION
+    if str(notification_send).strip() != "1":
+        print(f"[ACTION: NOTIFICATION IS OFF] SEND INTERNAL SUBMISSION_NOTIFICATION = '{notification_send}'", flush=True)
+        return true
+        
     submission_ref = kwargs.get("submission_ref")
     print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}] ...", flush=True)
     try:
