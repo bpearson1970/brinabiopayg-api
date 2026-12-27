@@ -33,6 +33,21 @@
       "description": "Send PAYG Submission Daily Digest - to both internal and external brokers (Yes = 1, No = 0)",
       "value": 0,
       "force_override": false
+    },
+    "payg.broker_map": {
+      "description": "Broker map to that assign Group IDs to brokers - can receive client report summaries and calculate commissions",
+      "value": "broker_map_dev.json",
+      "force_override": true
+    },
+    "payg.client_map": {
+      "description": "Client map to that assign Group IDs and also submission form composition",
+      "value": "client_map_dev.json",
+      "force_override": true
+    },
+    "payg.portal_totp_issuer": {
+      "description": "Issuer of the OTP for access to the portal (name will come up on the authenticator app)",
+      "value": "BrinaBio PAYG (DEV)",
+      "force_override": true
     }
   },
   "prod": {
@@ -68,7 +83,22 @@
     "payg.send_submission_daily_digest": {
       "description": "Send PAYG Submission Daily Digest - to both internal and external brokers (Yes = 1, No = 0)",
       "value": 1,
-      "force_override": false
-    }
+      "force_override": true
+    },
+    "payg.broker_map": {
+      "description": "Broker map to that assign Group IDs to brokers - can receive client report summaries and calculate commissions",
+      "value": "broker_map.json",
+      "force_override": true
+    },
+    "payg.client_map": {
+      "description": "Client map to that assign Group IDs and also submission form composition",
+      "value": "client_map.json",
+      "force_override": true
+    },
+    "payg.portal_totp_issuer": {
+      "description": "Issuer of the OTP for access to the portal (name will come up on the authenticator app)",
+      "value": "BrinaBio PAYG",
+      "force_override": true
+    }    
   }
 }
