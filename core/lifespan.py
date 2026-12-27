@@ -120,7 +120,6 @@ async def lifespan(app: FastAPI):
         daily_digest_minute = 0
     
     hour_string = str(daily_digest_hour).strip().zfill(2)
-    daily_digest_minute = get_param("onboarding", "payg_daily_digest_email_minute_gmt")
     minute_string = str(daily_digest_minute).strip().zfill(2)
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(
