@@ -18,7 +18,7 @@ from core.config import (
     PORTAL_COOKIE_NAME,
     PORTAL_TOKEN_EXPIRY_HOURS,
     PORTAL_SESSION_SECRET,
-    PORTAL_TIMEOUT_MINUTES,
+    PORTAL_SESSION_TIMEOUT_MINUTES,
     BASE_URL,
     PORTAL_TOTP_ISSUER,
 )
@@ -36,7 +36,7 @@ templates = Jinja2Templates(directory="templates")
 
 PORTAL_USER_MODEL = "x_payg_portal_users"
 VERSION_MODEL = "x_payg_version"
-PORTAL_TIMEOUT_SECONDS = PORTAL_TIMEOUT_MINUTES * 60
+PORTAL_TIMEOUT_SECONDS = PORTAL_SESSION_TIMEOUT_MINUTES * 60
 
 class RequestLinkPayload(BaseModel):
     email: str
