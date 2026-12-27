@@ -21,6 +21,8 @@ from core.config import (
     PORTAL_SESSION_TIMEOUT_MINUTES,
     BASE_URL,
     PORTAL_TOTP_ISSUER,
+    PORTAL_USER_MODEL,
+    VERSION_MODEL,
 )
 from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
@@ -34,8 +36,6 @@ from services.dashboard_service import (
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory="templates")
 
-PORTAL_USER_MODEL = "x_payg_portal_users"
-VERSION_MODEL = "x_payg_version"
 PORTAL_TIMEOUT_SECONDS = PORTAL_SESSION_TIMEOUT_MINUTES * 60
 
 class RequestLinkPayload(BaseModel):
