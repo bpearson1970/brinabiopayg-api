@@ -171,10 +171,10 @@ def run_send_submission_confirmation_email(onboarding_id: int, **kwargs):
 ##########################################
 def run_send_submission_notification_email(onboarding_id: int, **kwargs):
     """
-    Directly triggers the submission notification email to payg_submissions@brinamedical.com - distribution list
+    Directly triggers the submission notification email to designated distribution list
     """
     submission_ref = kwargs.get("submission_ref")
-    print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}] to {notification_email} ...", flush=True)
+    print(f"[ACTION: EMAIL] Starting notification email process for {submission_ref} [ID:#{onboarding_id}] ...", flush=True)
     try:
         # 1. Fetch required fields from x_payg_onboarding
         rec = odoo.execute_kw(
@@ -192,12 +192,13 @@ def run_send_submission_notification_email(onboarding_id: int, **kwargs):
 
         # 2. Call your existing python service/function directly
         result = send_notification_submission_email(onboarding_id=onboarding_id)
+        recipient = result.get("recipient") if isinstance(result, dict) else "unknown"
         
-        print(f"[ACTION: NOTIFICATION EMAIL SUCCESS] notification email sent for {x_name} ({x_company_name}) to {notification_email}", flush=True)
+        print(f"[ACTION: NOTIFICATION EMAIL SUCCESS] notification email sent for {x_name} ({x_company_name}) to {recipient}", flush=True)
         return True
 
     except Exception as e:
-        print(f"[ACTION: NOTIFICATION EMAIL ERROR] Failed to send notification email to {notification_email} for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
+        print(f"[ACTION: NOTIFICATION EMAIL ERROR] Failed to send notification email for {submission_ref} [ID:#{onboarding_id}]: {e}", flush=True)
         return False
 
 #####################################################
