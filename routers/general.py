@@ -2,7 +2,7 @@
 import os
 import json
 from datetime import datetime, timezone
-from fastapi import APIRouter, Request, HTTPException,
+from fastapi import APIRouter, Request, HTTPException
 
 from core.config import (
     VERSION_FILE_PATH, 
@@ -81,7 +81,7 @@ async def reload_odoo_config_webhook(request: Request):
 
     # 2. Refresh the in-memory cache
     print("[WEBHOOK TRIGGER] Reloading Odoo system parameters...", flush=True)
-    reloaded_params = load_all_odoo_params(prefix="payg.")
+    reloaded_params = load_all_odoo_params()
 
     return {
         "status": "success",
