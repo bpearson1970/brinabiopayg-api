@@ -10,7 +10,7 @@ from services.odoo_helpers import load_all_odoo_params, get_odoo_param
 # ##########################
 
 # General
-ENVIRONMENT = os.getenv("ENVIRONMENT", "prodn")
+ENVIRONMENT = os.getenv("ENVIRONMENT", "dev")
 BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
 UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
 DATA_DIR = os.getenv("RENDER_DATA_DIRECTORY", "/var/data")
@@ -79,6 +79,7 @@ CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
 BROKER_MAP_FILE = os.path.join(CONFIG_DIR, BROKER_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
+ODOO_SYSTEM_PARAMETER_JSON = os.path.join(CONFIG_DIR, "odoo_system_parameters.json")
 
 # Storage Directories
 try:
