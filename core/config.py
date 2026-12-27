@@ -57,6 +57,9 @@ PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_por
 
 # Notification Settings (distinguish between 'PRODN' and 'DEV')
 
+# Processing Stages
+SUBMISSION_RECEIVED_STAGE_ORDER = int(get_odoo_param("payg.submission_received_stage_order", default=10))
+REVIEW_SUBMISSION_STAGE_ORDER = int(get_odoo_param("payg.review_submission_stage_order", default=20))
 
 # ######################################
 # 3. Base & Config Directories and Files
