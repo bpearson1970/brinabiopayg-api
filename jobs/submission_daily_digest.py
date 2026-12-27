@@ -2,16 +2,16 @@ import os
 import inspect
 import asyncio
 from types import SimpleNamespace
-from core.config import SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY, BASE_URL
+from core.config import SEND_INTERNAL_SUBMISSION_NOTIFICATION, BASE_URL
 from routers.email import daily_notification_email
 from datetime import datetime, timezone
 
 def run_daily_digest_job():
-    env_control = str(SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY).strip().lower()
+    env_control = str(SEND_INTERNAL_SUBMISSION_NOTIFICATION).strip().lower()
 
     if env_control in ("0", "false", "no", "off"):
         print(
-            f"[DAILY DIGEST SKIPPED] SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY is set to '{env_control}'",
+            f"[DAILY DIGEST SKIPPED] SEND_INTERNAL_SUBMISSION_NOTIFICATION is set to '{env_control}'",
             flush=True
         )
         return
