@@ -281,7 +281,7 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
     
     cutoff_24hours = run_stage_query(base_table="x_payg_onboarding_log", stage_order=SUBMISSION_RECEIVED_STAGE_ORDER,
         timeperiod = (now - timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S"))
-    cutoff_7days = run_stage_query(base_table="x_payg_onboarding_log", stage_order=SUBMISSION_RECEIVED_STAGE_ORDER),
+    cutoff_7days = run_stage_query(base_table="x_payg_onboarding_log", stage_order=SUBMISSION_RECEIVED_STAGE_ORDER,
         timeperiod = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S"))
     cutoff_1month = run_stage_query(base_table="x_payg_onboarding_log", stage_order=SUBMISSION_RECEIVED_STAGE_ORDER,
         timeperiod = (now - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S"))
