@@ -19,7 +19,8 @@ from services.odoo_helpers import count_onboarding_submissions
 from utils.doc_helpers import get_email_branding_attachments
 from core.config import (
     BASE_URL, 
-    DAILY_EMAIL_ALERT_ADDRESS,
+    DAILY_DIGEST_RECIPIENT_EMAIL,
+    SUBMISSION_NOTIFICATION_INTERNAL_RECIPIENT_EMAIL,
     BROKER_MAP_FILE,
     SUBMISSION_RECEIVED_STAGE_ORDER,
 )
@@ -112,8 +113,8 @@ async def daily_notification_email(request: Request):
     )
 
     internal_subject = f"{internal_header_title} - {report_date}"
-    internal_recipient = DAILY_EMAIL_ALERT_ADDRESS
-
+    internal_recipient = DAILY_DIGEST_RECIPIENT_EMAIL
+    
     print(f"[DAILY DIGEST NOTIFICATION] Sending Master Digest to {internal_recipient}", flush=True)
     send_result = send_email_with_attachments(
         to_email=internal_recipient,
@@ -239,7 +240,7 @@ def send_notification_submission_email(onboarding_id: int = None, **kwargs):
             status_code=400, detail="Must include 'onboarding_id' or 'x_name'."
         )
         
-    notification_email = kwargs.get("notification_email")
+    notification_email = SUBMISSION_NOTIFICATION_INTERNAL_RECIPIENT_EMAIL
     
     fields_to_read = [
         "id",
