@@ -55,7 +55,11 @@ DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="no
 VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
 PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
 
-# Notification Settings (distinguish between 'PRODN' and 'DEV')
+# Email Notification Settings
+DAILY_DIGEST_RECIPIENT_EMAIL = get_odoo_param("payg.daily_digest_recipient_email", default="odoo@brinamedical.com")
+SUBMISSION_NOTIFICATION_INTERNAL_RECIPIENT_EMAIL = get_odoo_param("payg.submission_notification_internal_recipient_email", default="odoo@brinamedical.com")
+SEND_INTERNAL_SUBMISSION_NOTIFICATION = int(get_odoo_param("payg.send_internal_submission_notification", default=1))
+SEND_SUBMISSION_DAILY_DIGEST = int(get_odoo_param("payg.send_submission_daily_digest", default=1))
 
 # Processing Stages
 SUBMISSION_RECEIVED_STAGE_ORDER = int(get_odoo_param("payg.submission_received_stage_order", default=10))
