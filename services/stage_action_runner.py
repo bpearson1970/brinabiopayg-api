@@ -11,11 +11,11 @@ from routers.email import (
     send_notification_submission_email,
 )
 
-from core.config import SEND_INTERNAL_SUBMISSION_NOTIFICATION
-
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
 )
+
+SEND_INTERNAL_SUBMISSION_NOTIFICATION = int(get_odoo_param("payg.send_internal_submission_notification", default=1))
 
 # ============================================================================
 # 1. LOAD STAGE ACTIONS 
