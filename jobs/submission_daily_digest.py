@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from core.config import BASE_URL
 from routers.email import daily_notification_email
 from datetime import datetime, timezone
+from services.odoo_helpers import get_odoo_param
 
 SEND_SUBMISSION_DAILY_DIGEST = int(get_odoo_param("payg.send_submission_daily_digest", default=1))
 
