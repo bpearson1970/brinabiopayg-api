@@ -80,7 +80,7 @@
     "payg.portal_cookie_name": {
       "count": 14,
       "description": "cookie name used on the portal to determine timeout",
-      "value": "payg_portal_session"",
+      "value": "payg_portal_session",
       "force_override": false
     },
     "payg.portal_user_model": {
@@ -171,7 +171,7 @@
     "payg.portal_cookie_name": {
       "count": 14,
       "description": "cookie name used on the portal to determine timeout",
-      "value": "payg_portal_session"",
+      "value": "payg_portal_session",
       "force_override": false
     },
     "payg.portal_user_model": {
