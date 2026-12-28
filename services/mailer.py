@@ -3,11 +3,10 @@ import requests
 from services.m365_auth import get_access_token
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
-from core.config import M365_GRAPH_ENDPOINT
+from core.config import M365_GRAPH_ENDPOINT, TEMPLATES_DIR
 from services.odoo_helpers import get_odoo_param
 
 # Points to your project's templates directory
-TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
 
 DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
