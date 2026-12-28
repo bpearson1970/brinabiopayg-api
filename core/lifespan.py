@@ -13,6 +13,9 @@ from core.config import BASE_URL
 from services.odoo_helpers import load_all_odoo_params, get_odoo_param
 from jobs.submission_daily_digest import run_daily_digest_job
 
+scheduler = BackgroundScheduler(timezone="UTC")
+DAILY_DIGEST_TIME_GMT = get_odoo_param("payg.daily_digest_time_gmt", default="7:00")
+
 def sync_odoo_webhook_urls():
     """
     Finds Server Actions via their External ID (module.name) from a JSON config
@@ -109,8 +112,6 @@ async def lifespan(app: FastAPI):
         print(f"[STARTUP] Could not resolve version record ID: {e}", flush=True)
     
     # 4. Start Background Scheduler for Daily Digest
-    DAILY_DIGEST_TIME_GMT = get_odoo_param("payg.daily_digest_time_gmt", default="7:00")
-
     raw_time = DAILY_DIGEST_TIME_GMT
     # Parse raw_time into integer hour and minute with safe fallbacks
     try:
@@ -124,7 +125,6 @@ async def lifespan(app: FastAPI):
     
     hour_string = str(daily_digest_hour).strip().zfill(2)
     minute_string = str(daily_digest_minute).strip().zfill(2)
-    scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(
         run_daily_digest_job,
         "cron",
