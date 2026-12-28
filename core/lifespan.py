@@ -5,6 +5,7 @@ import json
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
 
 from services.odoo_client import odoo
 from sync_versions import sync_versions_to_odoo, get_current_version
@@ -125,7 +126,7 @@ async def lifespan(app: FastAPI):
     minute_string = str(daily_digest_minute).strip().zfill(2)
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(
-        run_daily_digest_job,
+        get_odoo_param("payg.run_submissions_daily_digest_job", default="not set"),
         "cron",
         hour=daily_digest_hour,
         minute=daily_digest_minute,
@@ -143,3 +144,34 @@ async def lifespan(app: FastAPI):
     print("[SCHEDULER] Shutting down background scheduler...", flush=True)
     scheduler.shutdown()
     print("[SERVER LIFESPAN] Shutting down...", flush=True)
+
+def reschedule_daily_digest() -> bool:
+    """
+    Reads the latest 'payg.daily_digest_time_gmt' from get_odoo_param
+    and updates the active APScheduler cron job on the fly.
+    """
+    job_id = get_odoo_param("payg.run_submissions_daily_digest_job", default="not set")
+    
+    # 1. Check if the job exists in the scheduler
+    if not scheduler.get_job(job_id):
+        print(f"[SCHEDULER] Job '{job_id}' not found to reschedule.", flush=True)
+        return False
+
+    # 2. Read latest time from in-memory config
+    raw_time = get_odoo_param("payg.daily_digest_time_gmt", default="07:00")
+    try:
+        parts = str(raw_time).strip().split(":")
+        hour = int(parts[0])
+        minute = int(parts[1]) if len(parts) > 1 else 0
+    except Exception as e:
+        print(f"[SCHEDULER WARN] Error parsing time '{raw_time}', defaulting to 07:00: {e}", flush=True)
+        hour, minute = 7, 0
+
+    # 3. Live update the trigger in APScheduler
+    trigger = CronTrigger(hour=hour, minute=minute, second=0, timezone="UTC")
+    scheduler.reschedule_job(job_id, trigger=trigger)
+    
+    h_str = str(hour).zfill(2)
+    m_str = str(minute).zfill(2)
+    print(f"[SCHEDULER RESCHEDULED] Daily digest successfully updated to {h_str}:{m_str} GMT", flush=True)
+    return True
