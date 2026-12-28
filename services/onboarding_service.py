@@ -7,16 +7,18 @@ import json
 import os
 from datetime import datetime, timezone
 from services.odoo_client import odoo
+from services.odoo_helpers import get_odoo_param
+
 from core.config import (
     CONFIG_DIR,
     ONBOARD_RECEIPTS_DIR,
-    SUBMISSION_RECEIVED_STAGE_ORDER,
 )
 
 # --------------------------------------------------
 # Load field mappings
 # --------------------------------------------------
 FIELD_MAP_FILE = os.path.join(CONFIG_DIR, "field_map.json")
+SUBMISSION_RECEIVED_STAGE_ORDER = int(get_odoo_param("payg.submission_received_stage_order", default=10))
 
 def load_field_map():
     with open(FIELD_MAP_FILE, "r", encoding="utf-8") as f:
