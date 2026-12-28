@@ -33,6 +33,7 @@ RENDER_SECRET_PATH = os.getenv("RENDER_SECRET_PATH", "/etc/secrets")
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_DIR = os.path.join(BASE_DIR, "config")
+TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 
 # Config Files
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
