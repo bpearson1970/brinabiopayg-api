@@ -3,11 +3,15 @@ import requests
 from services.m365_auth import get_access_token
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
-from core.config import DEFAULT_SENDER_DISPLAY_NAME, DEFAULT_NOREPLY_EMAIL, M365_GRAPH_ENDPOINT
+from core.config import M365_GRAPH_ENDPOINT
+from services.odoo_helpers import get_odoo_param
 
 # Points to your project's templates directory
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+
+DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
+DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
 
 def render_email_template(template_name: str, context: dict) -> str:
     template = jinja_env.get_template(template_name)
