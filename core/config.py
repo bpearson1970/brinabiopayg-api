@@ -37,6 +37,7 @@ CONFIG_DIR = os.path.join(BASE_DIR, "config")
 # Config Files
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
+STAGES_ACTIONS_JSON = os.path.join(CONFIG_DIR, "stage_actions.json")
 ODOO_SYSTEM_PARAMETER_JSON = os.path.join(CONFIG_DIR, "odoo_system_parameters.json")
 
 # Storage Directories
