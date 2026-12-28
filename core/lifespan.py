@@ -30,7 +30,7 @@ def sync_odoo_webhook_urls():
         print(f"[WEBHOOK SYNC ERROR] Failed to load {config_path}: {e}", flush=True)
         return
 
-    # Resolve API_BASE_URL from environment
+    # Resolve BASE_URL from environment
     base_url = BASE_URL
     if not base_url:
         print("[WEBHOOK SYNC] No BASE_URL defined; skipping webhook sync.", flush=True)
@@ -125,8 +125,8 @@ async def lifespan(app: FastAPI):
     hour_string = str(daily_digest_hour).strip().zfill(2)
     minute_string = str(daily_digest_minute).strip().zfill(2)
     scheduler = BackgroundScheduler(timezone="UTC")
-        scheduler.add_job(
-        run_daily_digest_job),
+    scheduler.add_job(
+        run_daily_digest_job,
         "cron",
         hour=daily_digest_hour,
         minute=daily_digest_minute,
