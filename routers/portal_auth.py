@@ -15,14 +15,8 @@ from pydantic import BaseModel
 
 from services.odoo_client import odoo
 from core.config import (
-    PORTAL_COOKIE_NAME,
-    PORTAL_TOKEN_EXPIRY_HOURS,
     PORTAL_SESSION_SECRET,
-    PORTAL_SESSION_TIMEOUT_MINUTES,
     BASE_URL,
-    PORTAL_TOTP_ISSUER,
-    PORTAL_USER_MODEL,
-    VERSION_MODEL,
 )
 from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
@@ -35,6 +29,13 @@ from services.dashboard_service import (
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory="templates")
+
+PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
+PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
+PORTAL_TOTP_ISSUER = get_odoo_param("payg.portal_totp_issuer", default="not set")
+PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
+VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
+PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
 
 PORTAL_TIMEOUT_SECONDS = PORTAL_SESSION_TIMEOUT_MINUTES * 60
 
