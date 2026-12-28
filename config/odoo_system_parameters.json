@@ -96,7 +96,7 @@
     "payg.submission_received_stage_order": {
       "count": 17,
       "description": "Definining the first stage order where the PDF needs to be created",
-      "value": 10
+      "value": 10,
       "force_override": false
     }
   },
@@ -187,7 +187,7 @@
     "payg.submission_received_stage_order": {
       "count": 17,
       "description": "Definining the first stage order where the PDF needs to be created",
-      "value": 10
+      "value": 10,
       "force_override": false
     }
   }
