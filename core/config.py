@@ -73,21 +73,21 @@ sync_system_params_from_seed()
 # Load the updated parameters
 load_all_odoo_params(prefix="payg.")
 
+# Now use get_odoo_param to access the parameter
+
 # Portal Authentication and Security Settings
-PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
-PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
-PORTAL_TOTP_ISSUER = get_odoo_param("payg.portal_totp_issuer", default="not set")
-PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
+# PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
+# PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
+# PORTAL_TOTP_ISSUER = get_odoo_param("payg.portal_totp_issuer", default="not set")
+# PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
 
 # Email Default Settings
 DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
 DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
 
 # Dev / Prodn Mapping config files
-CLIENT_MAP_FILENAME = get_odoo_param("payg.client_map", default="client_map")
-BROKER_MAP_FILENAME = get_odoo_param("payg.broker_map", default="broker_map")
-CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
-BROKER_MAP_FILE = os.path.join(CONFIG_DIR, BROKER_MAP_FILENAME)
+CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, get_odoo_param("payg.client_map", default="client_map"))
+BROKER_MAP_FILE = os.path.join(CONFIG_DIR, get_odoo_param("payg.broker_map", default="broker_map"))
 
 # Odoo Model Names
 VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
