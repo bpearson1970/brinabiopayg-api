@@ -12,20 +12,24 @@ from fastapi import APIRouter, Request, HTTPException, Response, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
-
 from services.odoo_client import odoo
+
 from core.config import (
     PORTAL_SESSION_SECRET,
     BASE_URL,
 )
+
 from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
+
 from services.dashboard_service import (
     load_user_dashboard,
     get_chart_def,
     fetch_pipeline_metrics,
     fetch_submissions_drilldown,
 )
+
+from services.odoo_helpers import get_odoo_param
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory="templates")
