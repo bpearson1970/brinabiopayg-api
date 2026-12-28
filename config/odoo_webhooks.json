@@ -33,5 +33,10 @@
     "description": "PAYG Odoo System Parameter Server Upload",
     "external_id": "studio_customization.payg_odoo_system_parameter_server_upload",
     "endpoint_path": "/api/v1/actions/reload-config"
-  }  
+  },
+  {
+    "description": "PAYG Odoo System Parameter Server Upload (Auto)",
+    "external_id": "studio_customization.payg_auto_refresh_odoo_system_parameters_webhook",
+    "endpoint_path": "/api/v1/actions/reload-config"
+  }
 ]
