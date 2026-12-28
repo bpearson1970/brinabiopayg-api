@@ -76,12 +76,6 @@ load_all_odoo_params(prefix="payg.")
 
 # Now use get_odoo_param to access the parameter
 
-# Portal Authentication and Security Settings
-# PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
-# PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
-# PORTAL_TOTP_ISSUER = get_odoo_param("payg.portal_totp_issuer", default="not set")
-# PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
-
 # Email Default Settings
 DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
 DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
@@ -89,24 +83,3 @@ DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="no
 # Dev / Prodn Mapping config files
 CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, get_odoo_param("payg.client_map", default="client_map"))
 BROKER_MAP_FILE = os.path.join(CONFIG_DIR, get_odoo_param("payg.broker_map", default="broker_map"))
-
-# Odoo Model Names
-VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
-PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
-
-# Email Notification Settings
-DAILY_DIGEST_RECIPIENT_EMAIL = get_odoo_param("payg.daily_digest_recipient_email", default="odoo@brinamedical.com")
-SUBMISSION_NOTIFICATION_INTERNAL_RECIPIENT_EMAIL = get_odoo_param("payg.submission_notification_internal_recipient_email", default="odoo@brinamedical.com")
-SEND_INTERNAL_SUBMISSION_NOTIFICATION = int(get_odoo_param("payg.send_internal_submission_notification", default=1))
-SEND_SUBMISSION_DAILY_DIGEST = int(get_odoo_param("payg.send_submission_daily_digest", default=1))
-
-# Processing Stages
-SUBMISSION_RECEIVED_STAGE_ORDER = int(get_odoo_param("payg.submission_received_stage_order", default=10))
-
-# Other
-DAILY_DIGEST_TIME_GMT = get_odoo_param("payg.daily_digest_time_gmt", default="7:00")
-
-
-
-
-
