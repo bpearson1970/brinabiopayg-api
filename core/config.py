@@ -74,11 +74,7 @@ sync_system_params_from_seed()
 # Load the updated parameters
 load_all_odoo_params(prefix="payg.")
 
-# Now use get_odoo_param to access the parameter
-
-# Email Default Settings
-DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
-DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
+#### Now use get_odoo_param to access the parameter ####
 
 # Dev / Prodn Mapping config files
 CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, get_odoo_param("payg.client_map", default="client_map"))
