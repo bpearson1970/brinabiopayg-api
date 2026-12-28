@@ -3,6 +3,7 @@ import os
 import json
 from datetime import datetime, timezone
 from fastapi import APIRouter, Request, HTTPException
+from core.lifespan import reschedule_daily_digest
 
 from core.config import (
     VERSION_FILE_PATH, 
@@ -85,6 +86,9 @@ async def reload_odoo_config_webhook(request: Request):
     print("[WEBHOOK TRIGGER] Reloading Odoo system parameters...", flush=True)
     reloaded_params = load_all_odoo_params()
 
+    # 3. Reschedule the daily digest job live!
+    reschedule_daily_digest()
+    
     return {
         "status": "success",
         "message": f"Successfully reloaded {len(reloaded_params)} parameters",
