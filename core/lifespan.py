@@ -125,14 +125,14 @@ async def lifespan(app: FastAPI):
     hour_string = str(daily_digest_hour).strip().zfill(2)
     minute_string = str(daily_digest_minute).strip().zfill(2)
     scheduler = BackgroundScheduler(timezone="UTC")
-    scheduler.add_job(
-        get_odoo_param("payg.run_submissions_daily_digest_job", default="not set"),
+        scheduler.add_job(
+        run_daily_digest_job),
         "cron",
         hour=daily_digest_hour,
         minute=daily_digest_minute,
         second=0,
         misfire_grace_time=3600,
-        id="payg_submission_daily_digest"
+        id=get_odoo_param("payg.job_id_submissions_daily_digest")
     )
     scheduler.start()
     app.state.scheduler = scheduler
