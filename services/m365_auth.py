@@ -1,19 +1,15 @@
 import os
 import msal
 
-TENANT_ID = os.getenv("M365_TENANT_ID")
-CLIENT_ID = os.getenv("M365_CLIENT_ID")
+from core.config import M365_CLIENT_ID, M365_TENANT_ID, RENDER_SECRET_PATH, M365_TOKEN_FILE
 
-RENDER_SECRET_PATH = "/etc/secrets/m365_token.json"
-LOCAL_TOKEN_PATH = "m365_token.json"
-
-if os.path.exists(RENDER_SECRET_PATH):
-    TOKEN_CACHE_FILE = RENDER_SECRET_PATH
+if os.path.exists(os.path.join(RENDER_SECRET_PATH, M365_TOKEN_FILE)):
+    TOKEN_CACHE_FILE = os.path.join(RENDER_SECRET_PATH, M365_TOKEN_FILE)
 else:
-    TOKEN_CACHE_FILE = os.getenv("M365_TOKEN_CACHE", LOCAL_TOKEN_PATH)
+    TOKEN_CACHE_FILE = M365_TOKEN_FILE
 
 DEFAULT_SCOPES = ["Mail.Send"]
-AUTHORITY = f"https://login.microsoftonline.com/{TENANT_ID}"
+AUTHORITY = f"https://login.microsoftonline.com/{M365_TENANT_ID}"
 
 
 def get_access_token(scopes: list[str] = None) -> str:
@@ -35,7 +31,7 @@ def get_access_token(scopes: list[str] = None) -> str:
         cache.deserialize(f.read())
 
     app = msal.PublicClientApplication(
-        CLIENT_ID,
+        M365_CLIENT_ID,
         authority=AUTHORITY,
         token_cache=cache
     )

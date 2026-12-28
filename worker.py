@@ -4,13 +4,13 @@ import shutil
 from datetime import datetime
 import time
 from services.odoo_client import odoo
+from routers.general import get_version
 
 DEPOSIT_DIR = "/var/data/event_deposit"
 PROCESSED_DIR = "/var/data/event_processed"
 ERROR_DIR = "/var/data/event_error"
 
-SCHEMA_VERSION = os.getenv("SCHEMA_VERSION", "1.0")
-
+SCHEMA_VERSION = get_version()
 
 def sanitize_filename(name: str) -> str:
     """

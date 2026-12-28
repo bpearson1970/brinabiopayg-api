@@ -1,8 +1,11 @@
 # services/odoo_helpers.py
 
+import os
+import json
+
 from typing import Optional, List, Dict, Any
 from services.odoo_client import odoo
-
+from core.config import ENVIRONMENT, ODOO_SYSTEM_PARAMETER_JSON
 
 def post_chatter_note(
     model: str,
@@ -236,3 +239,101 @@ def count_onboarding_submissions(form_ids: list = None, since_datetime: str = No
         "search_count",
         [domain]
     )
+
+# In-memory store for Odoo system parameters
+ODOO_CONFIG: Dict[str, Any] = {}
+
+def load_all_odoo_params(prefix: str = "payg.") -> Dict[str, str]:
+    """
+    Fetches all parameters matching the prefix using odoo.search_read
+    and caches them in ODOO_CONFIG.
+    """
+    global ODOO_CONFIG
+    try:
+        records = odoo.search_read(
+            model="ir.config_parameter",
+            domain=[["key", "=like", f"{prefix}%"]],
+            fields=["key", "value"],
+            limit=200
+        )
+        ODOO_CONFIG = {r["key"]: r["value"] for r in (records or [])}
+        print(f"[STARTUP CONFIG] Loaded {len(ODOO_CONFIG)} params from Odoo:", flush=True)
+        for k, v in ODOO_CONFIG.items():
+            print(f"  • {k} = {v}", flush=True)
+        return ODOO_CONFIG
+        
+    except Exception as e:
+        print(f"[STARTUP CONFIG ERROR] Could not fetch params from Odoo: {e}", flush=True)
+        return ODOO_CONFIG
+
+def get_odoo_param(key: str, default: Optional[str] = None) -> Optional[str]:
+    """
+    Reads a parameter from cache. If cache is empty, loads it first.
+    """
+    global ODOO_CONFIG
+    if not ODOO_CONFIG:
+        load_all_odoo_params(prefix="payg.")
+    
+    return ODOO_CONFIG.get(key, default)
+
+def sync_system_params_from_seed():
+    """
+    Reads parameters for the active environment (dev/prod) from seed_path.
+    - If the parameter does not exist in Odoo, it creates it.
+    - If force_override is True, it overwrites the Odoo value.
+    - If force_override is False, it preserves existing Portal/Odoo edits.
+    """
+    
+    seed_path = ODOO_SYSTEM_PARAMETER_JSON
+    
+    if not os.path.exists(seed_path):
+        print(f"[SEED CONFIG] No seed file found at '{seed_path}', skipping.", flush=True)
+        return
+
+    try:
+        with open(seed_path, "r", encoding="utf-8") as f:
+            all_seeds = json.load(f)
+
+        env_seeds = all_seeds.get(ENVIRONMENT, {})
+        if not env_seeds:
+            print(f"[SEED CONFIG] No configuration found for environment '{ENVIRONMENT}'", flush=True)
+            return
+
+        # 1. Fetch current values already in Odoo
+        seed_keys = list(env_seeds.keys())
+        existing_records = odoo.search_read(
+            model="ir.config_parameter",
+            domain=[["key", "in", seed_keys]],
+            fields=["key", "value"],
+            limit=200
+        )
+        existing_map = {r["key"]: r["value"] for r in (existing_records or [])}
+
+        created_count = 0
+        updated_count = 0
+
+        # 2. Iterate and apply based on force_override
+        for key, item in env_seeds.items():
+            # Handle both {"value": "...", "force_override": true} and plain "..."
+            if isinstance(item, dict):
+                seed_val = str(item.get("value", ""))
+                force_override = item.get("force_override", False)
+            else:
+                seed_val = str(item)
+                force_override = False
+
+            if key not in existing_map:
+                # Key does not exist in Odoo -> Create it
+                odoo.execute_kw("ir.config_parameter", "set_param", [key, seed_val])
+                print(f"[SEED CONFIG] + Created in Odoo: {key} = '{seed_val}'", flush=True)
+                created_count += 1
+            elif force_override and existing_map[key] != seed_val:
+                # Key exists, but force_override is True and value changed -> Overwrite
+                odoo.execute_kw("ir.config_parameter", "set_param", [key, seed_val])
+                print(f"[SEED CONFIG] ↻ Force-Overrode in Odoo: {key} = '{seed_val}' (was '{existing_map[key]}')", flush=True)
+                updated_count += 1
+
+        print(f"[SEED CONFIG] Complete for '{ENVIRONMENT}'. Created: {created_count}, Overridden: {updated_count}", flush=True)
+
+    except Exception as e:
+        print(f"[SEED CONFIG ERROR] Failed to sync parameters from {seed_path}: {e}", flush=True)

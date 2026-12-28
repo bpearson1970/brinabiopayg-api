@@ -3,16 +3,14 @@ import requests
 from services.m365_auth import get_access_token
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
-
-GRAPH_ENDPOINT = "https://graph.microsoft.com/v1.0/me/sendMail"
+from core.config import M365_GRAPH_ENDPOINT, TEMPLATES_DIR
+from services.odoo_helpers import get_odoo_param
 
 # Points to your project's templates directory
-TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
 jinja_env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
 
-# Default sender details (fallback if not specified)
-DEFAULT_SENDER_DISPLAY_NAME = "PAYG On-boarding Team"
-DEFAULT_NOREPLY_EMAIL = "noreply@brinamedical.com"
+DEFAULT_SENDER_DISPLAY_NAME = get_odoo_param("payg.default_sender_display_name", default="PAYG On-boarding Team")
+DEFAULT_NOREPLY_EMAIL = get_odoo_param("payg.default_noreply_email", default="noreply@brinamedical.com")
 
 def render_email_template(template_name: str, context: dict) -> str:
     template = jinja_env.get_template(template_name)
@@ -114,7 +112,7 @@ def send_email_with_attachments(
         "Content-Type": "application/json"
     }
 
-    response = requests.post(GRAPH_ENDPOINT, headers=headers, json=payload)
+    response = requests.post(M365_GRAPH_ENDPOINT, headers=headers, json=payload)
 
     if response.status_code == 202:
         return {"success": True, "message": f"Email successfully dispatched to {to_email}"}

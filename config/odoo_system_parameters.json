@@ -1,0 +1,194 @@
+{
+  "dev": {
+    "payg.daily_digest_recipient_email": {
+      "count": 1,
+      "description": "Internal recipient of the Daily Digest emails",
+      "value": "odoo@brinamedical.com",
+      "force_override": false
+    },
+    "payg.submission_notification_internal_recipient_email": {
+      "count": 2,
+      "description": "Internal recipient of Submission Notification email",
+      "value": "odoo@brinamedical.com",
+      "force_override": false
+    },
+    "payg.daily_digest_time_gmt": {
+      "count": 3,
+      "value": "07:00",
+      "force_override": false
+    },
+    "payg.portal_session_timeout_minutes": {
+      "count": 4,
+      "description": "Portal session timeout (in minutes)",
+      "value": 60,
+      "force_override": true
+    },
+    "payg.portal_token_expiry_hours": {
+      "count": 5,
+      "description": "Portal token expiry (in hours)",
+      "value": 12,
+      "force_override": true
+    },
+    "payg.send_internal_submission_notification": {
+      "count": 6,
+      "description": "Send internal submission notification (Yes = 1, No = 0)",
+      "value": 1,
+      "force_override": false
+    },
+    "payg.send_submission_daily_digest": {
+      "count": 7,
+      "description": "Send PAYG Submission Daily Digest - to both internal and external brokers (Yes = 1, No = 0)",
+      "value": 1,
+      "force_override": false
+    },
+    "payg.broker_map": {
+      "count": 8,
+      "description": "Broker map to that assign Group IDs to brokers - can receive client report summaries and calculate commissions",
+      "value": "broker_map_dev.json",
+      "force_override": true
+    },
+    "payg.client_map": {
+      "count": 9,
+      "description": "Client map to that assign Group IDs and also submission form composition",
+      "value": "client_map_dev.json",
+      "force_override": true
+    },
+    "payg.portal_totp_issuer": {
+      "count": 10,
+      "description": "Issuer of the OTP for access to the portal (name will come up on the authenticator app)",
+      "value": "BrinaBio PAYG (DEV)",
+      "force_override": true
+    },
+    "payg.default_noreply_email": {
+      "count": 11,
+      "description": "Sender of the automated emails - NO REPLY",
+      "value": "noreply@brinamedical.com",
+      "force_override": false
+    },
+    "payg.default_sender_display_name": {
+      "count": 12,
+      "description": "Display name of sender of the automated emails",
+      "value": "PAYG On-boarding Team",
+      "force_override": false
+    },
+    "payg.job_id_submissions_daily_digest": {
+      "count": 13,
+      "description": "Cron Job ID to run the submissions daily digest",
+      "value": "payg_submission_daily_digest",
+      "force_override": false
+    },
+    "payg.portal_cookie_name": {
+      "count": 14,
+      "description": "cookie name used on the portal to determine timeout",
+      "value": "payg_portal_session",
+      "force_override": false
+    },
+    "payg.portal_user_model": {
+      "count": 15,
+      "value": "x_payg_portal_users",
+      "force_override": false
+    },
+    "payg.version_model": {
+      "count": 16,
+      "value": "x_payg_version",
+      "force_override": false
+    },
+    "payg.submission_received_stage_order": {
+      "count": 17,
+      "description": "Definining the first stage order where the PDF needs to be created",
+      "value": 10,
+      "force_override": false
+    }
+  },
+  "prod": {
+    "payg.daily_digest_recipient_email": {
+      "description": "Internal recipient of the Daily Digest emails",
+      "value": "payg_submissions@brinamedical.com",
+      "force_override": true
+    },
+    "payg.submission_notification_internal_email_recipient": {
+      "description": "Internal recipient Submission Notification email",
+      "value": "payg_submissions@brinamedical.com",
+      "force_override": true
+    },
+    "payg.daily_digest_time_gmt": {
+      "value": "07:00",
+      "force_override": true
+    },
+    "payg.portal_session_timeout_minutes": {
+      "description": "Portal session timeout (in minutes)",
+      "value": 60,
+      "force_override": true
+    },
+    "payg.portal_token_expiry_hours": {
+      "description": "Portal token expiry (in hours)",
+      "value": 24,
+      "force_override": true
+    },
+    "payg.send_internal_submission_notification": {
+      "description": "Send internal submission notification (Yes = 1, No = 0)",
+      "value": 1,
+      "force_override": false
+    },
+    "payg.send_submission_daily_digest": {
+      "description": "Send PAYG Submission Daily Digest - to both internal and external brokers (Yes = 1, No = 0)",
+      "value": 1,
+      "force_override": true
+    },
+    "payg.broker_map": {
+      "description": "Broker map to that assign Group IDs to brokers - can receive client report summaries and calculate commissions",
+      "value": "broker_map.json",
+      "force_override": true
+    },
+    "payg.client_map": {
+      "description": "Client map to that assign Group IDs and also submission form composition",
+      "value": "client_map.json",
+      "force_override": true
+    },
+    "payg.portal_totp_issuer": {
+      "description": "Issuer of the OTP for access to the portal (name will come up on the authenticator app)",
+      "value": "BrinaBio PAYG",
+      "force_override": true
+    },
+    "payg.default_noreply_email": {
+      "count": 11,
+      "description": "Sender of the automated emails - NO REPLY",
+      "value": "noreply@brinamedical.com",
+      "force_override": false
+    },
+    "payg.default_sender_display_name": {
+      "count": 12,
+      "description": "Display name of sender of the automated emails",
+      "value": "PAYG On-boarding Team",
+      "force_override": false
+    },
+    "payg.job_id_submissions_daily_digest": {
+      "count": 13,
+      "description": "Cron Job ID to run the submissions daily digest",
+      "value": "payg_submission_daily_digest",
+      "force_override": false
+    },
+    "payg.portal_cookie_name": {
+      "count": 14,
+      "description": "cookie name used on the portal to determine timeout",
+      "value": "payg_portal_session",
+      "force_override": false
+    },
+    "payg.portal_user_model": {
+      "count": 15,
+      "value": "x_payg_portal_users",
+      "force_override": false
+    },
+    "payg.version_model": {
+      "count": 16,
+      "value": "x_payg_version",
+      "force_override": false
+    },
+    "payg.submission_received_stage_order": {
+      "count": 17,
+      "description": "Definining the first stage order where the PDF needs to be created",
+      "value": 10,
+      "force_override": false
+    }
+  }
+}

@@ -12,17 +12,16 @@ from fastapi import APIRouter, Request, HTTPException, Response, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
-
 from services.odoo_client import odoo
+
 from core.config import (
-    PORTAL_COOKIE_NAME,
-    PORTAL_TOKEN_EXPIRY_HOURS,
     PORTAL_SESSION_SECRET,
-    API_BASE_URL,
-    PORTAL_TOTP_ISSUER,
+    BASE_URL,
 )
+
 from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
+
 from services.dashboard_service import (
     load_user_dashboard,
     get_chart_def,
@@ -30,13 +29,19 @@ from services.dashboard_service import (
     fetch_submissions_drilldown,
 )
 
+from services.odoo_helpers import get_odoo_param
+
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory="templates")
 
-PORTAL_USER_MODEL = "x_payg_portal_users"
-VERSION_MODEL = "x_payg_version"
-PORTAL_TIMEOUT_MINUTES = int(os.getenv("PORTAL_SESSION_TIMEOUT_MINUTES", "60"))
-PORTAL_TIMEOUT_SECONDS = PORTAL_TIMEOUT_MINUTES * 60
+PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
+PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
+PORTAL_TOTP_ISSUER = get_odoo_param("payg.portal_totp_issuer", default="not set")
+PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
+VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
+PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
+
+PORTAL_TIMEOUT_SECONDS = PORTAL_SESSION_TIMEOUT_MINUTES * 60
 
 class RequestLinkPayload(BaseModel):
     email: str
@@ -180,7 +185,7 @@ async def request_magic_link(request: Request):
     )
 
     # Build activation link using dynamic API_BASE_URL
-    base_url = API_BASE_URL.rstrip("/")
+    base_url = BASE_URL.rstrip("/")
     login_url = f"{base_url}/portal/auth/verify?token={token}"
     user_name = user.get("x_name") or "Unknown"
     branding_context = get_html_branding_context()
@@ -565,7 +570,7 @@ def show_dashboard(request: Request):
             last_login_iso = user["x_last_login"]
 
     # After user validation passes:
-    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_TIMEOUT_MINUTES)
+    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_SESSION_TIMEOUT_MINUTES)
     
     # Extend session in Odoo
     try:
@@ -594,7 +599,7 @@ def show_dashboard(request: Request):
         last_login_iso=last_login_iso,
         app_version=app_version,
         version_date=version_date,
-        timeout_minutes=PORTAL_TIMEOUT_MINUTES,
+        timeout_minutes=PORTAL_SESSION_TIMEOUT_MINUTES,
         **branding
     )
 

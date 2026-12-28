@@ -3,18 +3,26 @@ import os
 import json
 from datetime import datetime, timezone
 from fastapi import APIRouter, Request, HTTPException
+from core.lifespan import reschedule_daily_digest
 
-from core.config import VERSION_FILE_PATH, EVENT_DIR, LOG_DIR
-from services.odoo_helpers import run_studio_link
+from core.config import (
+    VERSION_FILE_PATH, 
+    EVENT_DIR, 
+    LOG_DIR,
+    load_all_odoo_params,
+)
+
+from services.odoo_helpers import (
+    run_studio_link,
+)
+
 from services.odoo_client import odoo
 
 router = APIRouter(tags=["System, Diagnostics and General"])
 
-
 @router.get("/")
 def home():
     return {"message": "Welcome to BrinaBioPAYG API"}
-
 
 @router.get("/version.json")
 def get_version(request: Request):
@@ -66,3 +74,23 @@ async def trigger_studio_link_webhook(request: Request):
     """Odoo or external webhook for creating a studio link for fields created in Odoo outside Studio."""
     result = run_studio_link()
     return {"status": "success", **result}
+
+@router.get("/api/v1/actions/reload-config")
+@router.post("/api/v1/actions/reload-config")
+async def reload_odoo_config_webhook(request: Request):
+    """
+    Reloads all payg. parameters from Odoo into FastAPI memory.
+    """
+
+    # 2. Refresh the in-memory cache
+    print("[WEBHOOK TRIGGER] Reloading Odoo system parameters...", flush=True)
+    reloaded_params = load_all_odoo_params()
+
+    # 3. Reschedule the daily digest job live!
+    reschedule_daily_digest()
+    
+    return {
+        "status": "success",
+        "message": f"Successfully reloaded {len(reloaded_params)} parameters",
+        "keys": list(reloaded_params.keys())
+    }

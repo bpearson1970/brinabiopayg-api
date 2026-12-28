@@ -2,39 +2,46 @@
 import os
 import json
 
-from functools import lru_cache
+# ##########################
+# 1. ENVIRONMENTAL VARIABLES
+# ##########################
 
-# Base URL & Security
-API_BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
-API_KEY = os.getenv("BRINABIOPAYG_API_KEY", "")
+# General
+ENVIRONMENT = os.getenv("ENVIRONMENT", "dev")
+BASE_URL = os.getenv("BASE_URL", "https://brinabiopayg-api-dev.onrender.com").rstrip("/")
 UNDER_MAINTENANCE = os.getenv("UNDER_MAINTENANCE", "0") == "1"
+DATA_DIR = os.getenv("RENDER_DATA_DIRECTORY", "/var/data")
+
+print(f"[ENVIRONMENT DETECTED] Server running in '{ENVIRONMENT.upper()}' mode", flush=True)
+
+# Portal
+PORTAL_SESSION_SECRET = os.getenv("PORTAL_SESSION_SECRET")
 
 # API Documentation
 SHOW_DOCS = os.getenv("SHOW_DOCS", "0") == "1"
 
-# Portal Authentication Settings
-PORTAL_SESSION_SECRET = os.getenv("PORTAL_SESSION_SECRET", "super-secret-dev-key-change-in-prod")
-PORTAL_COOKIE_NAME = "payg_portal_session"
-PORTAL_TOKEN_EXPIRY_HOURS = int(os.getenv("PORTAL_TOKEN_EXPIRY_HOURS", "24"))
-PORTAL_TOTP_ISSUER = os.getenv("PORTAL_TOTP_ISSUER", "BrinaBio PAYG")
+# M365 Fixed Settings
+M365_CLIENT_ID = os.getenv("M365_CLIENT_ID", "not set")
+M365_TENANT_ID = os.getenv("M365_TENANT_ID", "not set")
+M365_GRAPH_ENDPOINT = os.getenv("M365_GRAPH_ENDPOINT", "https://graph.microsoft.com/v1.0/me/sendMail")
+M365_TOKEN_FILE = os.getenv("M365_TOKEN_FILE", "m365_token.json")
+RENDER_SECRET_PATH = os.getenv("RENDER_SECRET_PATH", "/etc/secrets")
 
-# Base & Config Directories
+# ######################################
+# 2. Base & Config Directories and Files
+# ######################################
+
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_DIR = os.path.join(BASE_DIR, "config")
+TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 
 # Config Files
-CLIENT_MAP_FILENAME = os.getenv("CLIENT_MAP_FILE", "client_map.json")
-CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, CLIENT_MAP_FILENAME)
-BROKER_MAP_FILENAME = os.getenv("BROKER_MAP_FILE", "broker_map.json")
-BROKER_MAP_FILE = os.path.join(CONFIG_DIR, BROKER_MAP_FILENAME)
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
 SECTION_CATALOG = os.path.join(CONFIG_DIR, "section_catalog.json")
-PARAMETER_FILE = os.path.join(CONFIG_DIR, "global_parameters.json")
-DAILY_EMAIL_ALERT_ADDRESS = os.getenv("DAILY_EMAIL_ALERT_ADDRESS")
-SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY = os.getenv("SEND_INTERNAL_NOTIFICATION_SUBMISSION_DAILY", "0")
+STAGES_ACTIONS_JSON = os.path.join(CONFIG_DIR, "stage_actions.json")
+ODOO_SYSTEM_PARAMETER_JSON = os.path.join(CONFIG_DIR, "odoo_system_parameters.json")
 
 # Storage Directories
-DATA_DIR = os.getenv("DATA_DIR", "/var/data")
 try:
     os.makedirs(DATA_DIR, exist_ok=True)
 except (PermissionError, OSError):
@@ -48,21 +55,28 @@ ONBOARD_RECEIPTS_DIR = os.path.join(DATA_DIR, "onboard", "odoo_receipts")  # <--
 for directory in [EVENT_DIR, LOG_DIR, ONBOARD_SUBMISSIONS_DIR, ONBOARD_RECEIPTS_DIR]:
     os.makedirs(directory, exist_ok=True)
 
-# Load Global Parameters
-@lru_cache(maxsize=1)
-def load_global_parameters() -> dict:
-    """Reads and caches global parameters JSON in memory."""
-    if not os.path.exists(PARAMETER_FILE):
-        print(f"[CONFIG WARNING] {PARAMETER_FILE} not found.", flush=True)
-        return {}
-    try:
-        with open(PARAMETER_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
-    except Exception as e:
-        print(f"[CONFIG ERROR] Failed to read {PARAMETER_FILE}: {e}", flush=True)
-        return {}
+# #########################################################################################
+# 3. Import from Odoo Helper to dynamically update parameters to set defaults in JSON file
+# #########################################################################################
 
-def get_param(section: str, key: str, default=None):
-    """Generic lookup: get_param('onboarding', 'submission_received_stage_order', 10)"""
-    return load_global_parameters().get(section, {}).get(key, default)
+from services.odoo_helpers import (
+    load_all_odoo_params,
+    get_odoo_param,
+    sync_system_params_from_seed,
+)
 
+# ##############################################
+# 4. Odoo parameters
+# ##############################################
+
+# Update Odoo parameters from odoo_system_parameters.json
+sync_system_params_from_seed()
+
+# Load the updated parameters
+load_all_odoo_params(prefix="payg.")
+
+#### Now use get_odoo_param to access the parameter ####
+
+# Dev / Prodn Mapping config files
+CLIENT_MAP_FILE = os.path.join(CONFIG_DIR, get_odoo_param("payg.client_map", default="client_map"))
+BROKER_MAP_FILE = os.path.join(CONFIG_DIR, get_odoo_param("payg.broker_map", default="broker_map"))

@@ -223,5 +223,20 @@
     "version": "5.3",
     "updated": "2026-12-21",
     "update_description": "Production update for 5.2.2.01"
+  },
+  {
+    "version": "5.3.01 Beta",
+    "updated": "2026-12-26",
+    "update_description": "Moving global variables into Odoo [x_payg_parameters] from JSON files and Render Environmental Variables"
+  },
+  {
+    "version": "5.4 Beta",
+    "updated": "2026-12-28",
+    "update_description": "Completed re-oganisation of global variables, including automated updates when changes made in Odoo. Using Odoo System Paramters, not a new model as per 5.3.01"
+  },
+  {
+    "version": "5.4",
+    "updated": "2026-12-28",
+    "update_description": "Migrate updates since v5.3 to prodn"
   }
 ]

@@ -28,5 +28,15 @@
     "description": "PAYG Onboarding Submissions Daily Digest Email",
     "external_id": "studio_customization.payg_onboarding_submissions_daily_digest_webhook",
     "endpoint_path": "/api/v1/email/send-daily-notification"
-  }  
+  },
+  {
+    "description": "PAYG Odoo System Parameter Server Upload",
+    "external_id": "studio_customization.payg_odoo_system_parameter_server_upload",
+    "endpoint_path": "/api/v1/actions/reload-config"
+  },
+  {
+    "description": "PAYG Odoo System Parameter Server Upload (Auto)",
+    "external_id": "studio_customization.payg_auto_refresh_odoo_system_parameters_webhook",
+    "endpoint_path": "/api/v1/actions/reload-config"
+  }
 ]
