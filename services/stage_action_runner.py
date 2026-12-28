@@ -11,6 +11,8 @@ from routers.email import (
     send_notification_submission_email,
 )
 
+from services.odoo_helpers import get_odoo_param
+
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
 )
