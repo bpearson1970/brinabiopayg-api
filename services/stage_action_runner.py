@@ -12,11 +12,9 @@ from routers.email import (
 )
 
 from services.odoo_helpers import get_odoo_param
+from core.config import STAGES_ACTIONS_JSON
 
-CONFIG_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "../config/stage_actions.json")
-)
-
+CONFIG_PATH = STAGES_ACTIONS_JSON
 SEND_INTERNAL_SUBMISSION_NOTIFICATION = int(get_odoo_param("payg.send_internal_submission_notification", default=1))
 
 # ============================================================================
