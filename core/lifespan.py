@@ -150,7 +150,7 @@ def reschedule_daily_digest() -> bool:
     Reads the latest 'payg.daily_digest_time_gmt' from get_odoo_param
     and updates the active APScheduler cron job on the fly.
     """
-    job_id = get_odoo_param("payg.run_submissions_daily_digest_job", default="not set")
+    job_id = get_odoo_param("payg.job_id_submissions_daily_digest")
     
     # 1. Check if the job exists in the scheduler
     if not scheduler.get_job(job_id):
