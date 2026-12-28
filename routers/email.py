@@ -12,23 +12,26 @@ from services.odoo_helpers import (
     post_chatter_note,
     supersede_older_comms,
     run_stage_query,
+    get_odoo_param,
 )
+
 from services.mailer import send_email_with_attachments
 from services.utils import load_image_b64, generate_email_pdf
 from services.odoo_helpers import count_onboarding_submissions
 from utils.doc_helpers import get_email_branding_attachments
+
 from core.config import (
     BASE_URL, 
-    DAILY_DIGEST_RECIPIENT_EMAIL,
-    SUBMISSION_NOTIFICATION_INTERNAL_RECIPIENT_EMAIL,
     BROKER_MAP_FILE,
-    SUBMISSION_RECEIVED_STAGE_ORDER,
 )
 
 router = APIRouter(prefix="/api/v1/email", tags=["Email Workflows"])
 templates = Jinja2Templates(directory="templates/email")
 jinja_env = templates.env
 
+DAILY_DIGEST_RECIPIENT_EMAIL = get_odoo_param("payg.daily_digest_recipient_email", default="odoo@brinamedical.com")
+SUBMISSION_NOTIFICATION_INTERNAL_RECIPIENT_EMAIL = get_odoo_param("payg.submission_notification_internal_recipient_email", default="odoo@brinamedical.com")
+SUBMISSION_RECEIVED_STAGE_ORDER = int(get_odoo_param("payg.submission_received_stage_order", default=10))
 
 ##################################
 # DAILY NOTIFICATION EMAIL
