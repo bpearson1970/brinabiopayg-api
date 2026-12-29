@@ -28,7 +28,7 @@ from core.config import (
 )
 
 router = APIRouter(tags=["Portal Dashboard"])
-templates = Jinja2Templates(directory="PORTAL_TEMPLATES_DIR")
+templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
 
 @router.get("/portal/dashboard", response_class=HTMLResponse)
