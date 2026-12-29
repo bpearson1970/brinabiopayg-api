@@ -253,5 +253,10 @@
     "version": "5.4.1",
     "updated": "2026-12-29",
     "update_description": "Fix for duplication in odoo_system_parameters JSON file as per 5.5.02 - move to production"
+  },
+  {
+    "version": "5.5.03 Beta",
+    "updated": "2026-12-29",
+    "update_description": "Added 'System settings' to Portal and moved all portal html templates to 'templates/portal' directory with a 'base.html' for all pages - plus split up 'portal_auth.py' to have separate dashboard and config files"
   }  
 ]
