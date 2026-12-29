@@ -102,6 +102,8 @@ def show_dashboard(request: Request):
         page_title=dashboard_data.get("dashboard_title", "PAYG Portal Dashboard"),
         dashboard_rows=dashboard_data.get("rows", []),
         user_name=user.get("x_name", "Portal User"),
+        user=user,
+        is_admin=user.get("x_is_admin", user.get("is_admin", False)),
         last_login_iso=last_login_iso,
         app_version=app_version,
         version_date=version_date,
