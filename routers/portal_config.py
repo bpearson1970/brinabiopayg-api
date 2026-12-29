@@ -55,7 +55,7 @@ async def show_config_page(
         key=lambda c: CATEGORY_ORDER.index(c) if c in CATEGORY_ORDER else 999
     )
 
-    template = templates.get_template("portal_system_config.html")
+    template = templates.get_template("system_config.html")
     return template.render(
         request=request,
         user=user,
