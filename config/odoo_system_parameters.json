@@ -23,7 +23,7 @@
   },
   "payg.daily_digest_time_gmt": {
     "count": 3,
-    "description": "Time in GMT when the PAYG Daily Digest fires each day",
+    "description": "Time in GMT when the PAYG Daily Digest fires each day - MUST BE IN '##:##' FORMAT",
     "category": "PAYG Submission Daily Digest",
     "category_sort": 20,
     "dev_value": "07:00",
