@@ -1,7 +1,7 @@
 # routers/portal_dashboard.py
 
 from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Request, Query, Depends
+from fastapi import APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
@@ -21,22 +21,28 @@ from utils.portal_deps import (
     PORTAL_SESSION_TIMEOUT_MINUTES,
     PORTAL_TIMEOUT_SECONDS,
     get_user_by_token,
-    get_current_portal_user,
 )
 
-router = APIRouter(prefix="/portal", tags=["Portal Dashboard"])
+router = APIRouter(tags=["Portal Dashboard"])
 templates = Jinja2Templates(directory="templates")
 
 
-@router.get("/dashboard", response_class=HTMLResponse)
+@router.get("/portal/dashboard", response_class=HTMLResponse)
+@router.get("/portal/auth/dashboard", response_class=HTMLResponse, include_in_schema=False)
 def show_dashboard(request: Request):
-    """Renders authenticated PAYG Portal Dashboard and refreshes session expiration."""
+    """
+    Renders the authenticated PAYG Portal Dashboard:
+    - Verifies token session in Odoo
+    - Anti-caching headers
+    - Dynamic version info from Odoo (x_payg_version)
+    - Extends session cookie and Odoo invite expiry
+    """
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     user = get_user_by_token(token)
     if not user:
         return RedirectResponse(url="/portal/auth/login", status_code=303)
 
-    # Fetch latest release version
+    # 1. Fetch latest version from x_payg_version
     app_version = "Version 1.0.0"
     version_date = "December 2026"
     try:
@@ -61,9 +67,9 @@ def show_dashboard(request: Request):
                 except Exception:
                     version_date = str(latest["x_release_date"])
     except Exception as e:
-        print(f"[PORTAL DASHBOARD] Could not fetch version: {e}", flush=True)
+        print(f"[PORTAL DASHBOARD] Note: Could not fetch version from {VERSION_MODEL}: {e}", flush=True)
 
-    # Format last login for client-side JS
+    # 2. Format ISO string for client-side local time rendering
     last_login_iso = ""
     if user.get("x_last_login"):
         try:
@@ -72,7 +78,7 @@ def show_dashboard(request: Request):
         except Exception:
             last_login_iso = user["x_last_login"]
 
-    # Extend session expiration in Odoo
+    # 3. Extend session in Odoo
     new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_SESSION_TIMEOUT_MINUTES)
     try:
         odoo.execute_kw(
@@ -114,31 +120,43 @@ def show_dashboard(request: Request):
     return response
 
 
-# Chart API routes: supports both /portal/api/... and legacy /portal/auth/api/...
-@router.get("/api/dashboard/chart-data")
-def get_chart_data(
-    chart_id: str = Query(...),
-    period: str = Query("week"),
-    user: dict = Depends(get_current_portal_user),
-):
+@router.get("/portal/auth/api/dashboard/chart-data")
+@router.get("/portal/api/dashboard/chart-data", include_in_schema=False)
+def get_chart_data(request: Request, chart_id: str = Query(...), period: str = Query("week")):
+    """Fetches series metrics for dashboard charts."""
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    user = get_user_by_token(token)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
     chart_def = get_chart_def(chart_id)
     if not chart_def:
         return JSONResponse({"series_data": [0, 0, 0, 0]})
 
     stage_cfg = chart_def.get("stage_config", {})
     metrics = fetch_pipeline_metrics(odoo, user, stage_cfg, period=period)
+
     cols = chart_def.get("columns", [])
     series_data = [metrics.get(c["key"], 0) for c in cols]
     return JSONResponse({"series_data": series_data})
 
 
-@router.get("/api/dashboard/drilldown")
+@router.get("/portal/auth/api/dashboard/drilldown")
+@router.get("/portal/api/dashboard/drilldown", include_in_schema=False)
 def get_chart_drilldown(
+    request: Request,
     chart_id: str = Query(...),
     column_key: str = Query(...),
     period: str = Query("week"),
-    user: dict = Depends(get_current_portal_user),
 ):
+    """Fetches submission drilldown records for clicked column."""
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    user = get_user_by_token(token)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
     is_admin = user.get("x_user_type") == "admin"
-    records = fetch_submissions_drilldown(odoo, user, column_key=column_key, period=period, chart_id=chart_id)
+    records = fetch_submissions_drilldown(
+        odoo, user, column_key=column_key, period=period, chart_id=chart_id
+    )
     return JSONResponse({"records": records, "count": len(records), "is_admin": is_admin})
