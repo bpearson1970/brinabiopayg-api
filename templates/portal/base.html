@@ -216,7 +216,7 @@
           <a href="/portal/dashboard" class="dropdown-item">Dashboard</a>
           <a href="/portal/my-details" class="dropdown-item">My details</a>
           
-          {% if is_admin or user.is_admin or user.role == 'admin' %}
+          {% if is_admin or (user is defined and user and (user.is_admin or user.role == 'admin')) %}
           <div class="dropdown-divider"></div>
           <a href="/portal/config" class="dropdown-item" style="font-weight: 600; color: #002b80;">System Settings</a>
           {% endif %}
@@ -230,7 +230,7 @@
 
       <!-- User Name & Local Last Login -->
       <div class="user-info">
-        <div class="user-name">{{ user_name or user.name or "Portal User" }}</div>
+        <div class="user-name">{{ user_name or (user.name if user is defined else "Portal User") }}</div>
         <div class="last-login">
           Last login: <span id="lastLoginDisplay" data-utc="{{ last_login_iso }}">Active now</span>
         </div>
