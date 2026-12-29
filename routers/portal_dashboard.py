@@ -94,7 +94,7 @@ def show_dashboard(request: Request):
         print(f"[PORTAL SESSION] Warning updating session expiry: {e}", flush=True)
 
     branding = get_html_branding_context()
-    template = templates.get_template("portal_dashboard.html")
+    template = templates.get_template("dashboard.html")
     dashboard_data = load_user_dashboard(odoo=odoo, user=user, client_group="all")
 
     html_content = template.render(
