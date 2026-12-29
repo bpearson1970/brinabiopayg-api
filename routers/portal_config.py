@@ -21,23 +21,21 @@ CONFIG_KEYS = {
     "user_model": "payg.portal_user_model",
 }
 
-
 def set_odoo_param(key: str, value: str):
-    """Creates or updates an ir.config_parameter record in Odoo."""
+    """Updates an ir.config_parameter key in Odoo via XML-RPC."""
     odoo.execute_kw(
         "ir.config_parameter",
         "set_param",
-        [key, str(value)],
+        [key, str(value)]
     )
-
 
 @router.get("", response_class=HTMLResponse)
 async def show_config_page(
     request: Request,
     user: dict = Depends(require_portal_admin),
-    saved: bool = False,
+    saved: bool = False
 ):
-    """Renders the System Configuration page for Administrators."""
+    """Renders the System Configuration UI for Portal Admins."""
     branding = get_html_branding_context()
 
     current_config = {
@@ -55,9 +53,8 @@ async def show_config_page(
         user=user,
         config=current_config,
         saved=saved,
-        **branding,
+        **branding
     )
-
 
 @router.post("", response_class=HTMLResponse)
 async def save_config_page(
@@ -68,9 +65,9 @@ async def save_config_page(
     totp_issuer: str = Form(...),
     cookie_name: str = Form(...),
     version_model: str = Form(...),
-    user_model: str = Form(...),
+    user_model: str = Form(...)
 ):
-    """Persists updated parameters back to Odoo ir.config_parameter."""
+    """Saves updated parameters to Odoo ir.config_parameter."""
     try:
         set_odoo_param(CONFIG_KEYS["token_expiry"], token_expiry.strip())
         set_odoo_param(CONFIG_KEYS["session_timeout"], session_timeout.strip())
@@ -81,7 +78,8 @@ async def save_config_page(
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to update Odoo parameters: {str(e)}",
+            detail=f"Failed to update Odoo parameters: {str(e)}"
         )
 
     return RedirectResponse(url="/portal/config?saved=true", status_code=status.HTTP_303_SEE_OTHER)
+
