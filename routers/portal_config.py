@@ -10,8 +10,12 @@ from services.odoo_helpers import get_odoo_param, get_system_parameters_def
 from utils.doc_helpers import get_html_branding_context
 from utils.portal_deps import require_portal_admin
 
+from core.config import (
+    PORTAL_TEMPLATES_DIR,
+)
+
 router = APIRouter(prefix="/portal/config", tags=["System Configuration"])
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory="PORTAL_TEMPLATES_DIR")
 
 CATEGORY_ORDER = [
     "Portal Settings",
