@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="/static/images/BrinaBioPAYG(vertical).png">
-  <title>{{ page_title or "PAYG Portal Dashboard" }} | BrinaBio</title>
+  <title>{% block title %}{{ page_title or "PAYG Portal" }} | PAYG Portal{% endblock %}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -110,7 +110,7 @@
       border: 1px solid #e2e8f0;
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-      min-width: 170px;
+      min-width: 190px;
       overflow: hidden;
       z-index: 1010;
     }
@@ -192,6 +192,7 @@
       width: auto;
     }
   </style>
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
 
@@ -212,7 +213,14 @@
           <span class="hamburger-line"></span>
         </button>
         <div class="dropdown-menu" id="dropdownMenu">
+          <a href="/portal/dashboard" class="dropdown-item">Dashboard</a>
           <a href="/portal/my-details" class="dropdown-item">My details</a>
+          
+          {% if is_admin or (user is defined and user and (user.is_admin or user.role == 'admin')) %}
+          <div class="dropdown-divider"></div>
+          <a href="/portal/config" class="dropdown-item" style="font-weight: 600; color: #002b80;">System Settings</a>
+          {% endif %}
+
           <div class="dropdown-divider"></div>
           <form action="/portal/auth/logout" method="POST" style="margin: 0;">
             <button type="submit" class="dropdown-item logout">Logout</button>
@@ -222,7 +230,7 @@
 
       <!-- User Name & Local Last Login -->
       <div class="user-info">
-        <div class="user-name">{{ user_name or "Portal User" }}</div>
+        <div class="user-name">{{ user_name or (user.name if user is defined else "Portal User") }}</div>
         <div class="last-login">
           Last login: <span id="lastLoginDisplay" data-utc="{{ last_login_iso }}">Active now</span>
         </div>
@@ -233,10 +241,9 @@
   <!-- MAIN WRAPPER -->
   <div class="main-wrapper">
 
-    <!-- 2. MIDDLE WORKSPACE SECTION (MIN 500PX) -->
+    <!-- 2. MIDDLE WORKSPACE SECTION -->
     <main class="workspace-section">
-      <!-- Dynamic JSON Charts Row -->
-      {% include "partials/_dashboard_charts.html" %}
+      {% block content %}{% endblock %}
     </main>
 
     <!-- 3. BOTTOM FOOTER CARD -->
@@ -268,7 +275,7 @@
       }
     });
 
-    // 2. Convert UTC last-login to the user's computer/phone local time
+    // 2. Convert UTC last-login to local time
     const loginElem = document.getElementById('lastLoginDisplay');
     const utcDateStr = loginElem ? loginElem.getAttribute('data-utc') : null;
     if (utcDateStr) {
@@ -289,30 +296,26 @@
       }
     }
 
-    // 3. Prevent Back-Button exposure (Back-Forward Cache invalidation)
+    // 3. Prevent Back-Button cache exposure
     window.addEventListener('pageshow', (event) => {
-      // If page was restored from browser back-forward cache, force reload from server
       if (event.persisted) {
         window.location.reload();
       }
     });
 
-    // 4. Idle auto-logout driven by the environment variable
+    // 4. Idle auto-logout
     const timeoutMinutes = {{ timeout_minutes or 60 }};
     const maxIdleSeconds = timeoutMinutes * 60;
     let idleSeconds = 0;
 
-    // Reset idle timer on any user activity
     const resetTimer = () => { idleSeconds = 0; };
     ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(event => {
       window.addEventListener(event, resetTimer, { passive: true });
     });
 
-    // 5. Check every second
     setInterval(() => {
       idleSeconds++;
       if (idleSeconds >= maxIdleSeconds) {
-        // Find the logout form and auto-submit
         const logoutForm = document.querySelector('form[action="/portal/auth/logout"]');
         if (logoutForm) {
           logoutForm.submit();
@@ -321,8 +324,7 @@
         }
       }
     }, 1000);
-    
   </script>
-
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

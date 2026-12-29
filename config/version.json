@@ -238,5 +238,20 @@
     "version": "5.4",
     "updated": "2026-12-28",
     "update_description": "Migrate updates since v5.3 to prodn"
-  }
+  },
+  {
+    "version": "5.5.01 Beta",
+    "updated": "2026-12-29",
+    "update_description": "NOTE: Starting a new version referencing protocol. The beta updates in DEV will be based on the new release version - in this case 5.5.  Start with .01 for each incremental change."
+  },
+  {
+    "version": "5.5.02 Beta",
+    "updated": "2026-12-29",
+    "update_description": "Removed the duplication in the odoo_system_parameters JSON file and added 'category' and 'read_only' attributes for the view/edit functionality on the portal. Identified error in the duplication and will need to move fix to Prod !!!!"
+  },
+  {
+    "version": "5.4.1",
+    "updated": "2026-12-29",
+    "update_description": "Fix for duplication in odoo_system_parameters JSON file as per 5.5.02 - move to production"
+  }  
 ]
