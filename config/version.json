@@ -248,5 +248,10 @@
     "version": "5.5.02 Beta",
     "updated": "2026-12-29",
     "update_description": "Removed the duplication in the odoo_system_parameters JSON file and added 'category' and 'read_only' attributes for the view/edit functionality on the portal. Identified error in the duplication and will need to move fix to Prod !!!!"
-  }
+  },
+  {
+    "version": "5.4.1",
+    "updated": "2026-12-29",
+    "update_description": "Fix for duplication in odoo_system_parameters JSON file as per 5.5.02 - move to production"
+  }  
 ]
