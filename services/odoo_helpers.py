@@ -283,9 +283,8 @@ def sync_system_params_from_seed():
     - If force_override is True, it overwrites the Odoo value.
     - If force_override is False, it preserves existing Portal/Odoo edits.
     """
-    
     seed_path = ODOO_SYSTEM_PARAMETER_JSON
-    
+
     if not os.path.exists(seed_path):
         print(f"[SEED CONFIG] No seed file found at '{seed_path}', skipping.", flush=True)
         return
@@ -294,13 +293,12 @@ def sync_system_params_from_seed():
         with open(seed_path, "r", encoding="utf-8") as f:
             all_seeds = json.load(f)
 
-        env_seeds = all_seeds.get(ENVIRONMENT, {})
-        if not env_seeds:
-            print(f"[SEED CONFIG] No configuration found for environment '{ENVIRONMENT}'", flush=True)
-            return
+        # Normalize active environment prefix: "prod" or "dev"
+        env_lower = (ENVIRONMENT or "dev").lower()
+        env_prefix = "prod" if env_lower in ("prod", "production") else "dev"
 
         # 1. Fetch current values already in Odoo
-        seed_keys = list(env_seeds.keys())
+        seed_keys = list(all_seeds.keys())
         existing_records = odoo.search_read(
             model="ir.config_parameter",
             domain=[["key", "in", seed_keys]],
@@ -312,12 +310,13 @@ def sync_system_params_from_seed():
         created_count = 0
         updated_count = 0
 
-        # 2. Iterate and apply based on force_override
-        for key, item in env_seeds.items():
-            # Handle both {"value": "...", "force_override": true} and plain "..."
+        # 2. Iterate and apply based on environment-specific values and force_override
+        for key, item in all_seeds.items():
             if isinstance(item, dict):
-                seed_val = str(item.get("value", ""))
-                force_override = item.get("force_override", False)
+                # Extract env-specific value, falling back to dev_value or plain value
+                raw_val = item.get(f"{env_prefix}_value", item.get("dev_value", item.get("value", "")))
+                seed_val = str(raw_val)
+                force_override = item.get(f"{env_prefix}_force_override", item.get("force_override", False))
             else:
                 seed_val = str(item)
                 force_override = False
@@ -337,3 +336,44 @@ def sync_system_params_from_seed():
 
     except Exception as e:
         print(f"[SEED CONFIG ERROR] Failed to sync parameters from {seed_path}: {e}", flush=True)
+
+def get_system_parameters_def():
+    """
+    Returns a dictionary of all parameter definitions with metadata (category,
+    category_sort, description) and default values resolved for the active ENVIRONMENT.
+    """
+    seed_path = ODOO_SYSTEM_PARAMETER_JSON
+    if not os.path.exists(seed_path):
+        return {}
+
+    try:
+        with open(seed_path, "r", encoding="utf-8") as f:
+            all_seeds = json.load(f)
+
+        env_lower = (ENVIRONMENT or "dev").lower()
+        env_prefix = "prod" if env_lower in ("prod", "production") else "dev"
+
+        resolved = {}
+        for key, item in all_seeds.items():
+            if isinstance(item, dict):
+                raw_val = item.get(f"{env_prefix}_value", item.get("dev_value", item.get("value", "")))
+                resolved[key] = {
+                    "count": item.get("count"),
+                    "description": item.get("description", key),
+                    "category": item.get("category", "Other Settings"),
+                    "category_sort": item.get("category_sort", 100),
+                    "value": str(raw_val),
+                    "force_override": item.get(f"{env_prefix}_force_override", item.get("force_override", False))
+                }
+            else:
+                resolved[key] = {
+                    "description": key,
+                    "category": "Other Settings",
+                    "category_sort": 100,
+                    "value": str(item),
+                    "force_override": False
+                }
+        return resolved
+    except Exception as e:
+        print(f"[SEED CONFIG ERROR] Failed to read parameter definitions: {e}", flush=True)
+        return {}
