@@ -238,5 +238,10 @@
     "version": "5.4",
     "updated": "2026-12-28",
     "update_description": "Migrate updates since v5.3 to prodn"
+  },
+  {
+    "version": "5.5.01 Beta",
+    "updated": "2026-12-29",
+    "update_description": "NOTE: Starting a new version referencing protocol. The beta updates in DEV will be based on the new release version - in this case 5.5.  Start with .01 for each incremental change."
   }
 ]
