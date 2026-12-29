@@ -1,23 +1,24 @@
 # utils/portal_deps.py
+
 from datetime import datetime, timezone
 from fastapi import Request, HTTPException, status
-from fastapi.responses import RedirectResponse
 from services.odoo_client import odoo
 from services.odoo_helpers import get_odoo_param
 
+# Centralized Portal Configuration Parameters from Odoo
+PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
+PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
+PORTAL_TIMEOUT_SECONDS = PORTAL_SESSION_TIMEOUT_MINUTES * 60
+PORTAL_TOTP_ISSUER = get_odoo_param("payg.portal_totp_issuer", default="not set")
 PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
+VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
 PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
 
-async def get_current_portal_user(request: Request, auto_redirect: bool = False):
-    """
-    Validates the portal cookie against Odoo.
-    Returns the user dict if valid, or raises HTTPException / Redirects.
-    """
-    token = request.cookies.get(PORTAL_COOKIE_NAME)
+
+def get_user_by_token(token: str):
+    """Fetches and verifies active portal user from Odoo by session token."""
     if not token:
-        if auto_redirect:
-            raise HTTPException(status_code=status.HTTP_303_SEE_OTHER, headers={"Location": "/portal/auth/login"})
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+        return None
 
     users = odoo.execute_kw(
         PORTAL_USER_MODEL,
@@ -38,32 +39,42 @@ async def get_current_portal_user(request: Request, auto_redirect: bool = False)
     )
 
     if not users:
-        if auto_redirect:
-            raise HTTPException(status_code=status.HTTP_303_SEE_OTHER, headers={"Location": "/portal/auth/login"})
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
+        return None
 
     user = users[0]
 
-    # Validate token expiry
+    # Check token expiry
     if user.get("x_invite_expires_at"):
         try:
             expiry = datetime.strptime(
                 user["x_invite_expires_at"], "%Y-%m-%d %H:%M:%S"
             ).replace(tzinfo=timezone.utc)
             if datetime.now(timezone.utc) > expiry:
-                if auto_redirect:
-                    raise HTTPException(status_code=status.HTTP_303_SEE_OTHER, headers={"Location": "/portal/auth/login"})
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired")
-        except HTTPException:
-            raise
+                return None
         except Exception:
             pass
 
     return user
 
-async def get_portal_admin_user(request: Request):
-    """Guards endpoints that require administrator privileges."""
-    user = await get_current_portal_user(request, auto_redirect=False)
+
+async def get_current_portal_user(request: Request) -> dict:
+    """Dependency for JSON APIs: returns active user or 401."""
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    user = get_user_by_token(token)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired or unauthorized"
+        )
+    return user
+
+
+async def require_portal_admin(request: Request) -> dict:
+    """Dependency that ensures the current user has admin rights."""
+    user = await get_current_portal_user(request)
     if user.get("x_user_type") != "admin":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin privileges required"
+        )
     return user
