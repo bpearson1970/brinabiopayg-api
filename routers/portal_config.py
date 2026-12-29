@@ -15,7 +15,7 @@ from core.config import (
 )
 
 router = APIRouter(prefix="/portal/config", tags=["System Configuration"])
-templates = Jinja2Templates(directory="PORTAL_TEMPLATES_DIR")
+templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
 CATEGORY_ORDER = [
     "Portal Settings",
