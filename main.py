@@ -1,4 +1,5 @@
 # main.py
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -12,6 +13,8 @@ from routers.onboard import router as onboard_router
 from routers.email import router as email_router
 from routers.comm import router as comm_router
 from routers.portal_auth import router as portal_auth_router
+from routers.portal_dashboard import router as portal_dashboard_router
+from routers.portal_config import router as portal_config_router
 
 # --------------------------------------------------
 # APP INITIALIZATION
@@ -32,12 +35,11 @@ templates = Jinja2Templates(directory="templates")
 @app.middleware("http")
 async def maintenance_middleware(request: Request, call_next):
     if UNDER_MAINTENANCE and request.url.path != "/version.json":
-        # Check if the client expects HTML (browser) or JSON (API call)
         accept = request.headers.get("accept", "")
         if "text/html" in accept:
             return templates.TemplateResponse(
                 request=request,
-                name="maintenance.html", # or your maintenance template filename
+                name="maintenance.html",
                 status_code=503,
                 context={"request": request}
             )
@@ -56,12 +58,5 @@ app.include_router(onboard_router)
 app.include_router(email_router)
 app.include_router(comm_router)
 app.include_router(portal_auth_router)
-
-# --------------------------------------------------
-# ROUTING CODE
-# --------------------------------------------------
-
-@app.get("/portal/dashboard", include_in_schema=False)
-def portal_dashboard_alias(request: Request):
-    from routers.portal_auth import show_dashboard
-    return show_dashboard(request)
+app.include_router(portal_dashboard_router)
+app.include_router(portal_config_router)
