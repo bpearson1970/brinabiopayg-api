@@ -15,7 +15,10 @@ from pydantic import BaseModel
 from services.odoo_client import odoo
 from services.mailer import send_email_with_attachments
 from utils.doc_helpers import get_html_branding_context
-from core.config import BASE_URL
+from core.config import (
+    BASE_URL,
+    PORTAL_TEMPLATES_DIR,
+)
 
 from utils.portal_deps import (
     PORTAL_TOKEN_EXPIRY_HOURS,
@@ -26,7 +29,7 @@ from utils.portal_deps import (
 )
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
 
 class RequestLinkPayload(BaseModel):
