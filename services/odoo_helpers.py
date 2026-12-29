@@ -340,7 +340,7 @@ def sync_system_params_from_seed():
 def get_system_parameters_def():
     """
     Returns a dictionary of all parameter definitions with metadata (category,
-    category_sort, description) and default values resolved for the active ENVIRONMENT.
+    category_sort, description, read_only) and values resolved for the active ENVIRONMENT.
     """
     seed_path = ODOO_SYSTEM_PARAMETER_JSON
     if not os.path.exists(seed_path):
@@ -362,6 +362,7 @@ def get_system_parameters_def():
                     "description": item.get("description", key),
                     "category": item.get("category", "Other Settings"),
                     "category_sort": item.get("category_sort", 100),
+                    "read_only": item.get("read_only", False),
                     "value": str(raw_val),
                     "force_override": item.get(f"{env_prefix}_force_override", item.get("force_override", False))
                 }
@@ -370,6 +371,7 @@ def get_system_parameters_def():
                     "description": key,
                     "category": "Other Settings",
                     "category_sort": 100,
+                    "read_only": False,
                     "value": str(item),
                     "force_override": False
                 }
