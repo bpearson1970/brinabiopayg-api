@@ -293,7 +293,7 @@ def process_login(request: Request, email: str = Form(...), totp_code: str = For
     )
 
     branding = get_html_branding_context()
-    template = templates.get_template("portal_login.html")
+    template = templates.get_template("login.html")
 
     if not users:
         return HTMLResponse(
