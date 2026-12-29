@@ -230,7 +230,7 @@ def activate_2fa(
         qr_img.save(buf, format="PNG")
         qr_b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
 
-        template = templates.get_template("portal_2fa_setup.html")
+        template = templates.get_template("2fa_setup.html")
         return HTMLResponse(
             template.render(
                 request=request,
@@ -276,7 +276,7 @@ def activate_2fa(
 def show_login_page(request: Request, error: str = None):
     """Renders login page."""
     branding = get_html_branding_context()
-    template = templates.get_template("portal_login.html")
+    template = templates.get_template("login.html")
     return template.render(request=request, error=error, **branding)
 
 
