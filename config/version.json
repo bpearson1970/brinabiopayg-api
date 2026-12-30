@@ -268,5 +268,10 @@
     "version": "5.5.05 Beta",
     "updated": "2026-12-30",
     "update_description": "Creating a /portal sub-directory under routers to move all portal router"
+  },
+  {
+    "version": "5.5.06 Beta",
+    "updated": "2026-12-30",
+    "update_description": "Creating a /submissions sub-directory under templates to move all submission forms into a new directory to avoid clutter"
   }    
 ]
