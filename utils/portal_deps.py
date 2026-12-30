@@ -13,7 +13,7 @@ PORTAL_TOTP_ISSUER = get_odoo_param("payg.portal_totp_issuer", default="not set"
 PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_portal_session")
 VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
 PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
-
+PORTAL_PAGE_TITLE = get_odoo_param("payg.portal_page_title", default="BrinaBio PAYG Portal (Default)")
 
 def get_user_by_token(token: str):
     """Fetches and verifies active portal user from Odoo by session token."""
