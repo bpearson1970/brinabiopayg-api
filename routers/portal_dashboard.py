@@ -18,6 +18,7 @@ from utils.portal_deps import (
     build_portal_response,
     get_current_portal_user,
     PORTAL_COOKIE_NAME,
+    get_user_by_token,
 )
 
 from core.config import (
