@@ -324,9 +324,15 @@
             
             <div style="display: inline-flex; align-items: center; gap: 12px;">
               <span class="meta-tag">
-                Default: <span class="meta-value-code">{{ param.default if param.default != "" else "<em>none</em>" }}</span>
+                Default: 
+                <span class="meta-value-code">
+                  {%- if param.default -%}
+                    {{ param.default }}
+                  {%- else -%}
+                    <em>none</em>
+                  {%- endif -%}
+                </span>
               </span>
-
               <span class="meta-tag">
                 Force Override:
                 {% if param.force_override %}
