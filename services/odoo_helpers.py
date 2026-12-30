@@ -418,6 +418,15 @@ def load_grouped_system_params():
             "default": seed_default,           # passes the seed default to Jinja
             "force_override": force_override,   # passes the override bool to Jinja
         })
+
+    if "SYSTEM_CONFIG_CATEGORY_ORDER" in globals():
+        def cat_sorter(c):
+            try:
+                return (0, SYSTEM_CONFIG_CATEGORY_ORDER.index(c))
+            except ValueError:
+                return (1, category_sort_map.get(c, 100), c)
+        categories = sorted(grouped_params.keys(), key=cat_sorter)
+    else:    
+        categories = sorted(grouped_params.keys(), key=lambda cat: (category_sort_map.get(cat, 100), cat))
         
-    categories = sorted(grouped_params.keys(), key=lambda cat: (category_sort_map.get(cat, 100), cat))
     return grouped_params, categories
