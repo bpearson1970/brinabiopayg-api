@@ -7,6 +7,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, constr
 
 from services.odoo_client import odoo
+from services.odoo_helpers import get_odoo_selection_map
 from utils.portal_deps import (
     get_portal_base_context,
     build_portal_response,
@@ -20,14 +21,6 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Portal My Details"])
 templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
-
-USER_TYPE_LABELS = {
-    "admin": "Administrator",
-    "internal": "Internal User",
-    "client": "Client",
-    "client_group": "Client Group",
-    "broker": "Broker",
-}
 
 
 class UpdateNamePayload(BaseModel):
@@ -45,7 +38,6 @@ async def show_my_details_page(
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     user_id = user.get("id")
 
-    # Fetch fresh user details from Odoo
     fields = ["x_name", "x_email_address", "x_user_type", "x_last_login"]
     records = odoo.execute_kw(
         PORTAL_USER_MODEL,
@@ -62,17 +54,20 @@ async def show_my_details_page(
     record = records[0]
     raw_user_type = record.get("x_user_type") or ""
 
+    # Reusable lookup from odoo_helpers
+    user_type_map = get_odoo_selection_map(PORTAL_USER_MODEL, "x_user_type", odoo)
+    display_user_type = user_type_map.get(raw_user_type, raw_user_type or "Unknown")
+
     profile = {
         "x_name": record.get("x_name") or "",
         "x_email_address": record.get("x_email_address") or "",
-        "x_user_type": USER_TYPE_LABELS.get(raw_user_type, raw_user_type or "Unknown"),
+        "x_user_type": display_user_type,
         "x_last_login": record.get("x_last_login") or "",
     }
 
-    # 1. Base portal context (branding, logos, version, session expiry refresh)
+    # Base portal context (session extension, branding, user flags)
     context = get_portal_base_context(request=request, user=user, odoo=odoo)
 
-    # 2. Add page-specific variables
     context.update({
         "banner_title": "My Details",
         "profile": profile,
