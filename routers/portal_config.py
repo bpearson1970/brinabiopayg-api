@@ -42,7 +42,7 @@ async def show_config_page(
         "saved": saved,
     })
 
-    template = templates.get_template("portal/system_config.html")
+    template = templates.get_template("system_config.html")
     html_content = template.render(**context)
 
     return build_portal_response(html_content, token)
