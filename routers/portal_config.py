@@ -81,10 +81,11 @@ async def save_config_page(
                     )
                     updated_count += 1
 
-        # If any parameter was updated, trigger the update/sync routine
-        if updated_count > 0:
-            sync_system_params_from_seed()
-
+        return JSONResponse({
+            "status": "success",
+            "updated_count": updated_count
+        })
+        
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
