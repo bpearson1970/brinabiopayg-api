@@ -227,6 +227,47 @@
     color: #64748b;
     padding: 12px 0;
   }
+ .param-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 11px;
+    color: #64748b;
+  }
+  .meta-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .meta-value-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: #f1f5f9;
+    color: #334155;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+  }
+  .badge-override-active {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .badge-override-off {
+    background: #f8fafc;
+    color: #94a3b8;
+    border: 1px solid #e2e8f0;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 1px 6px;
+    border-radius: 4px;
+  }  
 </style>
 {% endblock %}
 
@@ -277,7 +318,25 @@
             {% endif %}
           />
 
-          <span class="param-desc">{{ param.description }}</span>
+          <!-- Metadata Footer: Description, Default, & Force Override -->
+          <div class="param-meta-bar">
+            <span class="param-desc">{{ param.description }}</span>
+            
+            <div style="display: inline-flex; align-items: center; gap: 12px;">
+              <span class="meta-tag">
+                Default: <span class="meta-value-code">{{ param.default if param.default != "" else "<em>none</em>" }}</span>
+              </span>
+
+              <span class="meta-tag">
+                Force Override:
+                {% if param.force_override %}
+                  <span class="badge-override-active">Active</span>
+                {% else %}
+                  <span class="badge-override-off">Off</span>
+                {% endif %}
+              </span>
+            </div>
+          </div>
         </div>
         {% endfor %}
       </div>
