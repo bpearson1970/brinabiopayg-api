@@ -68,6 +68,7 @@ async def show_config_page(
         categories=sorted_categories,
         grouped_params=grouped_params,
         saved=saved,
+        page_title="System Settings",
         **branding
     )
 
