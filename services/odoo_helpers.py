@@ -399,7 +399,9 @@ def load_grouped_system_params():
         tuple: (grouped_params dict, categories list)
     """
     param_defs = get_system_parameters_def()
-    
+
+    val_key = f"{ENVIRONMENT}_value"              # e.g. "dev_value" or "prod_value"
+    override_key = f"{ENVIRONMENT}_force_override" # e.g. "dev_force_override" or "prod_force_override"    
     grouped_params = {}
     
     for key, meta in param_defs.items():
@@ -409,14 +411,18 @@ def load_grouped_system_params():
             grouped_params[category] = []
             
         current_val = get_odoo_param(key, default=meta.get("default", ""))
+
+       # Get environment-specific seed default & force_override
+        default_val = meta.get(val_key, meta.get("default", ""))
+        force_override = meta.get(override_key, meta.get("force_override", False))
         
         grouped_params[category].append({
             "key": key,
             "value": current_val,
             "description": meta.get("description", ""),
             "read_only": meta.get("read_only", False),
-            "default": meta.get("default", ""),
-            "force_override": meta.get("force_override", False),
+            "default": default_val,
+            "force_override": force_override,
         })
         
     # Sort categories according to SYSTEM_CONFIG_CATEGORY_ORDER,
