@@ -430,3 +430,30 @@ def load_grouped_system_params():
         categories = sorted(grouped_params.keys(), key=lambda cat: (category_sort_map.get(cat, 100), cat))
         
     return grouped_params, categories
+
+def get_odoo_selection_options(model_name: str, field_name: str, odoo_client=None) -> list[tuple[str, str]]:
+    """
+    Fetches the selection options for any selection field on any Odoo model.
+    Returns a list of tuples: [('admin', 'Administrator'), ('internal', 'Internal User'), ...]
+    preserving Odoo's configured order.
+    """
+    from services.odoo_client import odoo
+    client = odoo_client or odoo
+
+    try:
+        field_def = client.execute_kw(
+            model_name,
+            "fields_get",
+            [[field_name]],
+            {"attributes": ["selection"]}
+        )
+        return field_def.get(field_name, {}).get("selection", [])
+    except Exception as e:
+        print(f"[ODOO HELPERS] Failed to fetch selection for {model_name}.{field_name}: {e}", flush=True)
+        return []
+
+def get_odoo_selection_map(model_name: str, field_name: str, odoo_client=None) -> dict[str, str]:
+    """
+    Returns a quick lookup dictionary: {'admin': 'Administrator', 'internal': 'Internal User', ...}
+    """
+    return dict(get_odoo_selection_options(model_name, field_name, odoo_client))
