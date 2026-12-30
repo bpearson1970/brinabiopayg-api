@@ -15,12 +15,13 @@ from core.config import (
     CLIENT_MAP_FILE,
     SECTION_CATALOG,
     ONBOARD_SUBMISSIONS_DIR,
+    SUBMISSIONS_TEMPLATE_DIR,
 )
 from services.odoo_client import odoo
 from services.stage_action_runner import execute_stage_actions_and_advance
 
 router = APIRouter(tags=["Onboarding & Receipts"])
-templates = Jinja2Templates(directory="templates")
+templates = Jinja2Templates(directory=SUBMISSIONS_TEMPLATE_DIR)
 
 CONFIG_PATH = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../config/reports_config.json")
