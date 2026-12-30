@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block extra_head %}
+<style>
+  .details-wrapper {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .details-card {
+    background: #ffffff;
+    border: 1px solid #d4e8fc;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+    padding: 32px;
+  }
+  .details-header {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .details-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #002b80;
+    margin: 0 0 4px 0;
+  }
+  .details-subtitle {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0;
+  }
+  .form-group {
+    margin-bottom: 20px;
+  }
+  .form-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 6px;
+  }
+  .form-input {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    font-family: inherit;
+  }
+  .form-input:focus {
+    outline: none;
+    border-color: #002b80;
+    box-shadow: 0 0 0 3px rgba(0, 43, 128, 0.12);
+  }
+  .form-input.is-readonly {
+    background-color: #f8fafc;
+    color: #475569;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+  }
+  .field-hint {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 4px;
+  }
+  .readonly-tag {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .alert-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 20px;
+  }
+  .alert-success {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #15803d;
+  }
+  .btn-save {
+    background: #002b80;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 10px 24px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-save:hover {
+    background: #001f5c;
+  }
+  .btn-save:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 1100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal-box {
+    background: #ffffff;
+    border-radius: 12px;
+    max-width: 440px;
+    width: 90%;
+    padding: 24px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .btn-cancel {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .btn-confirm {
+    background: #002b80;
+    color: #ffffff;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="details-wrapper">
+
+  <div id="liveAlertBanner"></div>
+
+  <div class="details-card">
+    <div class="details-header">
+      <h2 class="details-title">My Details</h2>
+      <p class="details-subtitle">View and manage your portal account details</p>
+    </div>
+
+    <form id="detailsForm">
+      <!-- 1. Full Name (x_name) - EDITABLE -->
+      <div class="form-group">
+        <label class="form-label" for="x_name">
+          <span>Full Name</span>
+          <span style="font-size: 11px; color: #0284c7; font-weight: 600;">Editable</span>
+        </label>
+        <input 
+          type="text" 
+          id="x_name" 
+          name="x_name" 
+          class="form-input" 
+          value="{{ profile.x_name or '' }}" 
+          data-original="{{ profile.x_name or '' }}" 
+          required 
+        />
+        <div class="field-hint">Your display name across all portal submissions.</div>
+      </div>
+
+      <!-- 2. Email Address (x_email_address) - READ-ONLY -->
+      <div class="form-group">
+        <label class="form-label" for="x_email_address">
+          <span>Email Address</span>
+          <span class="readonly-tag">
+            <svg width="12" height="12" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+            </svg>
+            Read-only
+          </span>
+        </label>
+        <input 
+          type="email" 
+          id="x_email_address" 
+          class="form-input is-readonly" 
+          value="{{ profile.x_email_address or '' }}" 
+          readonly 
+          tabindex="-1" 
+        />
+        <div class="field-hint">Contact an administrator if your email address needs to be changed.</div>
+      </div>
+
+      <!-- 3. User Type (x_user_type) - READ-ONLY -->
+      <div class="form-group">
+        <label class="form-label" for="x_user_type">
+          <span>User Type</span>
+          <span class="readonly-tag">Read-only</span>
+        </label>
+        <input 
+          type="text" 
+          id="x_user_type" 
+          class="form-input is-readonly" 
+          value="{{ profile.x_user_type or '' }}" 
+          readonly 
+          tabindex="-1" 
+        />
+      </div>
+
+      <!-- 4. Last Login (x_last_login) - READ-ONLY -->
+      <div class="form-group">
+        <label class="form-label" for="x_last_login">
+          <span>Last Login</span>
+          <span class="readonly-tag">Read-only</span>
+        </label>
+        <input 
+          type="text" 
+          id="x_last_login" 
+          class="form-input is-readonly" 
+          value="{{ profile.x_last_login or 'Never' }}" 
+          readonly 
+          tabindex="-1" 
+        />
+      </div>
+
+      <div style="margin-top: 28px; display: flex; justify-content: flex-end;">
+        <button type="button" id="openConfirmBtn" class="btn-save">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirmModal" class="modal-overlay">
+  <div class="modal-box">
+    <h3 style="margin: 0 0 12px 0; font-size: 17px; color: #002b80;">Confirm Name Change</h3>
+    <p id="modalMessage" style="font-size: 13px; color: #475569; margin: 0 0 16px 0; line-height: 1.5;"></p>
+    <div class="modal-actions">
+      <button type="button" id="cancelModalBtn" class="btn-cancel">Cancel</button>
+      <button type="button" id="confirmSaveBtn" class="btn-confirm">Yes, Update Name</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const nameInput = document.getElementById('x_name');
+  const openConfirmBtn = document.getElementById('openConfirmBtn');
+  const confirmModal = document.getElementById('confirmModal');
+  const cancelModalBtn = document.getElementById('cancelModalBtn');
+  const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+  const modalMessage = document.getElementById('modalMessage');
+
+  openConfirmBtn.addEventListener('click', () => {
+    const original = (nameInput.getAttribute('data-original') || '').trim();
+    const current = nameInput.value.trim();
+
+    if (!current) {
+      alert('Full Name cannot be empty.');
+      nameInput.focus();
+      return;
+    }
+
+    if (original === current) {
+      alert('No changes detected in your name.');
+      return;
+    }
+
+    modalMessage.innerHTML = `Are you sure you want to change your display name from <strong>"${original}"</strong> to <strong>"${current}"</strong>?`;
+    confirmModal.classList.add('active');
+  });
+
+  cancelModalBtn.addEventListener('click', () => {
+    confirmModal.classList.remove('active');
+  });
+
+  confirmSaveBtn.addEventListener('click', async () => {
+    confirmSaveBtn.disabled = true;
+    confirmSaveBtn.textContent = 'Saving...';
+
+    const newName = nameInput.value.trim();
+
+    try {
+      const res = await fetch('/portal/my-details', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ x_name: newName })
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.status === 'success') {
+        nameInput.setAttribute('data-original', newName);
+        confirmModal.classList.remove('active');
+
+        // Update the name shown in the top sticky header too!
+        const headerUserName = document.querySelector('.user-name');
+        if (headerUserName) {
+          headerUserName.textContent = newName;
+        }
+
+        // Show green banner
+        const banner = document.getElementById('liveAlertBanner');
+        banner.className = 'alert-banner alert-success';
+        banner.innerHTML = `
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          <span>Your name has been updated successfully.</span>
+        `;
+      } else {
+        alert('Error updating name: ' + (data.message || data.detail || 'Unknown error'));
+      }
+    } catch (err) {
+      alert('Network error: ' + err.message);
+    } finally {
+      confirmSaveBtn.disabled = false;
+      confirmSaveBtn.textContent = 'Yes, Update Name';
+    }
+  });
+</script>
+{% endblock %}
