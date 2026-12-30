@@ -2,26 +2,31 @@
 
 import logging
 from fastapi import APIRouter, Request, Depends, HTTPException, status
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, constr
 
-from utils.portal_deps import (
-    get_user_by_token,
-    get_portal_base_context,
-    PORTAL_USER_MODEL
-)
 from services.odoo_client import odoo
+from utils.portal_deps import (
+    get_portal_base_context,
+    build_portal_response,
+    get_current_portal_user,
+    PORTAL_COOKIE_NAME,
+    PORTAL_USER_MODEL,
+)
+from core.config import PORTAL_TEMPLATES_DIR
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/portal/my-details", tags=["Portal My Details"])
+router = APIRouter(tags=["Portal My Details"])
+templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
 USER_TYPE_LABELS = {
     "admin": "Administrator",
     "internal": "Internal User",
     "client": "Client",
     "client_group": "Client Group",
-    "broker": "Broker"
+    "broker": "Broker",
 }
 
 
@@ -29,26 +34,18 @@ class UpdateNamePayload(BaseModel):
     x_name: constr(strip_whitespace=True, min_length=1, max_length=120)
 
 
-@router.get("", response_class=HTMLResponse)
+@router.get("/portal/my-details")
 async def show_my_details_page(
-    request: Request,
-    current_user: dict = Depends(get_user_by_token)
+    request: Request, 
+    user: dict = Depends(get_current_portal_user)
 ):
     """
-    Renders the 'My Details' page using the authenticated session from get_user_by_token
-    and the centralized get_portal_base_context.
+    Renders the 'My Details' page with the authenticated user's information.
     """
-    templates = request.app.state.templates
-    odoo = get_odoo_client()
-    user_id = current_user.get("id")
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    user_id = user.get("id")
 
-    if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User session invalid."
-        )
-
-    # Read the 4 required fields from Odoo
+    # Fetch fresh user details from Odoo
     fields = ["x_name", "x_email_address", "x_user_type", "x_last_login"]
     records = odoo.execute_kw(
         PORTAL_USER_MODEL,
@@ -72,33 +69,32 @@ async def show_my_details_page(
         "x_last_login": record.get("x_last_login") or "",
     }
 
-    # Centralized base context provides logos, banner title, version, timeout, user details
-    context = get_portal_base_context(request, current_user)
+    # 1. Base portal context (branding, logos, version, session expiry refresh)
+    context = get_portal_base_context(request=request, user=user, odoo=odoo)
+
+    # 2. Add page-specific variables
     context.update({
         "page_title": "My Details",
+        "banner_title": "My Details",
         "profile": profile,
         "active_page": "my_details",
     })
 
-    return templates.TemplateResponse("my_details.html", context)
+    template = templates.get_template("my_details.html")
+    html_content = template.render(**context)
+
+    return build_portal_response(html_content, token)
 
 
-@router.post("", response_class=JSONResponse)
+@router.post("/portal/my-details")
 async def update_my_name(
     payload: UpdateNamePayload,
-    current_user: dict = Depends(get_user_by_token)
+    user: dict = Depends(get_current_portal_user)
 ):
     """
-    Updates x_name for the logged-in user identified by their session token.
+    Updates x_name for the logged-in user in Odoo.
     """
-    user_id = current_user.get("id")
-    if not user_id:
-        return JSONResponse(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            content={"status": "error", "message": "User session invalid."}
-        )
-
-    odoo = get_odoo_client()
+    user_id = user.get("id")
     new_name = payload.x_name
 
     try:
