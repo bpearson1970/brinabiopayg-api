@@ -258,5 +258,10 @@
     "version": "5.5.03 Beta",
     "updated": "2026-12-29",
     "update_description": "Added 'System settings' to Portal and moved all portal html templates to 'templates/portal' directory with a 'base.html' for all pages - plus split up 'portal_auth.py' to have separate dashboard and config files"
+  },
+  {
+    "version": "5.5.04 Beta",
+    "updated": "2026-12-30",
+    "update_description": "Adding 'My details' page to the portal"
   }  
 ]
