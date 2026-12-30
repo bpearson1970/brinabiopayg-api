@@ -273,5 +273,10 @@
     "version": "5.5.06 Beta",
     "updated": "2026-12-30",
     "update_description": "Creating a /submissions sub-directory under templates to move all submission forms into a new directory to avoid clutter"
+  },
+  {
+    "version": "5.5.07 Beta",
+    "updated": "2026-12-30",
+    "update_description": "User Management functionality in portal - set up new users and resend 2fa code"
   }    
 ]
