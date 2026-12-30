@@ -10,7 +10,7 @@ from utils.portal_deps import (
     get_portal_base_context,
     PORTAL_USER_MODEL
 )
-from services.odoo_helpers import get_odoo_client
+from services.odoo_client import odoo
 
 logger = logging.getLogger(__name__)
 
