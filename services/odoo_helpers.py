@@ -10,9 +10,10 @@ from core.config import ENVIRONMENT, ODOO_SYSTEM_PARAMETER_JSON
 SYSTEM_CONFIG_CATEGORY_ORDER = [
     "Portal Settings",
     "PAYG Submission Daily Digest",
-    "PAYG Submission Notification"",
+    "PAYG Submission Notification",
     "DEV / PROD Mapping Files",
     "Other Settings",
+    "Unassigned",
 ]
 
 def post_chatter_note(
@@ -402,7 +403,7 @@ def load_grouped_system_params():
     grouped_params = {}
     
     for key, meta in param_defs.items():
-        category = meta.get("category", "General Settings")
+        category = meta.get("category", "Unassigned")
         
         if category not in grouped_params:
             grouped_params[category] = []
