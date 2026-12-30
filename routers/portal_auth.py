@@ -26,11 +26,11 @@ from utils.portal_deps import (
     PORTAL_COOKIE_NAME,
     PORTAL_USER_MODEL,
     get_user_by_token,
+    PORTAL_PAGE_TITLE,
 )
 
 router = APIRouter(prefix="/portal/auth", tags=["Portal Authentication"])
 templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
-
 
 class RequestLinkPayload(BaseModel):
     email: str
