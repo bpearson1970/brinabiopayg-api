@@ -12,10 +12,7 @@ from routers.general import router as general_router
 from routers.onboard import router as onboard_router
 from routers.email import router as email_router
 from routers.comm import router as comm_router
-from routers.portal_auth import router as portal_auth_router
-from routers.portal_dashboard import router as portal_dashboard_router
-from routers.portal_config import router as portal_config_router
-from routers import portal_my_details
+from routers.portal import portal_router
 
 # --------------------------------------------------
 # APP INITIALIZATION
@@ -58,7 +55,4 @@ app.include_router(general_router)
 app.include_router(onboard_router)
 app.include_router(email_router)
 app.include_router(comm_router)
-app.include_router(portal_auth_router)
-app.include_router(portal_dashboard_router)
-app.include_router(portal_config_router)
-app.include_router(portal_my_details.router)
+app.include_router(portal_router)
