@@ -5,7 +5,7 @@ from fastapi import Request, HTTPException, status
 from fastapi.responses import HTMLResponse
 from services.odoo_client import odoo
 from services.odoo_helpers import get_odoo_param
-from services.branding import get_html_branding_context
+from utils.doc_helpers import get_html_branding_context
 
 # Centralized Portal Configuration Parameters from Odoo
 PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
