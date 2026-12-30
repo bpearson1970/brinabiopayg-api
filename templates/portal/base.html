@@ -214,10 +214,11 @@
         </button>
         <div class="dropdown-menu" id="dropdownMenu">
           <a href="/portal/dashboard" class="dropdown-item">Dashboard</a>
-          <a href="/portal/my-details" class="dropdown-item">My details</a>
+          <a href="/portal/my-details" class="dropdown-item">My Details</a>
           
           {% if user_type == 'admin' %}
           <div class="dropdown-divider"></div>
+          <a href="/portal/users" class="dropdown-item" style="font-weight: 600; color: #002b80;">User Management</a>
           <a href="/portal/config" class="dropdown-item" style="font-weight: 600; color: #002b80;">System Settings</a>
           {% endif %}
 
