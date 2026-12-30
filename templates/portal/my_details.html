@@ -233,13 +233,14 @@
           <span>Last Login</span>
           <span class="readonly-tag">Read-only</span>
         </label>
-        <input 
-          type="text" 
-          id="x_last_login" 
-          class="form-input is-readonly" 
-          value="{{ profile.x_last_login or 'Never' }}" 
-          readonly 
-          tabindex="-1" 
+        <input
+          type="text"
+          id="x_last_login"
+          class="form-input is-readonly"
+          data-utc="{{ last_login_iso }}"
+          value="{{ profile.x_last_login or 'Never' }}"
+          readonly
+          tabindex="-1"
         />
       </div>
 
@@ -339,5 +340,28 @@
       confirmSaveBtn.textContent = 'Yes, Update Name';
     }
   });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const lastLoginInput = document.getElementById("x_last_login");
+    if (lastLoginInput) {
+      const utcStr = lastLoginInput.getAttribute("data-utc");
+      if (utcStr) {
+        const d = new Date(utcStr);
+        if (!isNaN(d.getTime())) {
+          // Formats to user's local date/time, e.g. "30 Dec 2026, 04:47 PM"
+          lastLoginInput.value = d.toLocaleString(undefined, {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: true,
+          });
+        }
+      }
+    }
+  });
+  
 </script>
 {% endblock %}
