@@ -14,8 +14,15 @@ from services.odoo_helpers import (
 )
 
 from utils.doc_helpers import get_html_branding_context
+
 from utils.portal_deps import (
     require_portal_admin,
+    PORTAL_COOKIE_NAME,
+    PORTAL_USER_MODEL,
+    VERSION_MODEL,
+    PORTAL_SESSION_TIMEOUT_MINUTES,
+    PORTAL_TIMEOUT_SECONDS,
+    get_user_by_token,
     PORTAL_PAGE_TITLE,
 )
 
