@@ -5,12 +5,24 @@ from fastapi import APIRouter, Request, Depends, HTTPException, status
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, constr
 
-from utils.portal_deps import require_portal_user, PORTAL_USER_MODEL
-from services.odoo_helpers import get_odoo_client, get_odoo_param
+from utils.portal_deps import (
+    get_user_by_token,
+    get_portal_base_context,
+    PORTAL_USER_MODEL
+)
+from services.odoo_helpers import get_odoo_client
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/portal/my-details", tags=["Portal My Details"])
+
+USER_TYPE_LABELS = {
+    "admin": "Administrator",
+    "internal": "Internal User",
+    "client": "Client",
+    "client_group": "Client Group",
+    "broker": "Broker"
+}
 
 
 class UpdateNamePayload(BaseModel):
@@ -20,10 +32,11 @@ class UpdateNamePayload(BaseModel):
 @router.get("", response_class=HTMLResponse)
 async def show_my_details_page(
     request: Request,
-    current_user: dict = Depends(require_portal_user)
+    current_user: dict = Depends(get_user_by_token)
 ):
     """
-    Renders the 'My Details' page with the logged-in user's information.
+    Renders the 'My Details' page using the authenticated session from get_user_by_token
+    and the centralized get_portal_base_context.
     """
     templates = request.app.state.templates
     odoo = get_odoo_client()
@@ -35,12 +48,12 @@ async def show_my_details_page(
             detail="User session invalid."
         )
 
-    # Read the 4 required fields directly from Odoo using PORTAL_USER_MODEL
-    fields_to_read = ["x_name", "x_email_address", "x_user_type", "x_last_login"]
+    # Read the 4 required fields from Odoo
+    fields = ["x_name", "x_email_address", "x_user_type", "x_last_login"]
     records = odoo.execute_kw(
         PORTAL_USER_MODEL,
         "read",
-        [[user_id], fields_to_read]
+        [[user_id], fields]
     )
 
     if not records:
@@ -49,46 +62,34 @@ async def show_my_details_page(
             detail="Portal user record not found in Odoo."
         )
 
-    profile_data = records[0]
+    record = records[0]
+    raw_user_type = record.get("x_user_type") or ""
 
-    # Clean up empty/False values for display
     profile = {
-        "x_name": profile_data.get("x_name") or "",
-        "x_email_address": profile_data.get("x_email_address") or "",
-        "x_user_type": profile_data.get("x_user_type") or "Standard User",
-        "x_last_login": profile_data.get("x_last_login") or "",
+        "x_name": record.get("x_name") or "",
+        "x_email_address": record.get("x_email_address") or "",
+        "x_user_type": USER_TYPE_LABELS.get(raw_user_type, raw_user_type or "Unknown"),
+        "x_last_login": record.get("x_last_login") or "",
     }
 
-    # Derive standard context passed to base.html
-    user_type_code = "admin" if profile["x_user_type"].lower() == "administrator" else "user"
+    # Centralized base context provides logos, banner title, version, timeout, user details
+    context = get_portal_base_context(request, current_user)
+    context.update({
+        "page_title": "My Details",
+        "profile": profile,
+        "active_page": "my_details",
+    })
 
-    return templates.TemplateResponse(
-        "my_details.html",  # Flat template path (no 'portal/' prefix)
-        {
-            "request": request,
-            "page_title": "My Details",
-            "banner_title": get_odoo_param("payg.portal_banner_title", "PAYG Portal Dashboard"),
-            "header_logo": get_odoo_param("payg.portal_header_logo", ""),
-            "footer_logo": get_odoo_param("payg.portal_footer_logo", ""),
-            "app_version": get_odoo_param("payg.portal_app_version", "1.0.0"),
-            "version_date": get_odoo_param("payg.portal_version_date", ""),
-            "timeout_minutes": int(get_odoo_param("payg.portal_session_timeout", 60)),
-            "user_name": profile["x_name"],
-            "user_type": user_type_code,
-            "last_login_iso": profile["x_last_login"],
-            "profile": profile,
-            "active_page": "my_details",
-        }
-    )
+    return templates.TemplateResponse("my_details.html", context)
 
 
 @router.post("", response_class=JSONResponse)
 async def update_my_name(
     payload: UpdateNamePayload,
-    current_user: dict = Depends(require_portal_user)
+    current_user: dict = Depends(get_user_by_token)
 ):
     """
-    Updates only x_name for the logged-in user in Odoo.
+    Updates x_name for the logged-in user identified by their session token.
     """
     user_id = current_user.get("id")
     if not user_id:
@@ -101,7 +102,6 @@ async def update_my_name(
     new_name = payload.x_name
 
     try:
-        # Write only the x_name field to Odoo
         odoo.execute_kw(
             PORTAL_USER_MODEL,
             "write",
