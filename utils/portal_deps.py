@@ -1,9 +1,11 @@
 # utils/portal_deps.py
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from fastapi import Request, HTTPException, status
+from fastapi.responses import HTMLResponse
 from services.odoo_client import odoo
 from services.odoo_helpers import get_odoo_param
+from services.branding import get_html_branding_context
 
 # Centralized Portal Configuration Parameters from Odoo
 PORTAL_TOKEN_EXPIRY_HOURS = int(get_odoo_param("payg.portal_token_expiry_hours", default=12))
@@ -14,6 +16,92 @@ PORTAL_COOKIE_NAME = get_odoo_param("payg.portal_cookie_name", default="payg_por
 VERSION_MODEL = get_odoo_param("payg.version_model", default="x_payg_version")
 PORTAL_USER_MODEL = get_odoo_param("payg.portal_user_model", default="x_payg_portal_users")
 PORTAL_PAGE_TITLE = get_odoo_param("payg.portal_page_title", default="BrinaBio PAYG Portal (Default)")
+
+def get_portal_base_context(request: Request, user: dict, odoo) -> dict:
+    """
+    Builds the common context dictionary required by templates/portal/base.html
+    for all authenticated portal pages, and extends the user's session in Odoo.
+    """
+    # 1. Fetch latest version from x_payg_version
+    app_version = "Version 1.0.0"
+    version_date = "December 2026"
+    try:
+        versions = odoo.execute_kw(
+            VERSION_MODEL,
+            "search_read",
+            [[]],
+            {
+                "fields": ["x_name", "x_release_date"],
+                "order": "create_date desc",
+                "limit": 1,
+            },
+        )
+        if versions:
+            latest = versions[0]
+            if latest.get("x_name"):
+                app_version = latest["x_name"]
+            if latest.get("x_release_date"):
+                try:
+                    rel_dt = datetime.strptime(str(latest["x_release_date"]), "%Y-%m-%d")
+                    version_date = f"{rel_dt.day} {rel_dt.strftime('%B %Y')}"
+                except Exception:
+                    version_date = str(latest["x_release_date"])
+    except Exception as e:
+        print(f"[PORTAL DEPS] Could not fetch version from {VERSION_MODEL}: {e}", flush=True)
+
+    # 2. Format ISO string for client-side local time rendering
+    last_login_iso = ""
+    if user.get("x_last_login"):
+        try:
+            dt = datetime.strptime(user["x_last_login"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+            last_login_iso = dt.isoformat()
+        except Exception:
+            last_login_iso = user["x_last_login"]
+
+    # 3. Extend session in Odoo
+    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_SESSION_TIMEOUT_MINUTES)
+    try:
+        odoo.execute_kw(
+            PORTAL_USER_MODEL,
+            "write",
+            [[user["id"]], {"x_invite_expires_at": new_expiry.strftime("%Y-%m-%d %H:%M:%S")}],
+        )
+    except Exception as e:
+        print(f"[PORTAL DEPS] Warning updating session expiry: {e}", flush=True)
+
+    branding = get_html_branding_context()
+
+    return {
+        "request": request,
+        "page_title": PORTAL_PAGE_TITLE,
+        "user_name": user.get("x_name", "Portal User"),
+        "user": user,
+        "user_type": user.get("x_user_type"),
+        "is_admin": user.get("x_is_admin", user.get("is_admin", False)),
+        "last_login_iso": last_login_iso,
+        "app_version": app_version,
+        "version_date": version_date,
+        "timeout_minutes": PORTAL_SESSION_TIMEOUT_MINUTES,
+        **branding,
+    }
+
+def build_portal_response(html_content: str, token: str) -> HTMLResponse:
+    """
+    Returns an HTMLResponse with secure, no-cache headers and refreshes the session cookie.
+    """
+    response = HTMLResponse(content=html_content)
+    response.set_cookie(
+        key=PORTAL_COOKIE_NAME,
+        value=token,
+        max_age=PORTAL_TIMEOUT_SECONDS,
+        httponly=True,
+        samesite="lax",
+        secure=True,
+    )
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 def get_user_by_token(token: str):
     """Fetches and verifies active portal user from Odoo by session token."""
