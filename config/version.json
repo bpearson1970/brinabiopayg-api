@@ -263,5 +263,10 @@
     "version": "5.5.04 Beta",
     "updated": "2026-12-30",
     "update_description": "Adding 'My details' page to the portal"
-  }  
+  },
+  {
+    "version": "5.5.05 Beta",
+    "updated": "2026-12-30",
+    "update_description": "Creating a /portal sub-directory under routers to move all portal router"
+  }    
 ]
