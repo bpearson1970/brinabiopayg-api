@@ -13,7 +13,11 @@ from services.dashboard_service import (
     fetch_submissions_drilldown,
 )
 
-from utils.portal_deps import get_portal_base_context, build_portal_response
+from utils.portal_deps import (
+    get_portal_base_context,
+    build_portal_response,
+    get_current_portal_user,
+)
 
 from core.config import (
     PORTAL_TEMPLATES_DIR,
