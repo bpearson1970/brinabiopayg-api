@@ -15,6 +15,7 @@ from routers.comm import router as comm_router
 from routers.portal_auth import router as portal_auth_router
 from routers.portal_dashboard import router as portal_dashboard_router
 from routers.portal_config import router as portal_config_router
+from routers import portal_my_details
 
 # --------------------------------------------------
 # APP INITIALIZATION
@@ -60,3 +61,4 @@ app.include_router(comm_router)
 app.include_router(portal_auth_router)
 app.include_router(portal_dashboard_router)
 app.include_router(portal_config_router)
+app.include_router(portal_my_details.router)
