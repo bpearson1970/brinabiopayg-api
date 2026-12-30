@@ -14,7 +14,10 @@ from services.odoo_helpers import (
 )
 
 from utils.doc_helpers import get_html_branding_context
-from utils.portal_deps import require_portal_admin
+from utils.portal_deps import (
+    require_portal_admin,
+    PORTAL_PAGE_TITLE,
+)
 
 from core.config import (
     PORTAL_TEMPLATES_DIR,
@@ -64,11 +67,15 @@ async def show_config_page(
     template = templates.get_template("system_config.html")
     return template.render(
         request=request,
+        page_title=PORTAL_PAGE_TITLE,
+        banner_title="System Settings",
         user=user,
+        last_login_iso=last_login_iso,
+        app_version=app_version,
+        version_date=version_date,        
         categories=sorted_categories,
         grouped_params=grouped_params,
         saved=saved,
-        page_title="System Settings",
         **branding
     )
 
