@@ -7,6 +7,14 @@ from typing import Optional, List, Dict, Any
 from services.odoo_client import odoo
 from core.config import ENVIRONMENT, ODOO_SYSTEM_PARAMETER_JSON
 
+SYSTEM_CONFIG_CATEGORY_ORDER = [
+    "Portal & Branding",
+    "Session & Security",
+    "Email & Notifications",
+    "Integrations & APIs",
+    "General Settings",
+]
+
 def post_chatter_note(
     model: str,
     record_id: int,
@@ -379,3 +387,43 @@ def get_system_parameters_def():
     except Exception as e:
         print(f"[SEED CONFIG ERROR] Failed to read parameter definitions: {e}", flush=True)
         return {}
+
+
+def load_grouped_system_params():
+    """
+    Fetches parameter definitions, retrieves their current live values from Odoo,
+    and groups them by category for display in the template.
+    
+    Returns:
+        tuple: (grouped_params dict, categories list)
+    """
+    param_defs = get_system_parameters_def()
+    
+    grouped_params = {}
+    
+    for key, meta in param_defs.items():
+        category = meta.get("category", "General Settings")
+        
+        if category not in grouped_params:
+            grouped_params[category] = []
+            
+        current_val = get_odoo_param(key, default=meta.get("default", ""))
+        
+        grouped_params[category].append({
+            "key": key,
+            "value": current_val,
+            "description": meta.get("description", ""),
+            "read_only": meta.get("read_only", False),
+        })
+        
+    # Sort categories according to SYSTEM_CONFIG_CATEGORY_ORDER,
+    # putting any unlisted categories cleanly at the end:
+    def sort_key(cat_name):
+        try:
+            return (0, SYSTEM_CONFIG_CATEGORY_ORDER.index(cat_name))
+        except ValueError:
+            return (1, cat_name)
+            
+    categories = sorted(grouped_params.keys(), key=sort_key)
+    
+    return grouped_params, categories
