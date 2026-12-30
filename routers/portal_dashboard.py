@@ -1,12 +1,10 @@
 # routers/portal_dashboard.py
 
-from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from services.odoo_client import odoo
-from utils.doc_helpers import get_html_branding_context
+
 from services.dashboard_service import (
     load_user_dashboard,
     get_chart_def,
@@ -14,15 +12,7 @@ from services.dashboard_service import (
     fetch_submissions_drilldown,
 )
 
-from utils.portal_deps import (
-    PORTAL_COOKIE_NAME,
-    PORTAL_USER_MODEL,
-    VERSION_MODEL,
-    PORTAL_SESSION_TIMEOUT_MINUTES,
-    PORTAL_TIMEOUT_SECONDS,
-    get_user_by_token,
-    PORTAL_PAGE_TITLE,
-)
+from utils.portal_deps import get_portal_base_context, build_portal_response
 
 from core.config import (
     PORTAL_TEMPLATES_DIR,
@@ -32,102 +22,24 @@ router = APIRouter(tags=["Portal Dashboard"])
 templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
 
-@router.get("/portal/dashboard", response_class=HTMLResponse)
-@router.get("/portal/auth/dashboard", response_class=HTMLResponse, include_in_schema=False)
-def show_dashboard(request: Request):
-    """
-    Renders the authenticated PAYG Portal Dashboard:
-    - Verifies token session in Odoo
-    - Anti-caching headers
-    - Dynamic version info from Odoo (x_payg_version)
-    - Extends session cookie and Odoo invite expiry
-    """
+@router.get("/portal/dashboard")
+async def show_dashboard(request: Request, user: dict = Depends(get_current_portal_user)):
     token = request.cookies.get(PORTAL_COOKIE_NAME)
-    user = get_user_by_token(token)
-    if not user:
-        return RedirectResponse(url="/portal/auth/login", status_code=303)
-
-    # 1. Fetch latest version from x_payg_version
-    app_version = "Version 1.0.0"
-    version_date = "December 2026"
-    try:
-        versions = odoo.execute_kw(
-            VERSION_MODEL,
-            "search_read",
-            [[]],
-            {
-                "fields": ["x_name", "x_release_date"],
-                "order": "create_date desc",
-                "limit": 1,
-            },
-        )
-        if versions:
-            latest = versions[0]
-            if latest.get("x_name"):
-                app_version = latest["x_name"]
-            if latest.get("x_release_date"):
-                try:
-                    rel_dt = datetime.strptime(str(latest["x_release_date"]), "%Y-%m-%d")
-                    version_date = f"{rel_dt.day} {rel_dt.strftime('%B %Y')}"
-                except Exception:
-                    version_date = str(latest["x_release_date"])
-    except Exception as e:
-        print(f"[PORTAL DASHBOARD] Note: Could not fetch version from {VERSION_MODEL}: {e}", flush=True)
-
-    # 2. Format ISO string for client-side local time rendering
-    last_login_iso = ""
-    if user.get("x_last_login"):
-        try:
-            dt = datetime.strptime(user["x_last_login"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
-            last_login_iso = dt.isoformat()
-        except Exception:
-            last_login_iso = user["x_last_login"]
-
-    # 3. Extend session in Odoo
-    new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_SESSION_TIMEOUT_MINUTES)
-    try:
-        odoo.execute_kw(
-            PORTAL_USER_MODEL,
-            "write",
-            [[user["id"]], {"x_invite_expires_at": new_expiry.strftime("%Y-%m-%d %H:%M:%S")}],
-        )
-    except Exception as e:
-        print(f"[PORTAL SESSION] Warning updating session expiry: {e}", flush=True)
-
-    branding = get_html_branding_context()
-    template = templates.get_template("dashboard.html")
     dashboard_data = load_user_dashboard(odoo=odoo, user=user, client_group="all")
 
-    user_type = user.get("x_user_type")
+    # 1. Base portal context (version, session extension, branding, user flags)
+    context = get_portal_base_context(request=request, user=user, odoo=odoo)
 
-    html_content = template.render(
-        request=request,
-        banner_title=dashboard_data.get("dashboard_title", "PAYG Portal Dashboard"),
-        page_title=PORTAL_PAGE_TITLE,
-        dashboard_rows=dashboard_data.get("rows", []),
-        user_name=user.get("x_name", "Portal User"),
-        user=user,
-        user_type=user_type,
-        last_login_iso=last_login_iso,
-        app_version=app_version,
-        version_date=version_date,
-        timeout_minutes=PORTAL_SESSION_TIMEOUT_MINUTES,
-        **branding,
-    )
+    # 2. Add page-specific variables
+    context.update({
+        "banner_title": dashboard_data.get("dashboard_title", "PAYG Portal Dashboard"),
+        "dashboard_rows": dashboard_data.get("rows", []),
+    })
 
-    response = HTMLResponse(content=html_content)
-    response.set_cookie(
-        key=PORTAL_COOKIE_NAME,
-        value=token,
-        max_age=PORTAL_TIMEOUT_SECONDS,
-        httponly=True,
-        samesite="lax",
-        secure=True,
-    )
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0"
-    response.headers["Pragma"] = "no-cache"
-    response.headers["Expires"] = "0"
-    return response
+    template = templates.get_template("portal/dashboard.html")
+    html_content = template.render(**context)
+
+    return build_portal_response(html_content, token)
 
 
 @router.get("/portal/auth/api/dashboard/chart-data")
