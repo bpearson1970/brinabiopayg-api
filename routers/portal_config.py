@@ -15,6 +15,7 @@ from utils.portal_deps import (
     get_portal_base_context,
     build_portal_response,
     require_portal_admin,
+    PORTAL_COOKIE_NAME,
 )
 
 from core.config import (
