@@ -185,5 +185,16 @@
     "dev_force_override": false,
     "prod_force_override": false,
     "read_only": true
-  }
+  },
+  "payg.portal_page_title": {
+    "count": 18,
+    "description": "Description in the title of the portal web page",
+    "category": "Portal Settings",
+    "category_sort": 25,
+    "dev_value": "BrinaBio PAYG Portal",
+    "prod_value": "BrinaBio PAYG Portal",
+    "dev_force_override": false,
+    "prod_force_override": false,
+    "read_only": true
+  }  
 }
