@@ -21,6 +21,7 @@ from utils.portal_deps import (
     PORTAL_SESSION_TIMEOUT_MINUTES,
     PORTAL_TIMEOUT_SECONDS,
     get_user_by_token,
+    PORTAL_PAGE_TITLE,
 )
 
 from core.config import (
@@ -101,7 +102,8 @@ def show_dashboard(request: Request):
 
     html_content = template.render(
         request=request,
-        page_title=dashboard_data.get("dashboard_title", "PAYG Portal Dashboard"),
+        banner_title=dashboard_data.get("dashboard_title", "PAYG Portal Dashboard"),
+        page_title=PORTAL_PAGE_TITLE,
         dashboard_rows=dashboard_data.get("rows", []),
         user_name=user.get("x_name", "Portal User"),
         user=user,
