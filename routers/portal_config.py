@@ -8,22 +8,13 @@ from fastapi.templating import Jinja2Templates
 from services.odoo_client import odoo
 
 from services.odoo_helpers import (
-    get_odoo_param,
-    get_system_parameters_def,
-    sync_system_params_from_seed,
+    load_grouped_system_params,
 )
 
-from utils.doc_helpers import get_html_branding_context
-
 from utils.portal_deps import (
+    get_portal_base_context,
+    build_portal_response,
     require_portal_admin,
-    PORTAL_COOKIE_NAME,
-    PORTAL_USER_MODEL,
-    VERSION_MODEL,
-    PORTAL_SESSION_TIMEOUT_MINUTES,
-    PORTAL_TIMEOUT_SECONDS,
-    get_user_by_token,
-    PORTAL_PAGE_TITLE,
 )
 
 from core.config import (
@@ -33,58 +24,27 @@ from core.config import (
 router = APIRouter(prefix="/portal/config", tags=["System Configuration"])
 templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
-CATEGORY_ORDER = [
-    "Portal Settings",
-    "PAYG Submission Notification",
-    "PAYG Submission Daily Digest",
-    "DEV / PROD Mapping Files",
-    "Other Settings"
-]
-
-@router.get("", response_class=HTMLResponse)
+@router.get("")
 async def show_config_page(
     request: Request,
-    user: dict = Depends(require_portal_admin),
-    saved: bool = False
+    saved: bool = False,
+    user: dict = Depends(require_portal_admin)
 ):
-    param_defs = get_system_parameters_def()
-    branding = get_html_branding_context()
+    token = request.cookies.get(PORTAL_COOKIE_NAME)
+    grouped_params, categories = load_grouped_system_params()
 
-    grouped_params = defaultdict(list)
-    for key, meta in param_defs.items():
-        live_val = get_odoo_param(key, default=meta["value"])
-        grouped_params[meta["category"]].append({
-            "key": key,
-            "description": meta["description"],
-            "value": live_val,
-            "category_sort": meta["category_sort"],
-            "read_only": meta.get("read_only", False)
-        })
+    context = get_portal_base_context(request=request, user=user, odoo=odoo)
+    context.update({
+        "banner_title": "System Settings",
+        "grouped_params": grouped_params,
+        "categories": categories,
+        "saved": saved,
+    })
 
-    # Sort parameters within each category
-    for cat in grouped_params:
-        grouped_params[cat].sort(key=lambda x: x["category_sort"])
+    template = templates.get_template("portal/system_config.html")
+    html_content = template.render(**context)
 
-    # Sort categories according to custom display order
-    sorted_categories = sorted(
-        grouped_params.keys(),
-        key=lambda c: CATEGORY_ORDER.index(c) if c in CATEGORY_ORDER else 999
-    )
-
-    template = templates.get_template("system_config.html")
-    return template.render(
-        request=request,
-        page_title=PORTAL_PAGE_TITLE,
-        banner_title="System Settings",
-        user=user,
-        last_login_iso=last_login_iso,
-        app_version=app_version,
-        version_date=version_date,        
-        categories=sorted_categories,
-        grouped_params=grouped_params,
-        saved=saved,
-        **branding
-    )
+    return build_portal_response(html_content, token)
 
 @router.post("", response_class=HTMLResponse)
 async def save_config_page(
