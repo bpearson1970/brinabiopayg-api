@@ -310,6 +310,7 @@
 {% endblock %}
 
 {% block extra_scripts %}
+
 <script>
   const form = document.getElementById('configForm');
   const openConfirmBtn = document.getElementById('openConfirmBtn');
@@ -318,6 +319,7 @@
   const cancelModalBtn = document.getElementById('cancelModalBtn');
   const submitFormBtn = document.getElementById('submitFormBtn');
 
+  // Open modal and compute diff
   openConfirmBtn.addEventListener('click', () => {
     const inputs = document.querySelectorAll('.editable-param');
     const changes = [];
@@ -373,8 +375,56 @@
     modal.classList.remove('active');
   });
 
-  submitFormBtn.addEventListener('click', () => {
-    form.submit();
+  // Save via Fetch (avoids page reload and stale cache)
+  submitFormBtn.addEventListener('click', async () => {
+    submitFormBtn.disabled = true;
+    submitFormBtn.textContent = 'Saving...';
+
+    const formData = new FormData(form);
+
+    try {
+      const res = await fetch('/portal/config', {
+        method: 'POST',
+        body: formData
+      });
+
+      const data = await res.json();
+
+      if (res.ok && data.status === 'success') {
+        // 1. Update data-original to current value so diff resets
+        document.querySelectorAll('.editable-param').forEach(input => {
+          input.setAttribute('data-original', input.value.trim());
+        });
+
+        // 2. Close modal
+        modal.classList.remove('active');
+
+        // 3. Show green alert banner
+        let alertBox = document.getElementById('liveAlertBanner');
+        if (!alertBox) {
+          alertBox = document.createElement('div');
+          alertBox.id = 'liveAlertBanner';
+          alertBox.className = 'alert-banner';
+          alertBox.style.marginBottom = '20px';
+          form.parentNode.insertBefore(alertBox, form);
+        }
+        alertBox.innerHTML = `
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
+          </svg>
+          <span>System parameters successfully saved to Odoo (${data.updated_count} updated).</span>
+        `;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        alert('Error saving parameters: ' + (data.message || 'Unknown error'));
+      }
+    } catch (err) {
+      alert('Network error while saving: ' + err.message);
+    } finally {
+      submitFormBtn.disabled = false;
+      submitFormBtn.textContent = 'Confirm & Apply Changes';
+    }
   });
 </script>
+
 {% endblock %}
