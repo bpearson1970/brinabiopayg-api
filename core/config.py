@@ -35,6 +35,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_DIR = os.path.join(BASE_DIR, "config")
 TEMPLATES_DIR = os.path.join(BASE_DIR, "templates")
 PORTAL_TEMPLATES_DIR = os.path.join(TEMPLATES_DIR, "portal")
+SUBMISSIONS_TEMPLATES_DIR = os.path.join(TEMPLATES_DIR, "submissions")
 
 # Config Files
 VERSION_FILE_PATH = os.path.join(CONFIG_DIR, "version.json")
