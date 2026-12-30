@@ -39,7 +39,7 @@
     "category_sort": 20,
     "dev_value": 60,
     "prod_value": 60,
-    "dev_force_override": false,
+    "dev_force_override": true,
     "prod_force_override": false,
     "read_only": false
   },
@@ -50,7 +50,7 @@
     "category_sort": 10,
     "dev_value": 12,
     "prod_value": 24,
-    "dev_force_override": false,
+    "dev_force_override": true,
     "prod_force_override": false,
     "read_only": false
   },
