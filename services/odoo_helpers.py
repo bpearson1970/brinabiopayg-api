@@ -389,50 +389,35 @@ def get_system_parameters_def():
         print(f"[SEED CONFIG ERROR] Failed to read parameter definitions: {e}", flush=True)
         return {}
 
-
 def load_grouped_system_params():
-    """
-    Fetches parameter definitions, retrieves their current live values from Odoo,
-    and groups them by category for display in the template.
-    
-    Returns:
-        tuple: (grouped_params dict, categories list)
-    """
     param_defs = get_system_parameters_def()
-
-    val_key = f"{ENVIRONMENT}_value"              # e.g. "dev_value" or "prod_value"
-    override_key = f"{ENVIRONMENT}_force_override" # e.g. "dev_force_override" or "prod_force_override"    
+    
     grouped_params = {}
+    category_sort_map = {}
     
     for key, meta in param_defs.items():
-        category = meta.get("category", "Unassigned")
+        category = meta.get("category", "General Settings")
+        category_sort = meta.get("category_sort", 100)
+        category_sort_map[category] = min(category_sort_map.get(category, 100), category_sort)
         
         if category not in grouped_params:
             grouped_params[category] = []
             
-        current_val = get_odoo_param(key, default=meta.get("default", ""))
-
-       # Get environment-specific seed default & force_override
-        default_val = meta.get(val_key, meta.get("default", ""))
-        force_override = meta.get(override_key, meta.get("force_override", False))
+        # The default from the JSON seed is stored in meta["value"]
+        seed_default = meta.get("value", "")
+        force_override = meta.get("force_override", False)
+        
+        # The live value currently in Odoo
+        current_val = get_odoo_param(key, default=seed_default)
         
         grouped_params[category].append({
             "key": key,
             "value": current_val,
             "description": meta.get("description", ""),
             "read_only": meta.get("read_only", False),
-            "default": default_val,
-            "force_override": force_override,
+            "default": seed_default,           # passes the seed default to Jinja
+            "force_override": force_override,   # passes the override bool to Jinja
         })
         
-    # Sort categories according to SYSTEM_CONFIG_CATEGORY_ORDER,
-    # putting any unlisted categories cleanly at the end:
-    def sort_key(cat_name):
-        try:
-            return (0, SYSTEM_CONFIG_CATEGORY_ORDER.index(cat_name))
-        except ValueError:
-            return (1, cat_name)
-            
-    categories = sorted(grouped_params.keys(), key=sort_key)
-    
+    categories = sorted(grouped_params.keys(), key=lambda cat: (category_sort_map.get(cat, 100), cat))
     return grouped_params, categories
