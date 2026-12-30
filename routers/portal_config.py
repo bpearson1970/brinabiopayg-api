@@ -6,7 +6,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from services.odoo_client import odoo
-from services.odoo_helpers import get_odoo_param, get_system_parameters_def
+
+from services.odoo_helpers import (
+    get_odoo_param,
+    get_system_parameters_def,
+    sync_system_params_from_seed,
+)
+
 from utils.doc_helpers import get_html_branding_context
 from utils.portal_deps import require_portal_admin
 
@@ -70,23 +76,36 @@ async def save_config_page(
     request: Request,
     user: dict = Depends(require_portal_admin)
 ):
-    """Saves editable parameters to Odoo, skipping any read_only keys."""
+    """
+    Saves edited parameters to Odoo and re-runs the synchronization
+    routine to ensure runtime consistency.
+    """
     form_data = await request.form()
     param_defs = get_system_parameters_def()
 
+    updated_count = 0
     try:
         for key, meta in param_defs.items():
-            # Security check: never update read-only parameters
+            # Security guard: never update read-only parameters
             if meta.get("read_only"):
                 continue
 
             if key in form_data:
-                val = str(form_data[key]).strip()
-                odoo.execute_kw(
-                    "ir.config_parameter",
-                    "set_param",
-                    [key, val]
-                )
+                new_val = str(form_data[key]).strip()
+                current_val = str(get_odoo_param(key, default=""))
+                
+                if new_val != current_val:
+                    odoo.execute_kw(
+                        "ir.config_parameter",
+                        "set_param",
+                        [key, new_val]
+                    )
+                    updated_count += 1
+
+        # If any parameter was updated, trigger the update/sync routine
+        if updated_count > 0:
+            sync_system_params_from_seed()
+
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
