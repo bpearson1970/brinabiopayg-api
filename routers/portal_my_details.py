@@ -74,7 +74,6 @@ async def show_my_details_page(
 
     # 2. Add page-specific variables
     context.update({
-        "page_title": "My Details",
         "banner_title": "My Details",
         "profile": profile,
         "active_page": "my_details",
