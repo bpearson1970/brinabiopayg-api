@@ -415,6 +415,8 @@ def load_grouped_system_params():
             "value": current_val,
             "description": meta.get("description", ""),
             "read_only": meta.get("read_only", False),
+            "default": meta.get("default", ""),
+            "force_override": meta.get("force_override", False),
         })
         
     # Sort categories according to SYSTEM_CONFIG_CATEGORY_ORDER,
