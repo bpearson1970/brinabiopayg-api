@@ -8,11 +8,11 @@ from services.odoo_client import odoo
 from core.config import ENVIRONMENT, ODOO_SYSTEM_PARAMETER_JSON
 
 SYSTEM_CONFIG_CATEGORY_ORDER = [
-    "Portal & Branding",
-    "Session & Security",
-    "Email & Notifications",
-    "Integrations & APIs",
-    "General Settings",
+    "Portal Settings",
+    "PAYG Submission Daily Digest",
+    "PAYG Submission Notification"",
+    "DEV / PROD Mapping Files",
+    "Other Settings",
 ]
 
 def post_chatter_note(
