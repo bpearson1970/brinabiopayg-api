@@ -18,9 +18,7 @@ from core.config import (
     PORTAL_TEMPLATES_DIR,
 )
 
-router = APIRouter(tags=["Portal Dashboard"])
 templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
-
 
 @router.get("/portal/dashboard")
 async def show_dashboard(request: Request, user: dict = Depends(get_current_portal_user)):
@@ -36,7 +34,7 @@ async def show_dashboard(request: Request, user: dict = Depends(get_current_port
         "dashboard_rows": dashboard_data.get("rows", []),
     })
 
-    template = templates.get_template("portal/dashboard.html")
+    template = templates.get_template("dashboard.html")
     html_content = template.render(**context)
 
     return build_portal_response(html_content, token)
