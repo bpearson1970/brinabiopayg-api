@@ -7,8 +7,8 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <link rel="icon" type="image/png" href="/static/images/BrinaBioPAYG(vertical).png">
-  /* <title>{% block title %}{{ page_title or "PAYG Portal" }} | PAYG Portal{% endblock %}</title> */
-  <title>BrinaBio PAYG Portal</title>
+  { page_title } | { banner_title }
+  <title>{ page_title } | { banner_title }</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -202,7 +202,7 @@
     <div class="header-left">
       <img src="data:image/png;base64,{{ header_logo }}" class="header-logo" alt="BrinaBio PAYG">
       <div class="header-divider"></div>
-      <h1 class="header-title">{{ page_title or "PAYG Portal Dashboard" }}</h1>
+      <h1 class="header-title">{{ banner_title or "PAYG Portal Dashboard" }}</h1>
     </div>
 
     <div class="header-right">
