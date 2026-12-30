@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "portal/base.html" %}
 
 {% block title %}System Settings | BrinaBio{% endblock %}
 
@@ -133,6 +133,102 @@
   .btn-cancel:hover {
     background: #f8fafc;
   }
+
+  /* ================= MODAL POPUP ================= */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal-card {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    max-width: 650px;
+    overflow: hidden;
+    animation: popIn 0.2s ease-out;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-header {
+    background: #f8fbfe;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #002b80;
+  }
+  .modal-body {
+    padding: 20px 24px;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 10px;
+  }
+  .diff-table th {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .diff-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9;
+    font-family: ui-monospace, SFMono-Regular, monospace;
+    word-break: break-all;
+  }
+  .diff-old {
+    color: #dc2626;
+    background: #fef2f2;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .diff-new {
+    color: #16a34a;
+    background: #f0fdf4;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .modal-footer {
+    background: #ffffff;
+    border-top: 1px solid #e2e8f0;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .no-changes-note {
+    font-size: 13px;
+    color: #64748b;
+    padding: 12px 0;
+  }
 </style>
 {% endblock %}
 
@@ -148,7 +244,7 @@
   </div>
   {% endif %}
 
-  <form method="POST" action="/portal/config">
+  <form id="configForm" method="POST" action="/portal/config">
     {% for category in categories %}
     <div class="config-card" style="margin-bottom: 20px;">
       <div class="config-card-header">
@@ -173,12 +269,13 @@
             type="text" 
             name="{{ param.key }}" 
             value="{{ param.value }}"
+            data-original="{{ param.value }}"
             {% if param.read_only %}
               readonly 
               tabindex="-1"
               class="param-input is-readonly"
             {% else %}
-              class="param-input"
+              class="param-input editable-param"
             {% endif %}
           />
 
@@ -191,9 +288,95 @@
 
     <div class="action-bar">
       <a href="/portal/config" class="btn-cancel">Cancel</a>
-      <button type="submit" class="btn-save">Save Settings</button>
+      <button type="button" id="openConfirmBtn" class="btn-save">Save Settings</button>
     </div>
   </form>
 
 </div>
+
+<!-- Confirmation Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 class="modal-title">Confirm Configuration Changes</h3>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <!-- Injected by JavaScript -->
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" id="cancelModalBtn">Cancel</button>
+      <button type="button" class="btn-save" id="submitFormBtn">Confirm & Apply Changes</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const form = document.getElementById('configForm');
+  const openConfirmBtn = document.getElementById('openConfirmBtn');
+  const modal = document.getElementById('confirmModal');
+  const modalBody = document.getElementById('modalBody');
+  const cancelModalBtn = document.getElementById('cancelModalBtn');
+  const submitFormBtn = document.getElementById('submitFormBtn');
+
+  openConfirmBtn.addEventListener('click', () => {
+    const inputs = document.querySelectorAll('.editable-param');
+    const changes = [];
+
+    inputs.forEach(input => {
+      const original = (input.getAttribute('data-original') || '').trim();
+      const current = input.value.trim();
+      if (original !== current) {
+        changes.push({
+          key: input.getAttribute('name'),
+          oldVal: original,
+          newVal: current
+        });
+      }
+    });
+
+    if (changes.length === 0) {
+      modalBody.innerHTML = '<p class="no-changes-note">No parameters were modified.</p>';
+      submitFormBtn.style.display = 'none';
+    } else {
+      submitFormBtn.style.display = 'inline-block';
+      let html = `
+        <p style="font-size: 13px; color: #475569; margin-bottom: 12px;">
+          The following <strong>${changes.length}</strong> parameter(s) will be updated in Odoo:
+        </p>
+        <table class="diff-table">
+          <thead>
+            <tr>
+              <th>Parameter Key</th>
+              <th>Current Value</th>
+              <th>New Value</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      changes.forEach(c => {
+        html += `
+          <tr>
+            <td style="font-weight: 600; color: #002b80;">${c.key}</td>
+            <td><span class="diff-old">${c.oldVal || '<em>(empty)</em>'}</span></td>
+            <td><span class="diff-new">${c.newVal || '<em>(empty)</em>'}</span></td>
+          </tr>
+        `;
+      });
+      html += `</tbody></table>`;
+      modalBody.innerHTML = html;
+    }
+
+    modal.classList.add('active');
+  });
+
+  cancelModalBtn.addEventListener('click', () => {
+    modal.classList.remove('active');
+  });
+
+  submitFormBtn.addEventListener('click', () => {
+    form.submit();
+  });
+</script>
 {% endblock %}
