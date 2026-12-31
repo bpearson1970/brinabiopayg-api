@@ -8,17 +8,70 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 16px;
   }
   .page-title {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
     color: #002b80;
-    margin-bottom: 4px;
+    margin: 0;
   }
-  .page-desc {
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  /* Toggle Switch */
+  .switch-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
     font-size: 13px;
-    color: #64748b;
+    font-weight: 600;
+    color: #475569;
   }
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 40px;
+    height: 22px;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #cbd5e1;
+    transition: 0.25s;
+    border-radius: 22px;
+  }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 16px;
+    width: 16px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.25s;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  input:checked + .slider {
+    background-color: #002b80;
+  }
+  input:checked + .slider:before {
+    transform: translateX(18px);
+  }
+
   .btn-primary {
     background-color: #002b80;
     color: #ffffff;
@@ -69,6 +122,15 @@
   .users-table tbody tr:hover {
     background-color: #f8fafc;
   }
+
+  /* Inactive user row styling */
+  tr.row-inactive {
+    background-color: #fff5f5;
+  }
+  tr.row-inactive:hover {
+    background-color: #fee2e2 !important;
+  }
+
   .user-name-cell {
     font-weight: 600;
     color: #0f172a;
@@ -98,9 +160,9 @@
     border: 1px solid #a7f3d0;
   }
   .badge-inactive {
-    background: #f1f5f9;
-    color: #64748b;
-    border: 1px solid #cbd5e1;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
   }
   .status-2fa {
     display: inline-flex;
@@ -236,6 +298,43 @@
     margin-top: 12px;
     display: none;
   }
+
+  /* Specific buttons for confirmation dialogs */
+  .btn-danger {
+    background-color: #dc2626;
+    color: #ffffff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-danger:hover { background-color: #b91c1c; }
+
+  .btn-warning {
+    background-color: #d97706;
+    color: #ffffff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-warning:hover { background-color: #b45309; }
+
+  .btn-success {
+    background-color: #059669;
+    color: #ffffff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-success:hover { background-color: #047857; }
 </style>
 {% endblock %}
 
@@ -245,9 +344,21 @@
     <div>
       <h2 class="page-title">Manage portal administrators, reviewers, and access permissions</h2>
     </div>
-    <button type="button" class="btn-primary" onclick="openAddUserModal()">
-      <span>+ Add User</span>
-    </button>
+    
+    <div class="header-actions">
+      <!-- Show Deactivated Toggle -->
+      <label class="switch-container">
+        <span class="switch">
+          <input type="checkbox" id="toggleInactiveSwitch" onchange="toggleInactiveRows(this.checked)">
+          <span class="slider"></span>
+        </span>
+        Show Deactivated
+      </label>
+
+      <button type="button" class="btn-primary" onclick="openAddUserModal()">
+        <span>+ Add User</span>
+      </button>
+    </div>
   </div>
 
   <!-- Users Table Card -->
@@ -265,7 +376,7 @@
       </thead>
       <tbody>
         {% for u in users %}
-        <tr>
+        <tr class="{% if not u.x_active %}row-inactive{% endif %}" style="{% if not u.x_active %}display: none;{% endif %}">
           <!-- Name & Email -->
           <td>
             <div class="user-name-cell">{{ u.x_name }}</div>
@@ -305,10 +416,10 @@
           <!-- Actions -->
           <td class="actions-cell">
             <button type="button" class="action-btn edit" onclick="openEditUserModal({{ u.id }}, '{{ u.x_name | escape }}', '{{ u.x_user_type }}')">Edit</button>
-            <button type="button" class="action-btn {{ 'deactivate' if u.x_active else 'activate' }}" onclick="toggleUserStatus({{ u.id }}, {{ 'true' if u.x_active else 'false' }})">
+            <button type="button" class="action-btn {{ 'deactivate' if u.x_active else 'activate' }}" onclick="confirmToggleStatus({{ u.id }}, '{{ u.x_name | escape }}', {{ 'true' if u.x_active else 'false' }})">
               {{ 'Deactivate' if u.x_active else 'Activate' }}
             </button>
-            <button type="button" class="action-btn reset" onclick="resetUser2FA({{ u.id }}, '{{ u.x_name | escape }}')">Reset 2FA</button>
+            <button type="button" class="action-btn reset" onclick="confirmReset2FA({{ u.id }}, '{{ u.x_name | escape }}')">Reset 2FA</button>
           </td>
         </tr>
         {% else %}
@@ -382,6 +493,39 @@
       </form>
     </div>
   </div>
+
+  <!-- NATIVE CONFIRMATION MODAL -->
+  <div id="confirmModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="confirmModalTitle">Confirm Action</h3>
+        <button type="button" class="modal-close" onclick="closeConfirmModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" style="font-size: 14px; color: #334155; line-height: 1.5; margin: 0;"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeConfirmModal()">Cancel</button>
+          <button type="button" id="confirmModalActionBtn" class="btn-primary">Proceed</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NATIVE ALERT MODAL -->
+  <div id="alertModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="alertModalTitle">Notice</h3>
+        <button type="button" class="modal-close" onclick="closeAlertModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="alertModalMessage" style="font-size: 14px; color: #334155; line-height: 1.5; margin: 0;"></p>
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" onclick="closeAlertModal()">OK</button>
+        </div>
+      </div>
+    </div>
+  </div>
 {% endblock %}
 
 {% block extra_scripts %}
@@ -406,7 +550,48 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
-// 2. Add User Modal Functions
+// 2. Toggle Inactive Rows in Table
+function toggleInactiveRows(show) {
+  document.querySelectorAll(".row-inactive").forEach(row => {
+    row.style.display = show ? "" : "none";
+  });
+}
+
+// 3. Custom Alert Dialog
+function showCustomAlert(title, message, onClose = null) {
+  document.getElementById("alertModalTitle").textContent = title;
+  document.getElementById("alertModalMessage").textContent = message;
+  window._alertOnClose = onClose;
+  document.getElementById("alertModal").classList.add("show");
+}
+function closeAlertModal() {
+  document.getElementById("alertModal").classList.remove("show");
+  if (typeof window._alertOnClose === "function") {
+    window._alertOnClose();
+  }
+}
+
+// 4. Custom Confirm Dialog
+function showCustomConfirm(title, message, confirmBtnText, btnClass, onConfirm) {
+  document.getElementById("confirmModalTitle").textContent = title;
+  document.getElementById("confirmModalMessage").textContent = message;
+  
+  const actionBtn = document.getElementById("confirmModalActionBtn");
+  actionBtn.textContent = confirmBtnText;
+  actionBtn.className = btnClass;
+  
+  actionBtn.onclick = async function() {
+    closeConfirmModal();
+    await onConfirm();
+  };
+  
+  document.getElementById("confirmModal").classList.add("show");
+}
+function closeConfirmModal() {
+  document.getElementById("confirmModal").classList.remove("show");
+}
+
+// 5. Add User Modal Functions
 function openAddUserModal() {
   const err = document.getElementById("addUserError");
   err.style.display = "none";
@@ -436,7 +621,8 @@ async function submitAddUser(e) {
     });
     const data = await res.json();
     if (res.ok && data.success) {
-      window.location.reload();
+      closeAddUserModal();
+      showCustomAlert("Invitation Sent", data.message, () => window.location.reload());
     } else {
       err.textContent = data.message || "Could not invite user.";
       err.style.display = "block";
@@ -450,7 +636,7 @@ async function submitAddUser(e) {
   }
 }
 
-// 3. Edit User Modal Functions
+// 6. Edit User Modal Functions
 function openEditUserModal(id, name, role) {
   document.getElementById("editUserId").value = id;
   document.getElementById("editUserName").value = name;
@@ -483,7 +669,8 @@ async function submitEditUser(e) {
     });
     const data = await res.json();
     if (res.ok && data.success) {
-      window.location.reload();
+      closeEditUserModal();
+      showCustomAlert("Success", "User details updated successfully.", () => window.location.reload());
     } else {
       err.textContent = data.message || "Failed to update user.";
       err.style.display = "block";
@@ -497,40 +684,49 @@ async function submitEditUser(e) {
   }
 }
 
-// 4. Toggle Active Status
-async function toggleUserStatus(id, currentStatus) {
+// 7. Toggle Active Status (with custom confirmation)
+function confirmToggleStatus(id, name, currentStatus) {
   const action = currentStatus ? "deactivate" : "activate";
-  if (!confirm(`Are you sure you want to ${action} this user?`)) return;
+  const title = currentStatus ? `Deactivate User?` : `Activate User?`;
+  const message = `Are you sure you want to ${action} ${name}?`;
+  const btnText = currentStatus ? "Deactivate" : "Activate";
+  const btnClass = currentStatus ? "btn-danger" : "btn-success";
 
-  try {
-    const res = await fetch(`/portal/users/${id}/toggle-status`, { method: "POST" });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      window.location.reload();
-    } else {
-      alert(data.message || "Action failed.");
+  showCustomConfirm(title, message, btnText, btnClass, async () => {
+    try {
+      const res = await fetch(`/portal/users/${id}/toggle-status`, { method: "POST" });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.location.reload();
+      } else {
+        showCustomAlert("Error", data.message || "Action failed.");
+      }
+    } catch (e) {
+      showCustomAlert("Network Error", "Could not reach the server.");
     }
-  } catch (e) {
-    alert("Network error.");
-  }
+  });
 }
 
-// 5. Reset 2FA
-async function resetUser2FA(id, name) {
-  if (!confirm(`Reset 2FA for ${name}? This will clear their authenticator setup and send a new activation link.`)) return;
+// 8. Reset 2FA (with custom confirmation)
+function confirmReset2FA(id, name) {
+  const title = `Reset 2FA for ${name}`;
+  const message = `This will clear their authenticator setup and send a new activation link. Are you sure you want to continue?`;
 
-  try {
-    const res = await fetch(`/portal/users/${id}/reset-2fa`, { method: "POST" });
-    const data = await res.json();
-    if (res.ok && data.success) {
-      alert(`Activation link dispatched to ${name}.`);
-      window.location.reload();
-    } else {
-      alert(data.message || "Could not reset 2FA.");
+  showCustomConfirm(title, message, "Reset 2FA", "btn-warning", async () => {
+    try {
+      const res = await fetch(`/portal/users/${id}/reset-2fa`, { method: "POST" });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showCustomAlert("2FA Reset", `Activation link successfully dispatched to ${name}.`, () => {
+          window.location.reload();
+        });
+      } else {
+        showCustomAlert("Error", data.message || "Could not reset 2FA.");
+      }
+    } catch (e) {
+      showCustomAlert("Network Error", "Could not reach the server.");
     }
-  } catch (e) {
-    alert("Network error.");
-  }
+  });
 }
 </script>
 {% endblock %}
