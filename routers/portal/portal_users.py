@@ -1,0 +1,214 @@
+# routers/portal/portal_users.py
+
+from datetime import datetime
+import logging
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+
+from core.config import (
+    PORTAL_USER_MODEL,
+    templates,
+)
+from services.odoo_client import odoo
+from services.odoo_helpers import get_odoo_selection_map, get_odoo_selection_options
+from utils.portal_deps import (
+    get_current_portal_user,
+    get_portal_base_context,
+)
+from routers.portal.portal_auth import dispatch_magic_link
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/portal/users", tags=["Portal User Management"])
+
+
+def require_admin_user(user: dict = Depends(get_current_portal_user)) -> dict:
+    """Ensures the authenticated portal user has admin privileges."""
+    user_type = (user.get("x_user_type") or "").strip().lower()
+    if user_type != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. Administrator privileges required.",
+        )
+    return user
+
+
+@router.get("", response_class=HTMLResponse)
+async def show_users_page(
+    request: Request,
+    current_user: dict = Depends(require_admin_user),
+):
+    """Renders the User Management list page."""
+    base_ctx = get_portal_base_context(request=request, user=current_user, odoo=odoo)
+
+    # 1. Fetch selection labels for roles dynamically from Odoo
+    role_map = get_odoo_selection_map(odoo, PORTAL_USER_MODEL, "x_user_type")
+    role_options = get_odoo_selection_options(odoo, PORTAL_USER_MODEL, "x_user_type")
+
+    # 2. Query all portal users from Odoo
+    fields = [
+        "id",
+        "x_name",
+        "x_email_address",
+        "x_user_type",
+        "x_active",
+        "x_totp_enabled",
+        "x_last_login",
+    ]
+    raw_users = odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "search_read",
+        [[]],
+        {"fields": fields, "order": "x_name asc"},
+    )
+
+    # 3. Format records for display
+    users_list = []
+    for u in raw_users:
+        last_login_raw = u.get("x_last_login") or ""
+        last_login_iso = ""
+        if last_login_raw:
+            try:
+                dt = datetime.strptime(last_login_raw, "%Y-%m-%d %H:%M:%S")
+                last_login_iso = dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+            except Exception:
+                last_login_iso = ""
+
+        role_raw = u.get("x_user_type") or ""
+        users_list.append({
+            "id": u["id"],
+            "x_name": u.get("x_name") or "",
+            "x_email_address": u.get("x_email_address") or "",
+            "x_user_type": role_raw,
+            "role_label": role_map.get(role_raw, role_raw.capitalize() if role_raw else "-"),
+            "x_active": bool(u.get("x_active")),
+            "x_totp_enabled": bool(u.get("x_totp_enabled")),
+            "x_last_login": last_login_raw,
+            "last_login_iso": last_login_iso,
+        })
+
+    context = {
+        **base_ctx,
+        "users": users_list,
+        "role_options": role_options,
+        "active_nav": "users",
+    }
+    return templates.TemplateResponse("portal/users.html", context)
+
+
+@router.post("/invite", response_class=JSONResponse)
+async def invite_user(
+    x_name: str = Form(...),
+    x_email_address: str = Form(...),
+    x_user_type: str = Form(...),
+    current_user: dict = Depends(require_admin_user),
+):
+    """Creates a new user record in Odoo and dispatches the invite email."""
+    cleaned_email = x_email_address.strip().lower()
+    cleaned_name = x_name.strip()
+
+    # Check if email already exists
+    existing = odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "search_count",
+        [[("x_email_address", "=", cleaned_email)]],
+    )
+    if existing > 0:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "message": "A user with this email address already exists."},
+        )
+
+    # Create user in Odoo
+    new_user_id = odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "create",
+        [{
+            "x_name": cleaned_name,
+            "x_email_address": cleaned_email,
+            "x_user_type": x_user_type,
+            "x_active": True,
+            "x_totp_enabled": False,
+        }],
+    )
+
+    # Dispatch invite link via our shared mailer workflow
+    dispatch_res = dispatch_magic_link(record_id=new_user_id)
+
+    return JSONResponse({
+        "success": True,
+        "message": f"User {cleaned_name} created. Invitation email sent.",
+        "user_id": new_user_id,
+    })
+
+
+@router.post("/{user_id}/update", response_class=JSONResponse)
+async def update_user(
+    user_id: int,
+    x_name: str = Form(...),
+    x_user_type: str = Form(...),
+    current_user: dict = Depends(require_admin_user),
+):
+    """Updates basic details (name and role) for a user."""
+    odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "write",
+        [[user_id], {
+            "x_name": x_name.strip(),
+            "x_user_type": x_user_type.strip(),
+        }],
+    )
+    return JSONResponse({"success": True, "message": "User updated successfully."})
+
+
+@router.post("/{user_id}/toggle-status", response_class=JSONResponse)
+async def toggle_user_status(
+    user_id: int,
+    current_user: dict = Depends(require_admin_user),
+):
+    """Activates or deactivates a user."""
+    # Read current status
+    records = odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "read",
+        [[user_id], ["x_active"]],
+    )
+    if not records:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    current_status = bool(records[0].get("x_active"))
+    new_status = not current_status
+
+    odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "write",
+        [[user_id], {"x_active": new_status}],
+    )
+
+    status_str = "activated" if new_status else "deactivated"
+    return JSONResponse({
+        "success": True,
+        "active": new_status,
+        "message": f"User has been {status_str}.",
+    })
+
+
+@router.post("/{user_id}/reset-2fa", response_class=JSONResponse)
+async def reset_user_2fa(
+    user_id: int,
+    current_user: dict = Depends(require_admin_user),
+):
+    """Resets 2FA credentials and sends a fresh activation link."""
+    # 1. Clear 2FA on Odoo record so dispatch_magic_link guard passes
+    odoo.execute_kw(
+        PORTAL_USER_MODEL,
+        "write",
+        [[user_id], {
+            "x_totp_enabled": False,
+            "x_totp_secret": False,
+        }],
+    )
+
+    # 2. Dispatch fresh activation / magic link email
+    res = dispatch_magic_link(record_id=user_id)
+    return JSONResponse(res)
