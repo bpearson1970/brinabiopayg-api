@@ -50,9 +50,12 @@ async def show_users_page(
     role_map = get_odoo_selection_map(PORTAL_USER_MODEL, "x_user_type")
     role_options = get_odoo_selection_options(PORTAL_USER_MODEL, "x_user_type")
 
+    # Convert [['admin', 'Administrator'], ...] -> [{'value': 'admin', 'label': 'Administrator'}, ...]
+    role_options = [{"value": item[0], "label": item[1]} for item in role_options]
+
     print(f"DEBUG ROLE OPTIONS: {role_options}", flush=True)
     print(f"DEBUG ROLE MAP: {role_map}", flush=True)
-
+    
     
     # 2. Query all portal users from Odoo (including inactive/archived)
     fields = [
