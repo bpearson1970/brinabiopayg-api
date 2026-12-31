@@ -18,7 +18,7 @@ from utils.portal_deps import (
     PORTAL_USER_MODEL,
 )
 
-from routers.portal.portal_auth import dispatch_magic_link
+from portal_auth import request_magic_link
 
 logger = logging.getLogger(__name__)
 
