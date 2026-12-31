@@ -92,6 +92,9 @@ async def show_users_page(
             "last_login_iso": last_login_iso,
         })
 
+    # Sort active users first (by name), then inactive users (by name)
+    users_list.sort(key=lambda u: (not u["x_active"], u["x_name"].lower()))
+    
     context = {
         **base_ctx,
         "users": users_list,
@@ -99,6 +102,7 @@ async def show_users_page(
         "active_nav": "users",
         "banner_title": "User Management",
     }
+  
     return templates.TemplateResponse(
         request=request,
         name="users.html",
