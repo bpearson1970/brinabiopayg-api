@@ -4,6 +4,7 @@ from datetime import datetime
 import logging
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
 
 from core.config import (
     PORTAL_TEMPLATES_DIR,
