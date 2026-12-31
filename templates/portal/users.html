@@ -123,12 +123,15 @@
     background-color: #f8fafc;
   }
 
-  /* Inactive user row styling */
+  /* Inactive user row styling - richer rose tint with red left border */
   tr.row-inactive {
-    background-color: #fff5f5;
+    background-color: #ffe4e6;
+  }
+  tr.row-inactive td:first-child {
+    border-left: 4px solid #e11d48;
   }
   tr.row-inactive:hover {
-    background-color: #fee2e2 !important;
+    background-color: #fecdd3 !important;
   }
 
   .user-name-cell {
@@ -160,9 +163,9 @@
     border: 1px solid #a7f3d0;
   }
   .badge-inactive {
-    background: #fef2f2;
-    color: #b91c1c;
-    border: 1px solid #fecaca;
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
   }
   .status-2fa {
     display: inline-flex;
@@ -692,13 +695,11 @@ async function submitEditUser(e) {
   }
 }
 
-// 7. Toggle Active Status (with custom confirmation)
+// 7. Toggle Active Status
 function confirmToggleStatus(id, name, currentStatus) {
   const action = currentStatus ? "deactivate" : "activate";
   const title = currentStatus ? `Deactivate User?` : `Activate User?`;
-  const message = currentStatus 
-    ? `Are you sure you want to deactivate ${name}? Their 2FA and pending invite tokens will be cleared.`
-    : `Are you sure you want to activate ${name}?`;
+  const message = `Are you sure you want to ${action} ${name}?`;
   const btnText = currentStatus ? "Deactivate" : "Activate";
   const btnClass = currentStatus ? "btn-danger" : "btn-success";
 
@@ -717,11 +718,11 @@ function confirmToggleStatus(id, name, currentStatus) {
   });
 }
 
-// 8. Delete User (with custom confirmation)
+// 8. Delete Inactive User
 function confirmDeleteUser(id, name) {
   const title = `Delete User Record?`;
   const message = `Are you sure you want to permanently delete ${name}? This action cannot be undone.`;
-  
+
   showCustomConfirm(title, message, "Delete Permanently", "btn-danger", async () => {
     try {
       const res = await fetch(`/portal/users/${id}/delete`, { method: "POST" });
@@ -737,7 +738,7 @@ function confirmDeleteUser(id, name) {
   });
 }
 
-// 9. Reset 2FA (with custom confirmation)
+// 9. Reset 2FA
 function confirmReset2FA(id, name) {
   const title = `Reset 2FA for ${name}`;
   const message = `This will clear their authenticator setup and send a new activation link. Are you sure you want to continue?`;
