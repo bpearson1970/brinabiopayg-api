@@ -3,7 +3,7 @@
 from datetime import datetime
 import logging
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from core.config import (
@@ -19,7 +19,7 @@ from utils.portal_deps import (
     PORTAL_USER_MODEL,
 )
 
-from routers.portal.portal_auth import request_magic_link
+from routers.portal.portal_auth import send_magic_link
 
 logger = logging.getLogger(__name__)
 
@@ -98,12 +98,11 @@ async def show_users_page(
         "role_options": role_options,
         "active_nav": "users",
     }
-    
     return templates.TemplateResponse(
         request=request,
         name="users.html",
         context=context,
-)
+    )
 
 
 @router.post("/invite", response_class=JSONResponse)
@@ -142,8 +141,8 @@ async def invite_user(
         }],
     )
 
-    # Dispatch invite link via our shared mailer workflow
-    dispatch_res = dispatch_magic_link(record_id=new_user_id)
+    # Dispatch invite link via shared mailer workflow
+    dispatch_res = send_magic_link(record_id=new_user_id, email=cleaned_email)
 
     return JSONResponse({
         "success": True,
@@ -177,7 +176,6 @@ async def toggle_user_status(
     current_user: dict = Depends(require_admin_user),
 ):
     """Activates or deactivates a user."""
-    # Read current status
     records = odoo.execute_kw(
         PORTAL_USER_MODEL,
         "read",
@@ -209,7 +207,7 @@ async def reset_user_2fa(
     current_user: dict = Depends(require_admin_user),
 ):
     """Resets 2FA credentials and sends a fresh activation link."""
-    # 1. Clear 2FA on Odoo record so dispatch_magic_link guard passes
+    # 1. Clear 2FA on Odoo record so send_magic_link guard passes
     odoo.execute_kw(
         PORTAL_USER_MODEL,
         "write",
@@ -220,5 +218,5 @@ async def reset_user_2fa(
     )
 
     # 2. Dispatch fresh activation / magic link email
-    res = dispatch_magic_link(record_id=user_id)
+    res = send_magic_link(record_id=user_id)
     return JSONResponse(res)
