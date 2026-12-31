@@ -64,7 +64,11 @@ async def show_users_page(
         PORTAL_USER_MODEL,
         "search_read",
         [[]],
-        {"fields": fields, "order": "x_name asc"},
+        {
+            "fields": fields,
+            "order": "x_name asc",
+            "context": {"active_test": False},
+        },
     )
 
     # 3. Format records for display
@@ -80,13 +84,15 @@ async def show_users_page(
                 last_login_iso = ""
 
         role_raw = u.get("x_user_type") or ""
+        is_active = bool(u.get("x_active"))
+
         users_list.append({
             "id": u["id"],
             "x_name": u.get("x_name") or "",
             "x_email_address": u.get("x_email_address") or "",
             "x_user_type": role_raw,
             "role_label": role_map.get(role_raw, role_raw.capitalize() if role_raw else "-"),
-            "x_active": bool(u.get("x_active")),
+            "x_active": is_active,
             "x_totp_enabled": bool(u.get("x_totp_enabled")),
             "x_last_login": last_login_raw,
             "last_login_iso": last_login_iso,
@@ -94,6 +100,9 @@ async def show_users_page(
 
     # Sort active users first (by name), then inactive users (by name)
     users_list.sort(key=lambda u: (not u["x_active"], u["x_name"].lower()))
+
+    logger.info("Portal users fetched: %d total (%d inactive)", 
+            len(users_list), sum(1 for u in users_list if not u["x_active"]))
     
     context = {
         **base_ctx,
