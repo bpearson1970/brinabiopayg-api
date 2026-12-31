@@ -47,8 +47,8 @@ async def show_users_page(
     base_ctx = get_portal_base_context(request=request, user=current_user, odoo=odoo)
 
     # 1. Fetch selection labels for roles dynamically from Odoo
-    role_map = get_odoo_selection_map(odoo, PORTAL_USER_MODEL, "x_user_type")
-    role_options = get_odoo_selection_options(odoo, PORTAL_USER_MODEL, "x_user_type")
+    role_map = get_odoo_selection_map(PORTAL_USER_MODEL, "x_user_type")
+    role_options = get_odoo_selection_options(PORTAL_USER_MODEL, "x_user_type")
 
     # 2. Query all portal users from Odoo
     fields = [
