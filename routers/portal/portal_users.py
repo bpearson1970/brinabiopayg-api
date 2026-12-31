@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from core.config import (
     PORTAL_USER_MODEL,
+    PORTAL_TEMPLATES_DIR,
     templates,
 )
 from services.odoo_client import odoo
@@ -20,6 +21,7 @@ from routers.portal.portal_auth import dispatch_magic_link
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/portal/users", tags=["Portal User Management"])
+templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
 
 def require_admin_user(user: dict = Depends(get_current_portal_user)) -> dict:
@@ -93,7 +95,7 @@ async def show_users_page(
         "role_options": role_options,
         "active_nav": "users",
     }
-    return templates.TemplateResponse("portal/users.html", context)
+    return templates.TemplateResponse("users.html", context)
 
 
 @router.post("/invite", response_class=JSONResponse)
