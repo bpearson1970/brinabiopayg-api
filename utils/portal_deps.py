@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone, timedelta
 from fastapi import Request, HTTPException, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from services.odoo_client import odoo
 from services.odoo_helpers import get_odoo_param
 from utils.doc_helpers import get_html_branding_context
@@ -150,9 +150,17 @@ async def get_current_portal_user(request: Request) -> dict:
     token = request.cookies.get(PORTAL_COOKIE_NAME)
     user = get_user_by_token(token)
     if not user:
+        accept_header = request.headers.get("accept", "")
+        if "text/html" in accept_header:
+            # Browser page navigation: redirect to login screen
+            raise HTTPException(
+                status_code=status.HTTP_303_SEE_OTHER,
+                headers={"Location": "/portal/auth/login?msg=expired"}
+            )
+        # Background API / JSON fetch: return 401
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Session expired or unauthorized"
+            detail="Session expired or unauthorized",
         )
     return user
 
