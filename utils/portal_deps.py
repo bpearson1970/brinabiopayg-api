@@ -59,6 +59,9 @@ def get_portal_base_context(request: Request, user: dict, odoo) -> dict:
             last_login_iso = user["x_last_login"]
 
     # 3. Extend session in Odoo
+    # NEED TO REPEAT IF PARAMETER CHANGED IN BY ADMINISTRATOR
+    PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
+    
     new_expiry = datetime.now(timezone.utc) + timedelta(minutes=PORTAL_SESSION_TIMEOUT_MINUTES)
     try:
         odoo.execute_kw(
@@ -89,6 +92,11 @@ def build_portal_response(html_content: str, token: str) -> HTMLResponse:
     """
     Returns an HTMLResponse with secure, no-cache headers and refreshes the session cookie.
     """
+
+    # NEED TO REPEAT IF PARAMETER CHANGED IN BY ADMINISTRATOR
+    PORTAL_SESSION_TIMEOUT_MINUTES = int(get_odoo_param("payg.portal_session_timeout_minutes", default=30))
+    PORTAL_TIMEOUT_SECONDS = PORTAL_SESSION_TIMEOUT_MINUTES * 60
+    
     response = HTMLResponse(content=html_content)
     response.set_cookie(
         key=PORTAL_COOKIE_NAME,
