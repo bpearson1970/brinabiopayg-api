@@ -97,6 +97,7 @@ async def show_users_page(
         "users": users_list,
         "role_options": role_options,
         "active_nav": "users",
+        "banner_title": "User Management",
     }
     return templates.TemplateResponse(
         request=request,
