@@ -177,6 +177,7 @@
   /* Action links */
   .actions-cell {
     text-align: right;
+    white-space: nowrap;
   }
   .action-btn {
     background: none;
@@ -193,6 +194,7 @@
   .action-btn.deactivate { color: #dc2626; }
   .action-btn.activate { color: #059669; }
   .action-btn.reset { color: #d97706; }
+  .action-btn.delete { color: #dc2626; }
 
   /* Modals */
   .modal-overlay {
@@ -416,10 +418,16 @@
           <!-- Actions -->
           <td class="actions-cell">
             <button type="button" class="action-btn edit" onclick="openEditUserModal({{ u.id }}, '{{ u.x_name | escape }}', '{{ u.x_user_type }}')">Edit</button>
-            <button type="button" class="action-btn {{ 'deactivate' if u.x_active else 'activate' }}" onclick="confirmToggleStatus({{ u.id }}, '{{ u.x_name | escape }}', {{ 'true' if u.x_active else 'false' }})">
-              {{ 'Deactivate' if u.x_active else 'Activate' }}
-            </button>
-            <button type="button" class="action-btn reset" onclick="confirmReset2FA({{ u.id }}, '{{ u.x_name | escape }}')">Reset 2FA</button>
+            
+            {% if u.x_active %}
+              <!-- Active User Actions -->
+              <button type="button" class="action-btn deactivate" onclick="confirmToggleStatus({{ u.id }}, '{{ u.x_name | escape }}', true)">Deactivate</button>
+              <button type="button" class="action-btn reset" onclick="confirmReset2FA({{ u.id }}, '{{ u.x_name | escape }}')">Reset 2FA</button>
+            {% else %}
+              <!-- Inactive User Actions -->
+              <button type="button" class="action-btn activate" onclick="confirmToggleStatus({{ u.id }}, '{{ u.x_name | escape }}', false)">Activate</button>
+              <button type="button" class="action-btn delete" onclick="confirmDeleteUser({{ u.id }}, '{{ u.x_name | escape }}')">Delete</button>
+            {% endif %}
           </td>
         </tr>
         {% else %}
@@ -688,7 +696,9 @@ async function submitEditUser(e) {
 function confirmToggleStatus(id, name, currentStatus) {
   const action = currentStatus ? "deactivate" : "activate";
   const title = currentStatus ? `Deactivate User?` : `Activate User?`;
-  const message = `Are you sure you want to ${action} ${name}?`;
+  const message = currentStatus 
+    ? `Are you sure you want to deactivate ${name}? Their 2FA and pending invite tokens will be cleared.`
+    : `Are you sure you want to activate ${name}?`;
   const btnText = currentStatus ? "Deactivate" : "Activate";
   const btnClass = currentStatus ? "btn-danger" : "btn-success";
 
@@ -707,7 +717,27 @@ function confirmToggleStatus(id, name, currentStatus) {
   });
 }
 
-// 8. Reset 2FA (with custom confirmation)
+// 8. Delete User (with custom confirmation)
+function confirmDeleteUser(id, name) {
+  const title = `Delete User Record?`;
+  const message = `Are you sure you want to permanently delete ${name}? This action cannot be undone.`;
+  
+  showCustomConfirm(title, message, "Delete Permanently", "btn-danger", async () => {
+    try {
+      const res = await fetch(`/portal/users/${id}/delete`, { method: "POST" });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        window.location.reload();
+      } else {
+        showCustomAlert("Error", data.message || "Could not delete user.");
+      }
+    } catch (e) {
+      showCustomAlert("Network Error", "Could not reach the server.");
+    }
+  });
+}
+
+// 9. Reset 2FA (with custom confirmation)
 function confirmReset2FA(id, name) {
   const title = `Reset 2FA for ${name}`;
   const message = `This will clear their authenticator setup and send a new activation link. Are you sure you want to continue?`;
