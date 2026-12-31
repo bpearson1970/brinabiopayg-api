@@ -199,7 +199,7 @@ def verify_activation_link(request: Request, token: str):
     qr_code_b64 = base64.b64encode(img_buffer.getvalue()).decode("utf-8")
 
     branding = get_html_branding_context()
-    template = templates.get_template("portal_2fa_setup.html")
+    template = templates.get_template("2fa_setup.html")
     html_content = template.render(
         request=request,
         token=token,
