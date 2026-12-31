@@ -50,7 +50,7 @@ async def show_users_page(
     role_map = get_odoo_selection_map(PORTAL_USER_MODEL, "x_user_type")
     role_options = get_odoo_selection_options(PORTAL_USER_MODEL, "x_user_type")
 
-    # 2. Query all portal users from Odoo
+    # 2. Query all portal users from Odoo (including inactive/archived)
     fields = [
         "id",
         "x_name",
@@ -101,9 +101,6 @@ async def show_users_page(
     # Sort active users first (by name), then inactive users (by name)
     users_list.sort(key=lambda u: (not u["x_active"], u["x_name"].lower()))
 
-    logger.info("Portal users fetched: %d total (%d inactive)", 
-            len(users_list), sum(1 for u in users_list if not u["x_active"]))
-    
     context = {
         **base_ctx,
         "users": users_list,
@@ -135,6 +132,7 @@ async def invite_user(
         PORTAL_USER_MODEL,
         "search_count",
         [[("x_email_address", "=", cleaned_email)]],
+        {"context": {"active_test": False}},
     )
     if existing > 0:
         return JSONResponse(
@@ -189,11 +187,14 @@ async def toggle_user_status(
     user_id: int,
     current_user: dict = Depends(require_admin_user),
 ):
-    """Activates or deactivates a user."""
+    """Activates or deactivates a user.
+    Deactivation clears 2FA and resets invite token.
+    """
     records = odoo.execute_kw(
         PORTAL_USER_MODEL,
         "read",
         [[user_id], ["x_active"]],
+        {"context": {"active_test": False}},
     )
     if not records:
         raise HTTPException(status_code=404, detail="User not found.")
@@ -201,10 +202,19 @@ async def toggle_user_status(
     current_status = bool(records[0].get("x_active"))
     new_status = not current_status
 
+    vals = {"x_active": new_status}
+    
+    # If deactivating, wipe 2FA and invite token
+    if not new_status:
+        vals["x_totp_enabled"] = False
+        vals["x_totp_secret"] = False
+        vals["x_invite_token"] = False
+
     odoo.execute_kw(
         PORTAL_USER_MODEL,
         "write",
-        [[user_id], {"x_active": new_status}],
+        [[user_id], vals],
+        {"context": {"active_test": False}},
     )
 
     status_str = "activated" if new_status else "deactivated"
@@ -215,13 +225,44 @@ async def toggle_user_status(
     })
 
 
+@router.post("/{user_id}/delete", response_class=JSONResponse)
+async def delete_user(
+    user_id: int,
+    current_user: dict = Depends(require_admin_user),
+):
+    """Permanently deletes a user record from Odoo."""
+    # Prevent self-deletion
+    if current_user.get("id") == user_id:
+        return JSONResponse(
+            status_code=400,
+            content={"success": False, "message": "You cannot delete your own account."},
+        )
+
+    try:
+        odoo.execute_kw(
+            PORTAL_USER_MODEL,
+            "unlink",
+            [[user_id]],
+            {"context": {"active_test": False}},
+        )
+        return JSONResponse({
+            "success": True,
+            "message": "User permanently deleted.",
+        })
+    except Exception as e:
+        logger.error("Failed to delete user ID %s: %s", user_id, str(e))
+        return JSONResponse(
+            status_code=500,
+            content={"success": False, "message": "Could not delete user record."},
+        )
+
+
 @router.post("/{user_id}/reset-2fa", response_class=JSONResponse)
 async def reset_user_2fa(
     user_id: int,
     current_user: dict = Depends(require_admin_user),
 ):
     """Resets 2FA credentials and sends a fresh activation link."""
-    # 1. Clear 2FA on Odoo record so send_magic_link guard passes
     odoo.execute_kw(
         PORTAL_USER_MODEL,
         "write",
@@ -229,8 +270,8 @@ async def reset_user_2fa(
             "x_totp_enabled": False,
             "x_totp_secret": False,
         }],
+        {"context": {"active_test": False}},
     )
 
-    # 2. Dispatch fresh activation / magic link email
     res = send_magic_link(record_id=user_id)
     return JSONResponse(res)
