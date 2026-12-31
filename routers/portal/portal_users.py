@@ -6,15 +6,14 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from core.config import (
-    PORTAL_USER_MODEL,
     PORTAL_TEMPLATES_DIR,
-    templates,
 )
 from services.odoo_client import odoo
 from services.odoo_helpers import get_odoo_selection_map, get_odoo_selection_options
 from utils.portal_deps import (
     get_current_portal_user,
     get_portal_base_context,
+    PORTAL_USER_MODEL,
 )
 from routers.portal.portal_auth import dispatch_magic_link
 
