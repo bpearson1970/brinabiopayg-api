@@ -98,7 +98,12 @@ async def show_users_page(
         "role_options": role_options,
         "active_nav": "users",
     }
-    return templates.TemplateResponse("users.html", context)
+    
+    return templates.TemplateResponse(
+        request=request,
+        name="users.html",
+        context=context,
+)
 
 
 @router.post("/invite", response_class=JSONResponse)
