@@ -57,16 +57,12 @@ async def auth_status(request: Request):
     }
 
 
-@router.post("/request-link")
-async def request_magic_link(request: Request):
-    """Generates magic link token & expiry, saves to Odoo, and emails user."""
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-
-    target_email = (body.get("email") or body.get("x_email_address") or "").strip().lower()
-    record_id = body.get("id") or body.get("_id")
+def send_magic_link(record_id: int = None, email: str = None) -> dict:
+    """Core logic: generates magic link token & expiry, saves to Odoo, and emails user.
+    
+    Can be called directly by Python functions or by the webhook route below.
+    """
+    target_email = (email or "").strip().lower()
 
     domain = [("x_active", "=", True)]
     if record_id:
@@ -140,6 +136,20 @@ async def request_magic_link(request: Request):
         "success": True,
         "message": "If this email is registered, a secure login link has been dispatched.",
     }
+
+
+@router.post("/request-link")
+async def request_magic_link(request: Request):
+    """Webhook: delegates to send_magic_link."""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+
+    target_email = (body.get("email") or body.get("x_email_address") or "").strip().lower()
+    record_id = body.get("id") or body.get("_id")
+
+    return send_magic_link(record_id=record_id, email=target_email)
 
 
 @router.get("/verify", response_class=HTMLResponse)
