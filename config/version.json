@@ -278,5 +278,10 @@
     "version": "5.5.07 Beta",
     "updated": "2026-12-30",
     "update_description": "User Management functionality in portal - set up new users and resend 2fa code"
-  }    
+  },
+    {
+    "version": "5.5.08 Beta",
+    "updated": "2027-01-01",
+    "update_description": "Linking Broker and Client Groups with Submission Form numbers to limit portal viewing"
+  }   
 ]
