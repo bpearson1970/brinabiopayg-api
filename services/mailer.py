@@ -39,8 +39,8 @@ def send_email_with_attachments(
     # active_sender_name = sender_name or DEFAULT_SENDER_DISPLAY_NAME
     # active_sender_email = sender_email or DEFAULT_NOREPLY_EMAIL
 
-    active_sender_name = sender_name or DEFAULT_SENDER_DISPLAY_NAME
-    active_sender_email = sender_email or DEFAULT_NOREPLY_EMAIL
+    active_sender_name = DEFAULT_SENDER_DISPLAY_NAME
+    active_sender_email = DEFAULT_NOREPLY_EMAIL
     
     # When sending as a specific/shared mailbox in Microsoft Graph:
     # Keep the working endpoint:
