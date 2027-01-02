@@ -864,40 +864,57 @@ function confirmReset2FA(id, name) {
 }
 
 // Preload selection hierarchy order directly from Jinja role_options
-const ROLE_HIERARCHY = [
-  {% for opt in role_options %}
-    "{{ opt.value }}",
-  {% endfor %}
-];
+function getOdooRoleOrder() {
+  // Finds the User Type select dropdown on the Add/Edit form
+  const select = document.querySelector(
+    'select[name="x_user_type"], #x_user_type, #modalUserType, select.user-type-select'
+  );
+
+  const orderMap = {};
+  if (select) {
+    let rank = 1;
+    Array.from(select.options).forEach(opt => {
+      const val = opt.value.trim().toLowerCase();
+      const text = opt.textContent.trim().toLowerCase();
+      
+      // Ignore empty placeholder options like "-- Select --"
+      if (val && !val.includes("select")) {
+        orderMap[val] = rank;
+        orderMap[text] = rank;
+        rank++;
+      }
+    });
+  }
+  return orderMap;
+}
 
 function sortUsersTable(criteria) {
   const tbody = document.querySelector(".users-table tbody");
-  const rows = Array.from(tbody.querySelectorAll("tr:not(:last-child)")); // excludes empty state row
+  if (!tbody) return;
 
-  rows.sort((a, b) => {
-    if (criteria === "role") {
-      const roleA = a.getAttribute("data-role") || "";
-      const roleB = b.getAttribute("data-role") || "";
+  const rows = Array.from(tbody.querySelectorAll("tr[data-name]"));
 
-      let idxA = ROLE_HIERARCHY.indexOf(roleA);
-      let idxB = ROLE_HIERARCHY.indexOf(roleB);
+  if (criteria === "role") {
+    const roleOrder = getOdooRoleOrder();
 
-      // If a role isn't found in hierarchy, put it at the end
-      if (idxA === -1) idxA = 999;
-      if (idxB === -1) idxB = 999;
+    rows.sort((a, b) => {
+      const roleA = (a.getAttribute("data-role") || "").toLowerCase().trim();
+      const roleB = (b.getAttribute("data-role") || "").toLowerCase().trim();
 
-      if (idxA !== idxB) {
-        return idxA - idxB;
+      const rankA = roleOrder[roleA] !== undefined ? roleOrder[roleA] : 999;
+      const rankB = roleOrder[roleB] !== undefined ? roleOrder[roleB] : 999;
+
+      if (rankA !== rankB) {
+        return rankA - rankB;
       }
-      // Fallback to name if roles match
       return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "");
-    } else {
-      // Default: sort alphabetically by name
+    });
+  } else {
+    rows.sort((a, b) => {
       return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "");
-    }
-  });
+    });
+  }
 
-  // Re-append sorted rows to tbody
   rows.forEach(row => tbody.appendChild(row));
 }
 </script>
