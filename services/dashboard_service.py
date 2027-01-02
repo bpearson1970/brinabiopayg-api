@@ -46,54 +46,68 @@ def get_selection_label_map(odoo, model: str, field_name: str) -> dict:
 def get_user_submission_domain(odoo, portal_user: dict, target_model: str = "x_payg_onboarding") -> list:
     """
     Builds the Odoo search domain for onboarding records based on user role and associations.
-    Supports both direct model filtering and related log model filtering.
     """
     user_type = (portal_user.get("x_user_type") or "").strip().lower()
     user_id = portal_user.get("id")
 
-    # 1. Admin & Internal roles see everything
-    if user_type in ["admin", "internal", "administrator"]:
+    # 1. Admin & Internal see everything
+    if user_type in ["admin", "internal", "administrator", "internal user", "internal_user"]:
         return []
 
-    # 2. Fetch active associations for this user
+    # 2. Fetch associations without assuming x_active exists
     try:
         assoc_records = odoo.execute_kw(
             "x_payg_user_associatio",
             "search_read",
-            [[("x_user_id", "=", user_id), ("x_active", "=", True)]],
-            {"fields": ["x_association_type", "x_link_to"], "context": {"active_test": True}},
+            [[("x_user_id", "=", user_id)]],
+            {"fields": ["x_association_type", "x_link_to"]},
         )
     except Exception as e:
-        print(f"[ASSOCIATION DOMAIN] Error fetching associations: {e}", flush=True)
+        print(f"[ASSOCIATION DOMAIN ERROR] Failed to query x_payg_user_associatio: {e}", flush=True)
         return [("id", "=", False)]
 
     if not assoc_records:
+        print(f"[ASSOCIATION DOMAIN] No association records found for user_id={user_id}", flush=True)
         return [("id", "=", False)]
 
-    # Determine prefix if filtering log records
-    field_prefix = "x_onboarding_id." if target_model == "x_payg_onboarding_log" else ""
+    # Prefix for log queries
+    prefix = "x_onboarding_id." if target_model == "x_payg_onboarding_log" else ""
 
-    # 3. Filter based on Role and Association Type
+    # 3. Check for PAYG Client (specific submission)
     if "client" in user_type and "group" not in user_type:
-        # PAYG Client: scope by specific submission reference/name
         submission_refs = [
-            r["x_link_to"].strip()
+            str(r["x_link_to"]).strip()
             for r in assoc_records
-            if r.get("x_association_type") == "submission_id" and r.get("x_link_to")
+            if str(r.get("x_association_type", "")).lower().replace(" ", "_") in ["submission_id", "submission"]
+            and r.get("x_link_to")
         ]
         if not submission_refs:
             return [("id", "=", False)]
-        return [(f"{field_prefix}x_name", "in", submission_refs)]
+        return [(f"{prefix}x_name", "in", submission_refs)]
+
+    # 4. Broker / Client Group (Form IDs)
     else:
-        # Broker & Client Group: scope by Form ID
-        form_ids = [
-            r["x_link_to"].strip()
+        raw_form_ids = [
+            str(r["x_link_to"]).strip()
             for r in assoc_records
-            if r.get("x_association_type") == "form_id" and r.get("x_link_to")
+            if str(r.get("x_association_type", "")).lower().replace(" ", "_") in ["form_id", "form"]
+            and r.get("x_link_to")
         ]
-        if not form_ids:
+
+        if not raw_form_ids:
+            print(f"[ASSOCIATION DOMAIN] No form_id associations matched in: {assoc_records}", flush=True)
             return [("id", "=", False)]
-        return [(f"{field_prefix}x_form_id", "in", form_ids)]
+
+        # Include both string and integer formats to guarantee matching Odoo's field type
+        form_id_values = []
+        for fid in raw_form_ids:
+            form_id_values.append(fid)
+            if fid.isdigit():
+                form_id_values.append(int(fid))
+
+        print(f"[ASSOCIATION DOMAIN] Scoping {target_model} with form IDs: {form_id_values}", flush=True)
+        return [(f"{prefix}x_form_id", "in", form_id_values)]
+
 
 
 def fetch_pipeline_metrics(odoo, user: dict, stage_cfg: dict, period: str = "week") -> dict:
