@@ -11,7 +11,12 @@ from core.config import (
 )
 
 from services.odoo_client import odoo
-from services.odoo_helpers import get_odoo_selection_map, get_odoo_selection_options
+
+from services.odoo_helpers import (
+    get_odoo_selection_map,
+    get_odoo_selection_options,
+    post_chatter_note,
+)
 
 from utils.portal_deps import (
     get_current_portal_user,
@@ -225,6 +230,22 @@ async def toggle_user_status(
     )
 
     status_str = "activated" if new_status else "deactivated"
+    portal_user = get_current_portal_user()
+    body_html = f"""
+    <div style="font-family: sans-serif; font-size: 13px;">
+        <p><strong>Portal User Updated by {admin_user['name']} ({admin_user['email']}):</strong></p>
+        <ul style="margin: 4px 0; padding-left: 20px;">
+            User {status_str}}
+        </ul>
+    </div>
+    """    
+
+    post_chatter_note(
+        model=PORTAL_USER_MODEL,
+        record_id=user_id,
+        body_html=(f"User {status_str} by {portal_user}")
+    )
+    
     return JSONResponse({
         "success": True,
         "active": new_status,
