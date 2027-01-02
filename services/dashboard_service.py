@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 
+
 def get_period_start_date(period: str):
     """Returns the starting UTC datetime string for the chosen period, or None for inception."""
     now = datetime.now(timezone.utc)
@@ -42,10 +43,68 @@ def get_selection_label_map(odoo, model: str, field_name: str) -> dict:
         return {}
 
 
+def get_user_submission_domain(odoo, portal_user: dict, target_model: str = "x_payg_onboarding") -> list:
+    """
+    Builds the Odoo search domain for onboarding records based on user role and associations.
+    Supports both direct model filtering and related log model filtering.
+    """
+    user_type = (portal_user.get("x_user_type") or "").strip().lower()
+    user_id = portal_user.get("id")
+
+    # 1. Admin & Internal roles see everything
+    if user_type in ["admin", "internal", "administrator"]:
+        return []
+
+    # 2. Fetch active associations for this user
+    try:
+        assoc_records = odoo.execute_kw(
+            "x_payg_user_associatio",
+            "search_read",
+            [[("x_user_id", "=", user_id), ("x_active", "=", True)]],
+            {"fields": ["x_association_type", "x_link_to"], "context": {"active_test": True}},
+        )
+    except Exception as e:
+        print(f"[ASSOCIATION DOMAIN] Error fetching associations: {e}", flush=True)
+        return [("id", "=", False)]
+
+    if not assoc_records:
+        return [("id", "=", False)]
+
+    # Determine prefix if filtering log records
+    field_prefix = "x_onboarding_id." if target_model == "x_payg_onboarding_log" else ""
+
+    # 3. Filter based on Role and Association Type
+    if "client" in user_type and "group" not in user_type:
+        # PAYG Client: scope by specific submission reference/name
+        submission_refs = [
+            r["x_link_to"].strip()
+            for r in assoc_records
+            if r.get("x_association_type") == "submission_id" and r.get("x_link_to")
+        ]
+        if not submission_refs:
+            return [("id", "=", False)]
+        return [(f"{field_prefix}x_name", "in", submission_refs)]
+    else:
+        # Broker & Client Group: scope by Form ID
+        form_ids = [
+            r["x_link_to"].strip()
+            for r in assoc_records
+            if r.get("x_association_type") == "form_id" and r.get("x_link_to")
+        ]
+        if not form_ids:
+            return [("id", "=", False)]
+        return [(f"{field_prefix}x_form_id", "in", form_ids)]
+
+
 def fetch_pipeline_metrics(odoo, user: dict, stage_cfg: dict, period: str = "week") -> dict:
-    """Generic query for any pipeline chart based on stage_config."""
+    """Generic query for any pipeline chart based on stage_config scoped to user associations."""
     start_date = get_period_start_date(period)
-    log_domain = [("create_date", ">=", start_date)] if start_date else []
+    
+    # Base user restriction domains
+    user_log_domain = get_user_submission_domain(odoo, user, target_model="x_payg_onboarding_log")
+    user_onboarding_domain = get_user_submission_domain(odoo, user, target_model="x_payg_onboarding")
+
+    log_domain = user_log_domain + ([("create_date", ">=", start_date)] if start_date else [])
 
     try:
         received = odoo.execute_kw(
@@ -54,7 +113,7 @@ def fetch_pipeline_metrics(odoo, user: dict, stage_cfg: dict, period: str = "wee
         )
         in_queue = odoo.execute_kw(
             "x_payg_onboarding", "search_count",
-            [[
+            [user_onboarding_domain + [
                 ("x_stage_id.x_order", ">=", stage_cfg.get("in_queue_min", 10)),
                 ("x_stage_id.x_order", "<", stage_cfg.get("in_queue_max", 40))
             ]]
@@ -79,60 +138,12 @@ def fetch_pipeline_metrics(odoo, user: dict, stage_cfg: dict, period: str = "wee
         return {"received": 0, "in_queue": 0, "processed": 0, "cancelled": 0}
 
 
-# Backward-compatible alias
 def fetch_submissions_metrics(odoo, user: dict, period: str = "week") -> dict:
     chart_def = get_chart_def("submissions_pipeline")
     cfg = chart_def.get("stage_config", {
         "received_order": 10, "in_queue_min": 10, "in_queue_max": 40, "processed_order": 40, "cancelled_order": 300
     })
     return fetch_pipeline_metrics(odoo, user, cfg, period=period)
-
-def get_user_submission_domain(portal_user: dict) -> list:
-    """
-    Builds the Odoo search domain for submissions based on the user's role and associations.
-    """
-    user_type = (portal_user.get("x_user_type") or "").strip().lower()
-    user_id = portal_user.get("id")
-
-    # 1. Admin & Internal roles see everything
-    if user_type in ["admin", "internal", "administrator"]:
-        return []
-
-    # 2. Fetch active associations for this user
-    assoc_records = odoo.execute_kw(
-        "x_payg_user_associatio",
-        "search_read",
-        [[("x_user_id", "=", user_id), ("x_active", "=", True)]],
-        {"fields": ["x_association_type", "x_link_to"], "context": {"active_test": True}},
-    )
-
-    if not assoc_records:
-        # If a scoped user has no associations assigned, show nothing
-        return [("id", "=", False)]
-
-    # 3. Filter based on Role and Association Type
-    if "client" in user_type and "group" not in user_type:
-        # PAYG Client: scope by specific submission reference/name
-        submission_refs = [
-            r["x_link_to"].strip()
-            for r in assoc_records
-            if r.get("x_association_type") == "submission_id" and r.get("x_link_to")
-        ]
-        if not submission_refs:
-            return [("id", "=", False)]
-        return [("x_name", "in", submission_refs)]
-
-    else:
-        # Broker & Client Group: scope by Form ID
-        form_ids = [
-            r["x_link_to"].strip()
-            for r in assoc_records
-            if r.get("x_association_type") == "form_id" and r.get("x_link_to")
-        ]
-        if not form_ids:
-            return [("id", "=", False)]
-        return [("x_form_id", "in", form_ids)]
-
 
 
 def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
@@ -170,7 +181,7 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
             cols = chart_def.get("columns", [])
             stage_cfg = chart_def.get("stage_config", {})
 
-            # Dynamic fetch based on this chart's stage_config
+            # Scoped fetch
             metrics_data = fetch_pipeline_metrics(odoo, user, stage_cfg, period="week")
 
             categories = [c["label"] for c in cols]
@@ -198,10 +209,11 @@ def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
         "rows": resolved_rows
     }
 
+
 def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str = "week", chart_id: str = "submissions_pipeline") -> list[dict]:
     """
     Generic drilldown record query:
-      - Uses chart_id to load the stage_config from dashboard_charts.json.
+      - Applies user scope domain
       - Resolves records from x_payg_onboarding.
       - Returns records sorted by stage order (x_order) ASC, then submission reference ASC.
     """
@@ -213,8 +225,10 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
     start_date = get_period_start_date(period)
     awaiting_on_labels = get_selection_label_map(odoo, "x_payg_onboarding_stages", "x_awaiting_on")
 
+    user_onboarding_domain = get_user_submission_domain(odoo, user, target_model="x_payg_onboarding")
+
     if column_key == "in_queue":
-        onboarding_domain = [
+        onboarding_domain = user_onboarding_domain + [
             ("x_stage_id.x_order", ">=", stage_cfg.get("in_queue_min", 10)),
             ("x_stage_id.x_order", "<", stage_cfg.get("in_queue_max", 40))
         ]
@@ -223,7 +237,8 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
         if not target_order:
             return []
 
-        log_domain = [("x_stage_id.x_order", "=", target_order)]
+        user_log_domain = get_user_submission_domain(odoo, user, target_model="x_payg_onboarding_log")
+        log_domain = user_log_domain + [("x_stage_id.x_order", "=", target_order)]
         if start_date:
             log_domain.append(("create_date", ">=", start_date))
 
@@ -273,7 +288,6 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
 
         if stage_ids:
             try:
-                # Also fetch x_order so we can sort accurately by pipeline sequence
                 stages = odoo.execute_kw(
                     "x_payg_onboarding_stages",
                     "read",
@@ -300,7 +314,7 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
                 stage_order = stage_order_map.get(stage_id, 0)
 
             formatted.append({
-                "id": r.get("id"),  # <-- Needed for routing to the edit page
+                "id": r.get("id"),
                 "submission_ref": r.get("x_name") or "-",
                 "company_name": r.get("x_company_name") or "-",
                 "processing_stage": stage_display,
@@ -310,10 +324,8 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
                 "_stage_order": stage_order
             })
 
-        # Sort: First by stage order (asc), then by submission ref (asc)
         formatted.sort(key=lambda x: (x["_stage_order"], x["submission_ref"]))
 
-        # Remove internal sort key before returning to UI
         for row in formatted:
             row.pop("_stage_order", None)
 
@@ -322,4 +334,3 @@ def fetch_submissions_drilldown(odoo, user: dict, column_key: str, period: str =
     except Exception as e:
         print(f"[DRILLDOWN] Error reading x_payg_onboarding: {e}", flush=True)
         return []
-
