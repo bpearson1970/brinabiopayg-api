@@ -357,6 +357,15 @@
     </div>
     
     <div class="header-actions">
+      <!-- Sort Selector -->
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #475569;">
+        <label for="userSortSelect">Sort by:</label>
+        <select id="userSortSelect" onchange="sortUsersTable(this.value)" style="height: 32px; padding: 0 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-family: inherit; color: #0f172a; background: #fff; cursor: pointer;">
+          <option value="name">Name (A–Z)</option>
+          <option value="role">Role (Hierarchy)</option>
+        </select>
+      </div>
+
       <!-- Show Deactivated Toggle -->
       <label class="switch-container">
         <span class="switch">
