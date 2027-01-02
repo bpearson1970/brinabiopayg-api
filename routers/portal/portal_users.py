@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from typing import List, Optional
+from pydantic import BaseModel
 
 from core.config import (
     PORTAL_TEMPLATES_DIR,
@@ -32,6 +33,13 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/portal/users", tags=["Portal User Management"])
 templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
+class UserSavePayload(BaseModel):
+    user_id: Optional[int] = None  # None for Add, int for Edit
+    name: str
+    email: str
+    role: str
+    active: bool
+    associations: List[str] = []   # e.g. ["form_1", "form_2"] or ["PAYG-001"]
 
 def require_admin_user(user: dict = Depends(get_current_portal_user)) -> dict:
     """Ensures the authenticated portal user has admin privileges."""
