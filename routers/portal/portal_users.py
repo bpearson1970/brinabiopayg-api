@@ -244,7 +244,7 @@ async def toggle_user_status(
     <div style="font-family: sans-serif; font-size: 13px;">
         <p><strong>Portal User Updated by {current_user}:</strong></p>
         <ul style="margin: 4px 0; padding-left: 20px;">
-            User has been <strong>{status_str}</strong>}
+            User has been <strong>{status_str}</strong>
         </ul>
     </div>
     """    
