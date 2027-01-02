@@ -241,12 +241,22 @@ async def toggle_user_status(
     status_str = "activated" if new_status else "deactivated"
     admin_name = current_user.get("x_name")
     admin_email = current_user.get("x_email_address")
-    # user_maintain = 
+    
+    user_info = odoo.search_read(
+        model=PORTAL_USER_MODEL,
+        domain=[("id", "=", user_id)],
+        fields=["x_name", "x_email_address"],
+        limit=1
+    ) 
+    target_user = user_info[0]
+    user_name = target_user.get("x_name")
+    user_email = target_user.get("x_email_address")
+    
     html_text = f"""
     <div style="font-family: sans-serif; font-size: 13px;">
         <p><strong>Portal user updated by {admin_name} ({admin_email}):</strong></p>
         <ul style="margin: 1px 0; padding-left: 20px;">
-            User has been <strong>{status_str}</strong>
+             <strong>{user_name}</strong> ({user_email}) has been <strong>{status_str}</strong>
         </ul>
     </div>
     """    
