@@ -87,6 +87,53 @@ def fetch_submissions_metrics(odoo, user: dict, period: str = "week") -> dict:
     })
     return fetch_pipeline_metrics(odoo, user, cfg, period=period)
 
+def get_user_submission_domain(portal_user: dict) -> list:
+    """
+    Builds the Odoo search domain for submissions based on the user's role and associations.
+    """
+    user_type = (portal_user.get("x_user_type") or "").strip().lower()
+    user_id = portal_user.get("id")
+
+    # 1. Admin & Internal roles see everything
+    if user_type in ["admin", "internal", "administrator"]:
+        return []
+
+    # 2. Fetch active associations for this user
+    assoc_records = odoo.execute_kw(
+        "x_payg_user_associatio",
+        "search_read",
+        [[("x_user_id", "=", user_id), ("x_active", "=", True)]],
+        {"fields": ["x_association_type", "x_link_to"], "context": {"active_test": True}},
+    )
+
+    if not assoc_records:
+        # If a scoped user has no associations assigned, show nothing
+        return [("id", "=", False)]
+
+    # 3. Filter based on Role and Association Type
+    if "client" in user_type and "group" not in user_type:
+        # PAYG Client: scope by specific submission reference/name
+        submission_refs = [
+            r["x_link_to"].strip()
+            for r in assoc_records
+            if r.get("x_association_type") == "submission_id" and r.get("x_link_to")
+        ]
+        if not submission_refs:
+            return [("id", "=", False)]
+        return [("x_name", "in", submission_refs)]
+
+    else:
+        # Broker & Client Group: scope by Form ID
+        form_ids = [
+            r["x_link_to"].strip()
+            for r in assoc_records
+            if r.get("x_association_type") == "form_id" and r.get("x_link_to")
+        ]
+        if not form_ids:
+            return [("id", "=", False)]
+        return [("x_form_id", "in", form_ids)]
+
+
 
 def load_user_dashboard(odoo, user: dict, client_group: str = "all") -> dict:
     user_type = user.get("x_user_type") or "client"
