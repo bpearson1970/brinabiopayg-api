@@ -466,6 +466,30 @@
             {% endfor %}
           </select>
         </div>
+        
+        <!-- Association Section (Conditional) -->
+        <div id="associationSection" class="mt-4" style="display: none;">
+          <label id="associationLabel" class="block text-sm font-medium text-gray-700 mb-1">
+            Associations
+          </label>
+          
+          <!-- Helper text -->
+          <p id="associationHelp" class="text-xs text-gray-500 mb-2">
+            Select or enter IDs relevant to this user.
+          </p>
+        
+          <!-- Input container (comma-separated or tag list) -->
+          <div class="relative">
+            <input 
+              type="text" 
+              id="userAssociations" 
+              name="associations" 
+              placeholder="e.g. form_med_01, form_med_02" 
+              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+
         <div id="addUserError" class="modal-error"></div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" onclick="closeAddUserModal()">Cancel</button>
@@ -759,5 +783,34 @@ function confirmReset2FA(id, name) {
     }
   });
 }
+
+function handleRoleChange(selectedRole) {
+  const section = document.getElementById("associationSection");
+  const label = document.getElementById("associationLabel");
+  const input = document.getElementById("userAssociations");
+  const help = document.getElementById("associationHelp");
+
+  if (selectedRole === "Broker" || selectedRole === "Client Group") {
+    section.style.display = "block";
+    label.innerText = "Associated Forms (x_form_id)";
+    help.innerText = "Comma-separated list of Form IDs this user can review.";
+    input.placeholder = "e.g. form_biopayg_01, form_oncology_02";
+  } else if (selectedRole === "PAYG Client") {
+    section.style.display = "block";
+    label.innerText = "Associated Submissions (x_name)";
+    help.innerText = "Comma-separated list of specific submission references.";
+    input.placeholder = "e.g. PAYG-2027-0012, PAYG-2027-0045";
+  } else {
+    // Administrator or Internal User
+    section.style.display = "none";
+    input.value = "";
+  }
+}
+
+// Bind to your role select dropdown
+document.getElementById("userRoleSelect").addEventListener("change", function(e) {
+  handleRoleChange(e.target.value);
+});
+  
 </script>
 {% endblock %}
