@@ -45,10 +45,9 @@ def require_admin_user(user: dict = Depends(get_current_portal_user)) -> dict:
         )
     return user
 
-
 def _sync_user_associations(user_id: int, user_type: str, associations_str: Optional[str]) -> List[str]:
     """
-    Synchronizes associations in x_payg_user_association.
+    Synchronizes associations in x_payg_user_associatio.
     Returns the list of cleaned association tags saved.
     """
     # Parse comma-separated strings
@@ -61,6 +60,7 @@ def _sync_user_associations(user_id: int, user_type: str, associations_str: Opti
         USER_ASSOC_MODEL,
         "search",
         [[("x_user_id", "=", user_id)]],
+        {"context": {"active_test": False}},
     )
     if existing_ids:
         odoo.execute_kw(USER_ASSOC_MODEL, "unlink", [existing_ids])
@@ -70,10 +70,22 @@ def _sync_user_associations(user_id: int, user_type: str, associations_str: Opti
     if normalized_type in ["admin", "internal"]:
         return []
 
-    # Determine association type: 'form' for broker/group, 'submission' for client
-    assoc_type = "form"
+    # Dynamic selection inspection fallback
+    # Maps role to your exact Odoo keys: 'form_id' or 'submission_id'
+    assoc_type = "form_id"
     if "client" in normalized_type and "group" not in normalized_type:
-        assoc_type = "submission"
+        assoc_type = "submission_id"
+
+    # Verify against actual selection options defined in Odoo
+    try:
+        valid_options = [opt[0] for opt in get_odoo_selection_options(USER_ASSOC_MODEL, "x_association_type")]
+        if valid_options and assoc_type not in valid_options:
+            # Fallback to the closest match if named slightly differently
+            matched = [opt for opt in valid_options if assoc_type.split("_")[0] in opt]
+            if matched:
+                assoc_type = matched[0]
+    except Exception as e:
+        logger.warning("Could not fetch selection options for %s: %s", USER_ASSOC_MODEL, e)
 
     if new_links:
         create_vals = [
