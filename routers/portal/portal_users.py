@@ -231,11 +231,11 @@ async def toggle_user_status(
 
     status_str = "activated" if new_status else "deactivated"
     portal_user = get_current_portal_user()
-    body_html = f"""
+    html_text = f"""
     <div style="font-family: sans-serif; font-size: 13px;">
         <p><strong>Portal User Updated by {admin_user['name']} ({admin_user['email']}):</strong></p>
         <ul style="margin: 4px 0; padding-left: 20px;">
-            User {status_str}}
+            User {status_str}
         </ul>
     </div>
     """    
@@ -243,7 +243,7 @@ async def toggle_user_status(
     post_chatter_note(
         model=PORTAL_USER_MODEL,
         record_id=user_id,
-        body_html=(f"User {status_str} by {portal_user}")
+        body_html=html_text,
     )
     
     return JSONResponse({
