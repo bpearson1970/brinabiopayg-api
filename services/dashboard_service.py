@@ -44,17 +44,20 @@ def get_selection_label_map(odoo, model: str, field_name: str) -> dict:
 
 
 def get_user_submission_domain(odoo, portal_user: dict, target_model: str = "x_payg_onboarding") -> list:
-    """
-    Builds the Odoo search domain for onboarding records based on user role and associations.
-    """
-    user_type = (portal_user.get("x_user_type") or "").strip().lower()
-    user_id = portal_user.get("id")
+    user_id = portal_user.get("id") or portal_user.get("user_id")
+    user_type = (portal_user.get("x_user_type") or "").strip().lower().replace(" ", "_")
+    
+    print(f"[DEBUG USER] ID: {user_id}, Role: {user_type}", flush=True)
 
-    # 1. Admin & Internal see everything
-    if user_type in ["admin", "internal", "administrator", "internal user", "internal_user"]:
+    # 1. Admin & Internal roles see everything
+    if user_type in ["admin", "administrator", "internal", "internal_user"]:
         return []
 
-    # 2. Fetch associations without assuming x_active exists
+    if not user_id:
+        print("[DEBUG USER] No user_id found in portal_user dict!", flush=True)
+        return [("id", "=", False)]
+
+    # 2. Query associations
     try:
         assoc_records = odoo.execute_kw(
             "x_payg_user_associatio",
@@ -62,18 +65,17 @@ def get_user_submission_domain(odoo, portal_user: dict, target_model: str = "x_p
             [[("x_user_id", "=", user_id)]],
             {"fields": ["x_association_type", "x_link_to"]},
         )
+        print(f"[DEBUG ASSOC] Found records for user {user_id}: {assoc_records}", flush=True)
     except Exception as e:
-        print(f"[ASSOCIATION DOMAIN ERROR] Failed to query x_payg_user_associatio: {e}", flush=True)
+        print(f"[DEBUG ASSOC ERROR] {e}", flush=True)
         return [("id", "=", False)]
 
     if not assoc_records:
-        print(f"[ASSOCIATION DOMAIN] No association records found for user_id={user_id}", flush=True)
         return [("id", "=", False)]
 
-    # Prefix for log queries
     prefix = "x_onboarding_id." if target_model == "x_payg_onboarding_log" else ""
 
-    # 3. Check for PAYG Client (specific submission)
+    # 3. PAYG Client
     if "client" in user_type and "group" not in user_type:
         submission_refs = [
             str(r["x_link_to"]).strip()
@@ -81,34 +83,18 @@ def get_user_submission_domain(odoo, portal_user: dict, target_model: str = "x_p
             if str(r.get("x_association_type", "")).lower().replace(" ", "_") in ["submission_id", "submission"]
             and r.get("x_link_to")
         ]
-        if not submission_refs:
-            return [("id", "=", False)]
-        return [(f"{prefix}x_name", "in", submission_refs)]
+        return [(f"{prefix}x_name", "in", submission_refs)] if submission_refs else [("id", "=", False)]
 
-    # 4. Broker / Client Group (Form IDs)
+    # 4. Broker & Client Group
     else:
-        raw_form_ids = [
+        form_ids = [
             str(r["x_link_to"]).strip()
             for r in assoc_records
             if str(r.get("x_association_type", "")).lower().replace(" ", "_") in ["form_id", "form"]
             and r.get("x_link_to")
         ]
-
-        if not raw_form_ids:
-            print(f"[ASSOCIATION DOMAIN] No form_id associations matched in: {assoc_records}", flush=True)
-            return [("id", "=", False)]
-
-        # Include both string and integer formats to guarantee matching Odoo's field type
-        form_id_values = []
-        for fid in raw_form_ids:
-            form_id_values.append(fid)
-            if fid.isdigit():
-                form_id_values.append(int(fid))
-
-        print(f"[ASSOCIATION DOMAIN] Scoping {target_model} with form IDs: {form_id_values}", flush=True)
-        return [(f"{prefix}x_form_id", "in", form_id_values)]
-
-
+        print(f"[DEBUG DOMAIN] Model: {target_model}, Form IDs: {form_ids}", flush=True)
+        return [(f"{prefix}x_form_id", "in", form_ids)] if form_ids else [("id", "=", False)]
 
 def fetch_pipeline_metrics(odoo, user: dict, stage_cfg: dict, period: str = "week") -> dict:
     """Generic query for any pipeline chart based on stage_config scoped to user associations."""
