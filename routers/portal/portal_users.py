@@ -239,12 +239,12 @@ async def toggle_user_status(
     )
 
     status_str = "activated" if new_status else "deactivated"
-    admin_user = get_current_portal_user(Request)
+    current_user = get_current_portal_user(Request)
     html_text = f"""
     <div style="font-family: sans-serif; font-size: 13px;">
-        <p><strong>Portal User Updated by {admin_user['name']} ({admin_user['email']}):</strong></p>
+        <p><strong>Portal User Updated by {current_user}:</strong></p>
         <ul style="margin: 4px 0; padding-left: 20px;">
-            User {status_str}
+            User has been <strong>{status_str}</strong}
         </ul>
     </div>
     """    
