@@ -33,8 +33,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/portal/users", tags=["Portal User Management"])
 templates = Jinja2Templates(directory=PORTAL_TEMPLATES_DIR)
 
-USER_ASSOC_MODEL = "x_payg_user_association"
-
+USER_ASSOC_MODEL = "x_payg_user_associatio"
 
 def require_admin_user(user: dict = Depends(get_current_portal_user)) -> dict:
     """Ensures the authenticated portal user has admin privileges."""
