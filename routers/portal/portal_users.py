@@ -81,7 +81,7 @@ def _sync_user_associations(user_id: int, user_type: str, associations_str: Opti
                 "x_user_id": user_id,
                 "x_association_type": assoc_type,
                 "x_link_to": ref,
-                "active": True,
+                "x_active": True,
             }
             for ref in new_links
         ]
@@ -126,7 +126,7 @@ async def show_users_page(
     all_associations = odoo.execute_kw(
         USER_ASSOC_MODEL,
         "search_read",
-        [[("active", "=", True)]],
+        [[("x_active", "=", True)]],
         {"fields": ["x_user_id", "x_link_to", "x_association_type"]},
     )
     assoc_by_user = {}
