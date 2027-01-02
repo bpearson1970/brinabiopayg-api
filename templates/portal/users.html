@@ -387,7 +387,10 @@
       </thead>
       <tbody>
         {% for u in users %}
-        <tr class="{% if not u.x_active %}row-inactive{% endif %}" style="{% if not u.x_active %}display: none;{% endif %}">
+        <tr class="{% if not u.x_active %}row-inactive{% endif %}" style="{% if not u.x_active %}display: none;{% endif %}"
+            data-name="{{ u.x_name | lower }}"
+            data-role="{{ u.x_user_type }}"
+            style="{% if not u.x_active %}display: none;{% endif %}">
           <!-- Name & Email -->
           <td>
             <div class="user-name-cell">{{ u.x_name }}</div>
@@ -849,6 +852,44 @@ function confirmReset2FA(id, name) {
       showCustomAlert("Network Error", "Could not reach the server.");
     }
   });
+}
+
+// Preload selection hierarchy order directly from Jinja role_options
+const ROLE_HIERARCHY = [
+  {% for opt in role_options %}
+    "{{ opt.value }}",
+  {% endfor %}
+];
+
+function sortUsersTable(criteria) {
+  const tbody = document.querySelector(".users-table tbody");
+  const rows = Array.from(tbody.querySelectorAll("tr:not(:last-child)")); // excludes empty state row
+
+  rows.sort((a, b) => {
+    if (criteria === "role") {
+      const roleA = a.getAttribute("data-role") || "";
+      const roleB = b.getAttribute("data-role") || "";
+
+      let idxA = ROLE_HIERARCHY.indexOf(roleA);
+      let idxB = ROLE_HIERARCHY.indexOf(roleB);
+
+      // If a role isn't found in hierarchy, put it at the end
+      if (idxA === -1) idxA = 999;
+      if (idxB === -1) idxB = 999;
+
+      if (idxA !== idxB) {
+        return idxA - idxB;
+      }
+      // Fallback to name if roles match
+      return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "");
+    } else {
+      // Default: sort alphabetically by name
+      return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "");
+    }
+  });
+
+  // Re-append sorted rows to tbody
+  rows.forEach(row => tbody.appendChild(row));
 }
 </script>
 {% endblock %}
