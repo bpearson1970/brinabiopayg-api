@@ -123,7 +123,7 @@
     background-color: #f8fafc;
   }
 
-  /* Inactive user row styling - richer rose tint with red left border */
+  /* Inactive user row styling */
   tr.row-inactive {
     background-color: #ffe4e6;
   }
@@ -217,7 +217,7 @@
     background: #ffffff;
     border-radius: 12px;
     width: 100%;
-    max-width: 440px;
+    max-width: 460px;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
     overflow: hidden;
     animation: modalPop 0.2s ease-out;
@@ -270,11 +270,18 @@
     border-radius: 8px;
     outline: none;
     font-family: inherit;
+    box-sizing: border-box;
   }
   .modal-form-group input:focus,
   .modal-form-group select:focus {
     border-color: #002b80;
     box-shadow: 0 0 0 3px rgba(0, 43, 128, 0.1);
+  }
+  .modal-help-text {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 5px;
+    line-height: 1.4;
   }
   .modal-actions {
     display: flex;
@@ -304,7 +311,6 @@
     display: none;
   }
 
-  /* Specific buttons for confirmation dialogs */
   .btn-danger {
     background-color: #dc2626;
     color: #ffffff;
@@ -420,14 +426,12 @@
 
           <!-- Actions -->
           <td class="actions-cell">
-            <button type="button" class="action-btn edit" onclick="openEditUserModal({{ u.id }}, '{{ u.x_name | escape }}', '{{ u.x_user_type }}')">Edit</button>
+            <button type="button" class="action-btn edit" onclick="openEditUserModal({{ u.id }}, '{{ u.x_name | escape }}', '{{ u.x_user_type }}', '{{ u.associations_csv | escape }}')">Edit</button>
             
             {% if u.x_active %}
-              <!-- Active User Actions -->
               <button type="button" class="action-btn deactivate" onclick="confirmToggleStatus({{ u.id }}, '{{ u.x_name | escape }}', true)">Deactivate</button>
               <button type="button" class="action-btn reset" onclick="confirmReset2FA({{ u.id }}, '{{ u.x_name | escape }}')">Reset 2FA</button>
             {% else %}
-              <!-- Inactive User Actions -->
               <button type="button" class="action-btn activate" onclick="confirmToggleStatus({{ u.id }}, '{{ u.x_name | escape }}', false)">Activate</button>
               <button type="button" class="action-btn delete" onclick="confirmDeleteUser({{ u.id }}, '{{ u.x_name | escape }}')">Delete</button>
             {% endif %}
@@ -467,26 +471,17 @@
           </select>
         </div>
         
-        <!-- Association Section (Conditional) -->
-        <div id="associationSection" class="mt-4" style="display: none;">
-          <label id="associationLabel" class="block text-sm font-medium text-gray-700 mb-1">
-            Associations
-          </label>
-          
-          <!-- Helper text -->
-          <p id="associationHelp" class="text-xs text-gray-500 mb-2">
-            Select or enter IDs relevant to this user.
-          </p>
-        
-          <!-- Input container (comma-separated or tag list) -->
-          <div class="relative">
-            <input 
-              type="text" 
-              id="userAssociations" 
-              name="associations" 
-              placeholder="e.g. form_med_01, form_med_02" 
-              class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
-            />
+        <!-- Add Modal Association Section -->
+        <div id="addAssocGroup" class="modal-form-group" style="display: none;">
+          <label id="addAssocLabel" for="addUserAssociations">Associations</label>
+          <input 
+            type="text" 
+            id="addUserAssociations" 
+            name="x_associations" 
+            placeholder="e.g. form_med_01, form_med_02"
+          />
+          <div id="addAssocHelp" class="modal-help-text">
+            Comma-separated list of IDs this user can review.
           </div>
         </div>
 
@@ -520,6 +515,21 @@
             {% endfor %}
           </select>
         </div>
+
+        <!-- Edit Modal Association Section -->
+        <div id="editAssocGroup" class="modal-form-group" style="display: none;">
+          <label id="editAssocLabel" for="editUserAssociations">Associations</label>
+          <input 
+            type="text" 
+            id="editUserAssociations" 
+            name="x_associations" 
+            placeholder="e.g. form_med_01, form_med_02"
+          />
+          <div id="editAssocHelp" class="modal-help-text">
+            Comma-separated list of IDs this user can review.
+          </div>
+        </div>
+
         <div id="editUserError" class="modal-error"></div>
         <div class="modal-actions">
           <button type="button" class="btn-secondary" onclick="closeEditUserModal()">Cancel</button>
@@ -583,6 +593,21 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
   });
+
+  // Attach role change listeners for Add and Edit dialogs
+  const addRoleSelect = document.getElementById("addRole");
+  if (addRoleSelect) {
+    addRoleSelect.addEventListener("change", function() {
+      applyRoleAssociationVisibility("add", this.value);
+    });
+  }
+
+  const editRoleSelect = document.getElementById("editUserRole");
+  if (editRoleSelect) {
+    editRoleSelect.addEventListener("change", function() {
+      applyRoleAssociationVisibility("edit", this.value);
+    });
+  }
 });
 
 // 2. Toggle Inactive Rows in Table
@@ -592,7 +617,35 @@ function toggleInactiveRows(show) {
   });
 }
 
-// 3. Custom Alert Dialog
+// 3. Dynamic Association Field Visibility (Handles both Add and Edit modals)
+function applyRoleAssociationVisibility(prefix, roleValue) {
+  const group = document.getElementById(prefix + "AssocGroup");
+  const label = document.getElementById(prefix + "AssocLabel");
+  const input = document.getElementById(prefix === "add" ? "addUserAssociations" : "editUserAssociations");
+  const help = document.getElementById(prefix + "AssocHelp");
+
+  if (!group || !input) return;
+
+  const role = (roleValue || "").toLowerCase();
+
+  if (role.includes("broker") || role.includes("group")) {
+    group.style.display = "block";
+    label.textContent = "Associated Forms (x_form_id)";
+    input.placeholder = "e.g. form_biopayg_01, form_oncology_02";
+    help.textContent = "Comma-separated list of Form IDs this user has access to.";
+  } else if (role.includes("client")) {
+    group.style.display = "block";
+    label.textContent = "Associated Submissions (x_name)";
+    input.placeholder = "e.g. PAYG-2027-0012, PAYG-2027-0045";
+    help.textContent = "Comma-separated list of specific submission references.";
+  } else {
+    // Administrator or Internal User
+    group.style.display = "none";
+    input.value = "";
+  }
+}
+
+// 4. Custom Alert Dialog
 function showCustomAlert(title, message, onClose = null) {
   document.getElementById("alertModalTitle").textContent = title;
   document.getElementById("alertModalMessage").textContent = message;
@@ -606,7 +659,7 @@ function closeAlertModal() {
   }
 }
 
-// 4. Custom Confirm Dialog
+// 5. Custom Confirm Dialog
 function showCustomConfirm(title, message, confirmBtnText, btnClass, onConfirm) {
   document.getElementById("confirmModalTitle").textContent = title;
   document.getElementById("confirmModalMessage").textContent = message;
@@ -626,12 +679,17 @@ function closeConfirmModal() {
   document.getElementById("confirmModal").classList.remove("show");
 }
 
-// 5. Add User Modal Functions
+// 6. Add User Modal Functions
 function openAddUserModal() {
   const err = document.getElementById("addUserError");
   err.style.display = "none";
   err.textContent = "";
   document.getElementById("addUserForm").reset();
+  
+  // Set initial visibility according to selected role in Add dropdown
+  const addRole = document.getElementById("addRole").value;
+  applyRoleAssociationVisibility("add", addRole);
+
   document.getElementById("addUserModal").classList.add("show");
 }
 function closeAddUserModal() {
@@ -671,11 +729,20 @@ async function submitAddUser(e) {
   }
 }
 
-// 6. Edit User Modal Functions
-function openEditUserModal(id, name, role) {
+// 7. Edit User Modal Functions
+function openEditUserModal(id, name, role, associations) {
   document.getElementById("editUserId").value = id;
   document.getElementById("editUserName").value = name;
   document.getElementById("editUserRole").value = role;
+  
+  const assocInput = document.getElementById("editUserAssociations");
+  if (assocInput) {
+    assocInput.value = associations || "";
+  }
+
+  // Set visibility for Edit dialog based on role
+  applyRoleAssociationVisibility("edit", role);
+
   const err = document.getElementById("editUserError");
   err.style.display = "none";
   err.textContent = "";
@@ -719,7 +786,7 @@ async function submitEditUser(e) {
   }
 }
 
-// 7. Toggle Active Status
+// 8. Toggle Active Status
 function confirmToggleStatus(id, name, currentStatus) {
   const action = currentStatus ? "deactivate" : "activate";
   const title = currentStatus ? `Deactivate User?` : `Activate User?`;
@@ -742,7 +809,7 @@ function confirmToggleStatus(id, name, currentStatus) {
   });
 }
 
-// 8. Delete Inactive User
+// 9. Delete Inactive User
 function confirmDeleteUser(id, name) {
   const title = `Delete User Record?`;
   const message = `Are you sure you want to permanently delete ${name}? This action cannot be undone.`;
@@ -762,7 +829,7 @@ function confirmDeleteUser(id, name) {
   });
 }
 
-// 9. Reset 2FA
+// 10. Reset 2FA
 function confirmReset2FA(id, name) {
   const title = `Reset 2FA for ${name}`;
   const message = `This will clear their authenticator setup and send a new activation link. Are you sure you want to continue?`;
@@ -783,34 +850,5 @@ function confirmReset2FA(id, name) {
     }
   });
 }
-
-function handleRoleChange(selectedRole) {
-  const section = document.getElementById("associationSection");
-  const label = document.getElementById("associationLabel");
-  const input = document.getElementById("userAssociations");
-  const help = document.getElementById("associationHelp");
-
-  if (selectedRole === "Broker" || selectedRole === "Client Group") {
-    section.style.display = "block";
-    label.innerText = "Associated Forms (x_form_id)";
-    help.innerText = "Comma-separated list of Form IDs this user can review.";
-    input.placeholder = "e.g. form_biopayg_01, form_oncology_02";
-  } else if (selectedRole === "PAYG Client") {
-    section.style.display = "block";
-    label.innerText = "Associated Submissions (x_name)";
-    help.innerText = "Comma-separated list of specific submission references.";
-    input.placeholder = "e.g. PAYG-2027-0012, PAYG-2027-0045";
-  } else {
-    // Administrator or Internal User
-    section.style.display = "none";
-    input.value = "";
-  }
-}
-
-// Bind to your role select dropdown
-document.getElementById("userRoleSelect").addEventListener("change", function(e) {
-  handleRoleChange(e.target.value);
-});
-  
 </script>
 {% endblock %}
