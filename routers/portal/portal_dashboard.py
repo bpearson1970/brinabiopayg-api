@@ -11,6 +11,7 @@ from services.dashboard_service import (
     get_chart_def,
     fetch_pipeline_metrics,
     fetch_submissions_drilldown,
+    get_user_submission_domain,
 )
 
 from utils.portal_deps import (
