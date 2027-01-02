@@ -5,6 +5,7 @@ import logging
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
+from typing import List, Optional
 
 from core.config import (
     PORTAL_TEMPLATES_DIR,
@@ -230,7 +231,7 @@ async def toggle_user_status(
     )
 
     status_str = "activated" if new_status else "deactivated"
-
+    admin_user = get_current_portal_user(Request)
     html_text = f"""
     <div style="font-family: sans-serif; font-size: 13px;">
         <p><strong>Portal User Updated by {admin_user['name']} ({admin_user['email']}):</strong></p>
