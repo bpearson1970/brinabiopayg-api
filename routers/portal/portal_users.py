@@ -253,9 +253,9 @@ async def toggle_user_status(
     user_email = target_user.get("x_email_address")
     
     html_text = f"""
-    <div style="font-family: sans-serif; font-size: 13px;">
+    <div style="font-family: arial; font-size: 13px;">
         <p><strong>Portal user updated by {admin_name} ({admin_email}):</strong></p>
-        <ul style="margin: 1px 0; padding-left: 20px;">
+        <ul style="padding-left: 20px;">
              <strong>{user_name}</strong> ({user_email}) has been <strong>{status_str}</strong>
         </ul>
     </div>
@@ -323,4 +323,33 @@ async def reset_user_2fa(
     )
 
     res = send_magic_link(record_id=user_id)
+
+    admin_name = current_user.get("x_name")
+    admin_email = current_user.get("x_email_address")
+
+    user_info = odoo.search_read(
+        model=PORTAL_USER_MODEL,
+        domain=[("id", "=", user_id)],
+        fields=["x_name", "x_email_address"],
+        limit=1
+    ) 
+    target_user = user_info[0]
+    user_name = target_user.get("x_name")
+    user_email = target_user.get("x_email_address")
+    
+    html_text = f"""
+    <div style="font-family: arial; font-size: 13px;">
+        <p><strong>Portal user updated by {admin_name} ({admin_email}):</strong></p>
+        <ul style="padding-left: 20px;">
+             <strong>{user_name}</strong> ({user_email}) has <strong>Reset 2FA</strong>
+        </ul>
+    </div>
+    """    
+
+    post_chatter_note(
+        model=PORTAL_USER_MODEL,
+        record_id=user_id,
+        body_html=html_text,
+    )
+    
     return JSONResponse(res)
